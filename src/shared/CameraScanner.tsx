@@ -1,4 +1,4 @@
-// Front-end: reads QR codes from the laptop webcam. Grabs video frames onto a hidden canvas
+// Front-end: reads QR codes from the device camera (hub webcam or scout phone). Grabs video frames
 // and decodes them with jsQR; calls onText for every code it sees (repeats are filtered).
 import { useEffect, useRef, useState } from 'react'
 import jsQR from 'jsqr'

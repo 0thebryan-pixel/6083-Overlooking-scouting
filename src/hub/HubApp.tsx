@@ -9,7 +9,7 @@ import { recordKey } from '../core/records'
 import { ScanPipeline, type ScanResult } from '../core/scan'
 import type { Season } from '../core/season'
 import { useLang } from '../i18n/LangContext'
-import { CameraScanner } from './CameraScanner'
+import { CameraScanner } from '../shared/CameraScanner'
 import { loadRecords, saveRecords } from './storage'
 
 export function HubApp({ season }: { season: Season }) {
