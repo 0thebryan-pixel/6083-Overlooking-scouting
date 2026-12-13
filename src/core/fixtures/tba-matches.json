@@ -1,0 +1,37 @@
+[
+  {
+    "key": "2027demo_qm2",
+    "comp_level": "qm",
+    "set_number": 1,
+    "match_number": 2,
+    "alliances": {
+      "red": { "score": 80, "team_keys": ["frc6083", "frc254", "frc1678"] },
+      "blue": { "score": 70, "team_keys": ["frc971", "frc118", "frc2056"] }
+    },
+    "score_breakdown": { "red": { "highCount": 12, "lowCount": 4, "autoHighCount": 3 }, "blue": { "highCount": 9, "lowCount": 6, "autoHighCount": 1 } },
+    "predicted_time": 1773300000
+  },
+  {
+    "key": "2027demo_qm1",
+    "comp_level": "qm",
+    "set_number": 1,
+    "match_number": 1,
+    "alliances": {
+      "red": { "score": -1, "team_keys": ["frc1", "frc2", "frc3"] },
+      "blue": { "score": -1, "team_keys": ["frc4", "frc5", "frc6"] }
+    },
+    "score_breakdown": null,
+    "predicted_time": 1773299000
+  },
+  {
+    "key": "2027demo_sf1m1",
+    "comp_level": "sf",
+    "set_number": 1,
+    "match_number": 1,
+    "alliances": {
+      "red": { "score": -1, "team_keys": ["frc6083", "frc254", "frc1678"] },
+      "blue": { "score": -1, "team_keys": ["frc971", "frc118", "frc2056"] }
+    },
+    "score_breakdown": null
+  }
+]
