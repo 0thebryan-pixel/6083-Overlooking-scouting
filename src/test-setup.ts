@@ -29,3 +29,5 @@ if (!globalThis.ResizeObserver) {
 }
 
 window.scrollTo = () => {}
+Element.prototype.scrollTo = () => {}
+Element.prototype.scrollIntoView = () => {}
