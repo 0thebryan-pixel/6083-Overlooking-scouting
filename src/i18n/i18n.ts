@@ -66,6 +66,20 @@ const en = {
   noRecordsHint: 'Scan a scout QR code to add the first one.',
   tabEventTitle: 'Event data',
   scoutTitle: 'Match scouting',
+  tabRotation: 'Rotation',
+  rotationTitle: 'Scout rotation',
+  print: 'Print shift plan',
+  assignmentQr: 'Assignment QR',
+  assignmentQrHint: 'Each scout scans their own code once in Scout mode.',
+  shiftN: 'Shift {n}: matches {from}-{to}',
+  needEvent: 'Load the event schedule first',
+  needEventHint: 'Open the Event page and download from TBA or paste the schedule.',
+  scanAssignment: 'Scan my assignments',
+  assignedTo: 'Assigned: {n} matches for {name}',
+  resting: 'Break: your next match is {n}',
+  noMoreAssignments: 'No more assigned matches',
+  override: 'Edit manually',
+  wrongScout: 'This code is for {name}',
 }
 
 export type MessageKey = keyof typeof en
@@ -133,6 +147,20 @@ const zhTW: Record<MessageKey, string> = {
   noRecordsHint: '掃描偵察員的 QR 來加入第一筆。',
   tabEventTitle: '賽事資料',
   scoutTitle: '比賽偵察',
+  tabRotation: '輪班',
+  rotationTitle: '偵察員輪班表',
+  print: '列印輪班表',
+  assignmentQr: '分配 QR',
+  assignmentQrHint: '每位偵察員在偵察模式掃描自己的 QR 一次。',
+  shiftN: '第 {n} 班：第 {from}-{to} 場',
+  needEvent: '請先載入賽程',
+  needEventHint: '到「賽事」頁從 TBA 下載或貼上賽程。',
+  scanAssignment: '掃描我的分配',
+  assignedTo: '已分配：{name} 共 {n} 場',
+  resting: '休息中：你的下一場是第 {n} 場',
+  noMoreAssignments: '沒有更多分配的場次',
+  override: '手動修改',
+  wrongScout: '這個 QR 是 {name} 的',
 }
 
 export const dictionaries: Record<Lang, Record<MessageKey, string>> = { en, 'zh-TW': zhTW }

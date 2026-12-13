@@ -9,3 +9,6 @@ export const EVENT_KEY = '2027demo'
 
 /** The season config the app is running. Switch to the 2027 config after kickoff. */
 export const SEASON = demoSeason
+
+/** Matches per scouting shift in the rotation (about one hour). */
+export const SHIFT_LENGTH = 10

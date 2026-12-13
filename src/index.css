@@ -1,3 +1,7 @@
 /* Global styles: only what Chakra does not cover. The QR image fills most of a phone screen. */
 .qr-image svg { width: min(90vw, 420px); height: auto; display: block; margin: 0 auto; }
 .action-button { touch-action: none; user-select: none; -webkit-user-select: none; }
+/* Printing the shift plan: hide the app frame and on-screen-only parts. */
+@media print {
+  header, footer, nav, .no-print { display: none !important; }
+}
