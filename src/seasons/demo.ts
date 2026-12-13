@@ -35,4 +35,12 @@ export const demoSeason: Season = {
     { id: 'low', label: 'Low goals', tbaKey: 'lowCount', sum: [{ action: 'score_low' }] },
     { id: 'auto_high', label: 'Auto high goals', tbaKey: 'autoHighCount', sum: [{ action: 'score_high', phase: 'auto' }] },
   ],
+  pickWeights: {
+    'points.auto': 1,
+    'points.teleop': 1,
+    'points.endgame': 1,
+    'defense.sec': 0,
+    'incap.sec': -0.5,
+    'tag.driver_skill': 2,
+  },
 }

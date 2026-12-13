@@ -56,6 +56,8 @@ export interface Season {
   endgame: EndgameOption[]
   tags: TagDef[]
   tbaChecks: TbaCheck[]
+  /** Starting pick-list weights: metric key (e.g. "points.teleop", "tag.driver_skill") -> weight. */
+  pickWeights: Record<string, number>
 }
 
 export type SeasonResult = { ok: true; season: Season } | { ok: false; errors: string[] }
@@ -101,6 +103,18 @@ export function validateSeason(season: Season): SeasonResult {
         errors.push(`TBA check "${check.id}" uses unknown phase "${part.phase}"`)
       }
     }
+  }
+
+  // Metric keys the stats produce (see stats.ts statColumns) plus tags.
+  const metricKeys = new Set([
+    'points.total',
+    'incap.sec',
+    ...season.phases.map((p) => `points.${p.id}`),
+    ...season.actions.map((a) => (a.kind === 'hold' ? `${a.id}.sec` : `${a.id}.total`)),
+    ...season.tags.map((t) => `tag.${t.id}`),
+  ])
+  for (const key of Object.keys(season.pickWeights)) {
+    if (!metricKeys.has(key)) errors.push(`Pick-list weight uses unknown metric "${key}"`)
   }
 
   return errors.length === 0 ? { ok: true, season } : { ok: false, errors }

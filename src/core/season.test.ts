@@ -46,4 +46,12 @@ describe('validateSeason', () => {
     s.tags.push({ ...s.tags[0] })
     expect(validateSeason(s).ok).toBe(false)
   })
+
+  it('rejects a pick-list weight for a metric that does not exist', () => {
+    const s = clone(demoSeason)
+    s.pickWeights = { 'nope.total': 1 }
+    const result = validateSeason(s)
+    expect(result.ok).toBe(false)
+    if (!result.ok) expect(result.errors.join('\n')).toMatch(/unknown metric "nope.total"/)
+  })
 })
