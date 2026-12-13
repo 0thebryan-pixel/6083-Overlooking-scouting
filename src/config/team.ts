@@ -12,3 +12,6 @@ export const SEASON = demoSeason
 
 /** Matches per scouting shift in the rotation (about one hour). */
 export const SHIFT_LENGTH = 10
+
+/** Our team number: our matches are highlighted on the hub. */
+export const TEAM_NUMBER = 6083
