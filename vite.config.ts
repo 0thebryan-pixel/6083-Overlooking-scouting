@@ -5,7 +5,7 @@ import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
-  // Relative base so the same build works on GitHub Pages (/overlooking-scouting/) and locally.
+  // Relative base so the same build works on GitHub Pages (/6083-overlooking-scouting/) and locally.
   base: './',
   plugins: [
     react(),
