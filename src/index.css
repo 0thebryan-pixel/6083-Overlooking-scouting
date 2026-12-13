@@ -1,0 +1,9 @@
+/* Global styles: big touch targets and readable text for phones in the stands. */
+:root { font-family: system-ui, sans-serif; color: #111; background: #fff; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+button { font-size: 1rem; min-height: 44px; padding: 0.4rem 0.8rem; border-radius: 8px; border: 1px solid #888; background: #f4f4f4; }
+button.primary { background: #0b3d91; color: #fff; border-color: #0b3d91; }
+button:disabled { opacity: 0.4; }
+input, select { font-size: 1rem; min-height: 40px; padding: 0.3rem; }
+main { padding: 0.75rem; max-width: 900px; margin: 0 auto; }
