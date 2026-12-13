@@ -1,14 +1,15 @@
 // Front-end: hub mode (laptop). Scans scout QR codes by webcam or handheld scanner, shows a
-// clear colored confirmation for each scan, and lists every stored record.
+// clear colored confirmation for each scan, and lists every stored record. Tabs: Scan, Event.
 import { useEffect, useRef, useState } from 'react'
 import type { MatchRecord } from '../core/match'
 import { ScanPipeline, type ScanResult } from '../core/scan'
 import type { Season } from '../core/season'
 import { useLang } from '../i18n/LangContext'
 import { CameraScanner } from './CameraScanner'
+import { EventPanel } from './EventPanel'
 import { loadRecords, saveRecords } from './storage'
 
-export function HubApp({ season }: { season: Season }) {
+export function HubApp({ season, eventKey }: { season: Season; eventKey: string }) {
   const { t } = useLang()
   const [records, setRecords] = useState<MatchRecord[]>([])
   const pipeline = useRef<ScanPipeline | null>(null)
@@ -16,6 +17,7 @@ export function HubApp({ season }: { season: Season }) {
   const [camera, setCamera] = useState(false)
   const [typed, setTyped] = useState('')
   const [ready, setReady] = useState(false)
+  const [tab, setTab] = useState<'scan' | 'event'>('scan')
 
   useEffect(() => {
     void loadRecords().then((stored) => {
@@ -40,8 +42,29 @@ export function HubApp({ season }: { season: Season }) {
     (a, b) => a.header.matchNumber - b.header.matchNumber || a.header.station.localeCompare(b.header.station),
   )
 
+  const tabs = (
+    <div className="row">
+      <button className={tab === 'scan' ? 'primary' : ''} onClick={() => setTab('scan')}>
+        {t('tabScan')}
+      </button>
+      <button className={tab === 'event' ? 'primary' : ''} onClick={() => setTab('event')}>
+        {t('tabEvent')}
+      </button>
+    </div>
+  )
+
+  if (tab === 'event') {
+    return (
+      <main className="stack">
+        {tabs}
+        <EventPanel defaultEventKey={eventKey} />
+      </main>
+    )
+  }
+
   return (
     <main className="stack">
+      {tabs}
       <h2>{t('scanTitle')}</h2>
       <div className="row">
         <button className="primary" disabled={!ready} onClick={() => setCamera(!camera)}>

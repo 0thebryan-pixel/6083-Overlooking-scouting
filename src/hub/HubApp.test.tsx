@@ -14,7 +14,7 @@ describe('HubApp', () => {
   it('saves a pasted QR and confirms it', async () => {
     render(
       <LangProvider>
-        <HubApp season={demoSeason} />
+        <HubApp season={demoSeason} eventKey="2027demo" />
       </LangProvider>,
     )
     const [frame] = toFrames(

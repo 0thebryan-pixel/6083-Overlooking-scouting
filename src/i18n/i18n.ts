@@ -47,6 +47,15 @@ const en = {
   recordsN: 'Records ({n})',
   team: 'Team',
   scoutCol: 'Scout',
+  tabScan: 'Scan',
+  tabEvent: 'Event',
+  tbaKey: 'TBA read API key',
+  eventKey: 'Event key (e.g. 2027twtp)',
+  download: 'Download from TBA',
+  pasteSchedule: 'Or paste schedule: one line per match "match red1 red2 red3 blue1 blue2 blue3"',
+  usePasted: 'Use pasted schedule',
+  eventLoaded: '{event}: {matches} matches, {teams} teams ({source}, {time})',
+  noEvent: 'No event data yet.',
 }
 
 export type MessageKey = keyof typeof en
@@ -95,6 +104,15 @@ const zhTW: Record<MessageKey, string> = {
   recordsN: '紀錄（{n}）',
   team: '隊伍',
   scoutCol: '偵察員',
+  tabScan: '掃描',
+  tabEvent: '賽事',
+  tbaKey: 'TBA 讀取 API 金鑰',
+  eventKey: '賽事代碼（例如 2027twtp）',
+  download: '從 TBA 下載',
+  pasteSchedule: '或貼上賽程：每行一場「場次 紅1 紅2 紅3 藍1 藍2 藍3」',
+  usePasted: '使用貼上的賽程',
+  eventLoaded: '{event}：{matches} 場、{teams} 隊（{source}，{time}）',
+  noEvent: '還沒有賽事資料。',
 }
 
 export const dictionaries: Record<Lang, Record<MessageKey, string>> = { en, 'zh-TW': zhTW }

@@ -1,7 +1,8 @@
 // Front-end: hub storage. Keeps all match records in the laptop browser's IndexedDB so they
-// survive refreshes and restarts. (CSV backup to USB comes in T11.)
+// survive refreshes and restarts, plus the downloaded event schedule. (CSV backup comes in T11.)
 import { get, set } from 'idb-keyval'
 import type { MatchRecord } from '../core/match'
+import type { EventTeam, ScheduledMatch } from '../core/tba'
 
 const RECORDS_KEY = 'hub.records'
 
@@ -11,4 +12,23 @@ export async function loadRecords(): Promise<MatchRecord[]> {
 
 export async function saveRecords(records: MatchRecord[]): Promise<void> {
   await set(RECORDS_KEY, records)
+}
+
+const EVENT_KEY = 'hub.event'
+
+/** Event data saved on the hub so it works offline after one download. */
+export interface StoredEvent {
+  eventKey: string
+  schedule: ScheduledMatch[]
+  teams: EventTeam[]
+  source: 'tba' | 'pasted'
+  updatedAt: string
+}
+
+export async function loadEvent(): Promise<StoredEvent | undefined> {
+  return get<StoredEvent>(EVENT_KEY)
+}
+
+export async function saveEvent(event: StoredEvent): Promise<void> {
+  await set(EVENT_KEY, event)
 }

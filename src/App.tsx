@@ -30,7 +30,7 @@ function Shell() {
       {mode === 'scout' ? (
         <ScoutApp season={SEASON} roster={ROSTER} eventKey={EVENT_KEY} />
       ) : (
-        <HubApp season={SEASON} />
+        <HubApp season={SEASON} eventKey={EVENT_KEY} />
       )}
     </>
   )
