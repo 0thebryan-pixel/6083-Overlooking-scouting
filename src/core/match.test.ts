@@ -106,6 +106,28 @@ describe('matchReducer', () => {
     expect(s.log.map((a) => `${a.action}@${a.phase}`)).toEqual(['score_high@auto', 'miss@auto', 'score_high@auto'])
   })
 
+  it('undo after a typed count goes back to the count before it, and redo restores it', () => {
+    let s = play(
+      { type: 'tap', action: 'score_high', t: 1 },
+      { type: 'tap', action: 'score_high', t: 2 },
+      { type: 'setCount', action: 'score_high', count: 7, t: 9 },
+      { type: 'undo' },
+    )
+    expect(s.log.filter((a) => a.action === 'score_high')).toHaveLength(2)
+    s = matchReducer(s, { type: 'redo' }, demoSeason)
+    expect(s.log.filter((a) => a.action === 'score_high')).toHaveLength(7)
+  })
+
+  it('undo after lowering a typed count brings the removed taps back with their times', () => {
+    const s = play(
+      { type: 'tap', action: 'score_high', t: 1 },
+      { type: 'tap', action: 'score_high', t: 2 },
+      { type: 'setCount', action: 'score_high', count: 0, t: 9 },
+      { type: 'undo' },
+    )
+    expect(s.log.map((a) => a.t)).toEqual([1, 2])
+  })
+
   it('holdCancel drops a running hold without logging it', () => {
     const s = play({ type: 'nextPhase' }, { type: 'holdStart', action: 'defense', t: 30 }, { type: 'holdCancel' })
     expect(s.holding).toBeUndefined()

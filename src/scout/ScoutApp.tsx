@@ -433,10 +433,10 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
             })}
         </SimpleGrid>
         <HStack gap="2" wrap="wrap">
-          <Button variant="outline" onClick={() => dispatch({ type: 'undo' })} disabled={match.log.length === 0}>
+          <Button variant="outline" onClick={() => dispatch({ type: 'undo' })} disabled={match.past.length === 0}>
             <LuUndo2 /> {t('undo')}
           </Button>
-          <Button variant="outline" onClick={() => dispatch({ type: 'redo' })} disabled={match.redo.length === 0}>
+          <Button variant="outline" onClick={() => dispatch({ type: 'redo' })} disabled={match.future.length === 0}>
             <LuRedo2 /> {t('redo')}
           </Button>
           <Button

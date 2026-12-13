@@ -16,7 +16,9 @@ const KEY = 'scout.session'
 export function loadSession(): ScoutSession | undefined {
   try {
     const raw = localStorage.getItem(KEY)
-    return raw ? (JSON.parse(raw) as ScoutSession) : undefined
+    const session = raw ? (JSON.parse(raw) as ScoutSession) : undefined
+    // A session saved by an older app version (different undo format) is not reused.
+    return session && Array.isArray(session.match?.past) ? session : undefined
   } catch {
     return undefined
   }

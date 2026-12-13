@@ -27,7 +27,10 @@ export interface MatchState {
   header: MatchHeader
   phase: string
   log: LoggedAction[]
-  redo: LoggedAction[]
+  /** Earlier versions of the log, for undo. One step per tap, hold, or typed count. */
+  past: LoggedAction[][]
+  /** Undone versions of the log, for redo. */
+  future: LoggedAction[][]
   incap: { start: number; end?: number }[]
   holding?: { action: string; t: number }
   noShow: boolean
@@ -53,7 +56,7 @@ export type MatchEvent =
   | { type: 'setNotes'; notes: string }
 
 export function initialMatch(header: MatchHeader, season: Season): MatchState {
-  return { header, phase: season.phases[0].id, log: [], redo: [], incap: [], noShow: false, tags: {}, notes: '' }
+  return { header, phase: season.phases[0].id, log: [], past: [], future: [], incap: [], noShow: false, tags: {}, notes: '' }
 }
 
 export const isIncap = (s: MatchState) => s.incap.length > 0 && s.incap[s.incap.length - 1].end === undefined
@@ -66,18 +69,21 @@ export function canPress(s: MatchState, action: string, season: Season): boolean
 
 const round1 = (n: number) => Math.round(n * 10) / 10
 
+/** A new log version: the old one goes on the undo stack and redo is cleared. */
+const withLog = (s: MatchState, log: LoggedAction[]): MatchState => ({ ...s, log, past: [...s.past, s.log], future: [] })
+
 export function matchReducer(s: MatchState, e: MatchEvent, season: Season): MatchState {
   switch (e.type) {
     case 'tap':
       if (!canPress(s, e.action, season)) return s
-      return { ...s, log: [...s.log, { action: e.action, phase: s.phase, t: round1(e.t) }], redo: [] }
+      return withLog(s, [...s.log, { action: e.action, phase: s.phase, t: round1(e.t) }])
     case 'holdStart':
       if (!canPress(s, e.action, season)) return s
       return { ...s, holding: { action: e.action, t: round1(e.t) } }
     case 'holdEnd': {
       if (!s.holding) return s
       const entry = { action: s.holding.action, phase: s.phase, t: s.holding.t, dur: round1(e.t - s.holding.t) }
-      return { ...s, holding: undefined, log: [...s.log, entry], redo: [] }
+      return { ...withLog(s, [...s.log, entry]), holding: undefined }
     }
     case 'holdCancel':
       return s.holding ? { ...s, holding: undefined } : s
@@ -88,7 +94,7 @@ export function matchReducer(s: MatchState, e: MatchEvent, season: Season): Matc
       const current = s.log.filter((a) => a.action === e.action && a.phase === s.phase).length
       if (e.count > current) {
         const added = Array.from({ length: e.count - current }, () => ({ action: e.action, phase: s.phase, t: round1(e.t) }))
-        return { ...s, log: [...s.log, ...added], redo: [] }
+        return withLog(s, [...s.log, ...added])
       }
       let toRemove = current - e.count
       const log = [...s.log]
@@ -98,14 +104,14 @@ export function matchReducer(s: MatchState, e: MatchEvent, season: Season): Matc
           toRemove--
         }
       }
-      return { ...s, log, redo: [] }
+      return withLog(s, log)
     }
     case 'undo':
-      if (s.log.length === 0) return s
-      return { ...s, log: s.log.slice(0, -1), redo: [...s.redo, s.log[s.log.length - 1]] }
+      if (s.past.length === 0) return s
+      return { ...s, log: s.past[s.past.length - 1], past: s.past.slice(0, -1), future: [...s.future, s.log] }
     case 'redo':
-      if (s.redo.length === 0) return s
-      return { ...s, log: [...s.log, s.redo[s.redo.length - 1]], redo: s.redo.slice(0, -1) }
+      if (s.future.length === 0) return s
+      return { ...s, log: s.future[s.future.length - 1], future: s.future.slice(0, -1), past: [...s.past, s.log] }
     case 'incap': {
       if (isIncap(s)) {
         const last = s.incap[s.incap.length - 1]
@@ -169,7 +175,7 @@ export function summarize(record: Summarizable, season: Season): Metrics {
 }
 
 /** What gets sent to the hub: the finished match without UI-only state. */
-export type MatchRecord = Omit<MatchState, 'phase' | 'redo' | 'holding'>
+export type MatchRecord = Omit<MatchState, 'phase' | 'past' | 'future' | 'holding'>
 
 export function toRecord(s: MatchState): MatchRecord {
   const { header, log, incap, noShow, endgame, tags, notes } = s
