@@ -5,21 +5,27 @@ import { useReducer, useRef, useState } from 'react'
 import {
   Alert,
   Badge,
+  Box,
   Button,
   Card,
   Checkbox,
+  CheckboxCard,
+  createListCollection,
   Field,
   HStack,
-  Input,
-  NativeSelect,
+  NumberInput,
+  Portal,
+  RadioCard,
+  SegmentGroup,
+  Select,
   SimpleGrid,
   Stack,
   Switch,
   Text,
   Textarea,
 } from '@chakra-ui/react'
-import { TitleBar } from '@team6083/ui'
-import { LuQrCode, LuScanLine } from 'react-icons/lu'
+import { FactList, TitleBar } from '@team6083/ui'
+import { LuArrowLeft, LuArrowRight, LuPlay, LuQrCode, LuRedo2, LuScanLine, LuUndo2 } from 'react-icons/lu'
 import { decodeAssignments, nextAssignment, type ScoutAssignments } from '../core/assignments'
 import {
   STATIONS,
@@ -89,6 +95,7 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
       e.type === 'reset' ? initialMatch(e.header, season) : matchReducer(s, e, season),
     initialMatch(header, season),
   )
+  const rosterItems = createListCollection({ items: roster.map((name) => ({ label: name, value: name })) })
   const startedAt = useRef(0)
   const [payload, setPayload] = useState('')
   const now = () => (Date.now() - startedAt.current) / 1000
@@ -116,9 +123,13 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
         <TitleBar
           level={1}
           title={t('scoutTitle')}
+          after={assignments ? <Badge colorPalette="brand">{assignments.scoutName}</Badge> : undefined}
           end={
-            <Button variant="outline" onClick={() => setScanning(!scanning)}>
-              <LuScanLine /> {t('scanAssignment')}
+            <Button size="sm" variant="outline" px={{ base: '0', sm: '3.5' }} aria-label={t('scanAssignment')} onClick={() => setScanning(!scanning)}>
+              <LuScanLine />
+              <Box as="span" hideBelow="sm">
+                {t('scanAssignment')}
+              </Box>
             </Button>
           }
         />
@@ -128,83 +139,89 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
             {scanMessage && <Text color="fg.muted">{scanMessage}</Text>}
           </Stack>
         )}
-        {assignments && (
-          <Alert.Root status="info">
-            <Alert.Indicator />
-            <Alert.Title>{t('assignedTo', { n: assignments.matches.length, name: assignments.scoutName })}</Alert.Title>
-          </Alert.Root>
-        )}
         <Stack gap="4">
           <Field.Root readOnly={assigned}>
             <Field.Label>{t('pickName')}</Field.Label>
-            {assigned ? (
-              <Input readOnly value={header.scoutName} />
-            ) : (
-              <NativeSelect.Root>
-                <NativeSelect.Field
-                  value={header.scoutName}
-                  onChange={(e) => setHeader({ ...header, scoutName: e.target.value })}
-                >
-                  <option value="">--</option>
-                  {roster.map((name) => (
-                    <option key={name}>{name}</option>
-                  ))}
-                </NativeSelect.Field>
-                <NativeSelect.Indicator />
-              </NativeSelect.Root>
-            )}
-          </Field.Root>
-          <HStack gap="3" align="end">
-            <Field.Root>
-              <Field.Label>{t('matchNumber')}</Field.Label>
-              <Input
-                type="number"
-                inputMode="numeric"
-                value={header.matchNumber || ''}
-                onChange={(e) => goToMatch(Number(e.target.value))}
-              />
-            </Field.Root>
-            <Field.Root readOnly={assigned}>
-              <Field.Label>{t('station')}</Field.Label>
-              {assigned ? (
-                <Input readOnly value={resting ? '' : header.station} />
-              ) : (
-                <NativeSelect.Root>
-                  <NativeSelect.Field
-                    value={header.station}
-                    onChange={(e) => setHeader({ ...header, station: e.target.value as Station })}
-                  >
-                    {STATIONS.map((s) => (
-                      <option key={s}>{s}</option>
-                    ))}
-                  </NativeSelect.Field>
-                  <NativeSelect.Indicator />
-                </NativeSelect.Root>
-              )}
-            </Field.Root>
-          </HStack>
-          <Field.Root readOnly={assigned}>
-            <Field.Label>{t('teamNumber')}</Field.Label>
-            <Input
-              type="number"
-              inputMode="numeric"
+            <Select.Root
+              collection={rosterItems}
+              value={header.scoutName ? [header.scoutName] : []}
+              onValueChange={(e) => setHeader({ ...header, scoutName: e.value[0] ?? '' })}
               readOnly={assigned}
-              value={header.teamNumber || ''}
-              onChange={(e) => setHeader({ ...header, teamNumber: Number(e.target.value) })}
-            />
+            >
+              <Select.HiddenSelect />
+              <Select.Control>
+                <Select.Trigger>
+                  <Select.ValueText placeholder="--" />
+                </Select.Trigger>
+                <Select.IndicatorGroup>
+                  <Select.Indicator />
+                </Select.IndicatorGroup>
+              </Select.Control>
+              <Portal>
+                <Select.Positioner>
+                  <Select.Content>
+                    {rosterItems.items.map((item) => (
+                      <Select.Item key={item.value} item={item}>
+                        {item.label}
+                        <Select.ItemIndicator />
+                      </Select.Item>
+                    ))}
+                  </Select.Content>
+                </Select.Positioner>
+              </Portal>
+            </Select.Root>
           </Field.Root>
+          <Field.Root>
+            <Field.Label>{t('matchNumber')}</Field.Label>
+            <NumberInput.Root
+              min={1}
+              value={header.matchNumber ? String(header.matchNumber) : ''}
+              onValueChange={(e) => goToMatch(Number.isNaN(e.valueAsNumber) ? 0 : e.valueAsNumber)}
+            >
+              <NumberInput.Control />
+              <NumberInput.Input inputMode="numeric" />
+            </NumberInput.Root>
+          </Field.Root>
+          {!resting && (
+            <>
+              <Field.Root readOnly={assigned}>
+                <Field.Label>{t('station')}</Field.Label>
+                <SegmentGroup.Root
+                  size="sm"
+                  value={header.station}
+                  readOnly={assigned}
+                  onValueChange={(e) => e.value && setHeader({ ...header, station: e.value as Station })}
+                >
+                  <SegmentGroup.Indicator />
+                  <SegmentGroup.Items items={STATIONS} />
+                </SegmentGroup.Root>
+              </Field.Root>
+              <Field.Root readOnly={assigned}>
+                <Field.Label>{t('teamNumber')}</Field.Label>
+                <NumberInput.Root
+                  min={1}
+                  readOnly={assigned}
+                  value={header.teamNumber ? String(header.teamNumber) : ''}
+                  onValueChange={(e) => setHeader({ ...header, teamNumber: Number.isNaN(e.valueAsNumber) ? 0 : e.valueAsNumber })}
+                >
+                  <NumberInput.Control />
+                  <NumberInput.Input inputMode="numeric" />
+                </NumberInput.Root>
+              </Field.Root>
+            </>
+          )}
           {resting && (
             <Alert.Root status="warning">
               <Alert.Indicator />
               <Alert.Title>{upcoming ? t('resting', { n: upcoming.matchNumber }) : t('noMoreAssignments')}</Alert.Title>
               {upcoming && (
-                <Button size="sm" variant="outline" ms="auto" onClick={() => goToMatch(upcoming.matchNumber)}>
+                <Button size="xs" variant="outline" ms="auto" onClick={() => goToMatch(upcoming.matchNumber)}>
                   {t('matchN', { n: upcoming.matchNumber })}
                 </Button>
               )}
             </Alert.Root>
           )}
-          <HStack gap="6" wrap="wrap">
+          <Stack gap="3">
             {assignments && (
               <Switch.Root checked={manual} onCheckedChange={(e) => setManual(e.checked)}>
                 <Switch.HiddenInput />
@@ -212,20 +229,20 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
                 <Switch.Label>{t('override')}</Switch.Label>
               </Switch.Root>
             )}
-            <Checkbox.Root
+            <Switch.Root
               checked={header.practice}
-              onCheckedChange={(e) => setHeader({ ...header, practice: e.checked === true })}
+              onCheckedChange={(e) => setHeader({ ...header, practice: e.checked })}
             >
-              <Checkbox.HiddenInput />
-              <Checkbox.Control />
-              <Checkbox.Label>{t('practice')}</Checkbox.Label>
-            </Checkbox.Root>
-          </HStack>
-          {ready ? (
+              <Switch.HiddenInput />
+              <Switch.Control />
+              <Switch.Label>{t('practice')}</Switch.Label>
+            </Switch.Root>
+          </Stack>
+          {ready && (
             <Button size="lg" onClick={start}>
-              {t('start')}
+              <LuPlay /> {t('start')}
             </Button>
-          ) : null}
+          )}
         </Stack>
         <PastQrList onShow={(p) => (setPayload(p), setScreen('qr'))} />
       </Stack>
@@ -295,10 +312,10 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
         </SimpleGrid>
         <HStack gap="2" wrap="wrap">
           <Button variant="outline" onClick={() => dispatch({ type: 'undo' })} disabled={match.log.length === 0}>
-            {t('undo')}
+            <LuUndo2 /> {t('undo')}
           </Button>
           <Button variant="outline" onClick={() => dispatch({ type: 'redo' })} disabled={match.redo.length === 0}>
-            {t('redo')}
+            <LuRedo2 /> {t('redo')}
           </Button>
           <Button
             variant={incap ? 'solid' : 'outline'}
@@ -318,10 +335,10 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
         </HStack>
         <HStack justify="space-between">
           <Button variant="ghost" onClick={() => dispatch({ type: 'prevPhase' })} disabled={phaseIndex === 0}>
-            {t('back')}
+            <LuArrowLeft /> {t('back')}
           </Button>
           <Button size="lg" onClick={() => (isLast ? setScreen('finish') : dispatch({ type: 'nextPhase' }))}>
-            {t('next')}
+            {t('next')} <LuArrowRight />
           </Button>
         </HStack>
       </Stack>
@@ -335,68 +352,83 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
         <TitleBar level={1} title={`${t('matchN', { n: header.matchNumber })} · ${header.teamNumber}`} />
         <Stack gap="3">
           <TitleBar title={t('endgame')} />
-          <SimpleGrid columns={2} gap="2">
-            {season.endgame.map((o) => (
-              <Button
-                key={o.id}
-                variant={match.endgame === o.id ? 'solid' : 'outline'}
-                aria-pressed={match.endgame === o.id}
-                onClick={() => dispatch({ type: 'setEndgame', option: o.id })}
-              >
-                {o.label}
-              </Button>
-            ))}
-          </SimpleGrid>
+          <RadioCard.Root
+            size="sm"
+            value={match.endgame ?? null}
+            onValueChange={(e) => e.value && dispatch({ type: 'setEndgame', option: e.value })}
+          >
+            <SimpleGrid columns={2} gap="2">
+              {season.endgame.map((o) => (
+                <RadioCard.Item key={o.id} value={o.id}>
+                  <RadioCard.ItemHiddenInput />
+                  <RadioCard.ItemControl>
+                    <RadioCard.ItemText>{o.label}</RadioCard.ItemText>
+                    <RadioCard.ItemIndicator />
+                  </RadioCard.ItemControl>
+                </RadioCard.Item>
+              ))}
+            </SimpleGrid>
+          </RadioCard.Root>
         </Stack>
         <Stack gap="3">
           <TitleBar title={t('tags')} />
-          {season.tags.map((tag) => (
-            <HStack key={tag.id} justify="space-between" wrap="wrap">
-              <Text>{tag.label}</Text>
-              <HStack gap="1">
-                {(tag.kind === 'bool' ? [true, false] : [1, 2, 3, 4]).map((v) => (
-                  <Button
-                    key={String(v)}
-                    size="sm"
-                    variant={match.tags[tag.id] === v ? 'solid' : 'outline'}
-                    onClick={() => dispatch({ type: 'setTag', tag: tag.id, value: v })}
-                  >
-                    {typeof v === 'boolean' ? (v ? t('yes') : t('no')) : v}
-                  </Button>
-                ))}
-              </HStack>
-            </HStack>
-          ))}
+          {season.tags
+            .filter((tag) => tag.kind === 'level')
+            .map((tag) => (
+              <Field.Root key={tag.id}>
+                <Field.Label>{tag.label}</Field.Label>
+                <SegmentGroup.Root
+                  size="sm"
+                  value={match.tags[tag.id] === undefined ? null : String(match.tags[tag.id])}
+                  onValueChange={(e) => e.value && dispatch({ type: 'setTag', tag: tag.id, value: Number(e.value) })}
+                >
+                  <SegmentGroup.Indicator />
+                  <SegmentGroup.Items items={['1', '2', '3', '4']} />
+                </SegmentGroup.Root>
+              </Field.Root>
+            ))}
+          <SimpleGrid columns={2} gap="2">
+            {season.tags
+              .filter((tag) => tag.kind === 'bool')
+              .map((tag) => (
+                <CheckboxCard.Root
+                  key={tag.id}
+                  size="sm"
+                  checked={match.tags[tag.id] === true}
+                  onCheckedChange={(e) => dispatch({ type: 'setTag', tag: tag.id, value: e.checked === true })}
+                >
+                  <CheckboxCard.HiddenInput />
+                  <CheckboxCard.Control>
+                    <CheckboxCard.Label>{tag.label}</CheckboxCard.Label>
+                    <CheckboxCard.Indicator />
+                  </CheckboxCard.Control>
+                </CheckboxCard.Root>
+              ))}
+          </SimpleGrid>
         </Stack>
         <Field.Root>
           <Field.Label>{t('notes')}</Field.Label>
-          <Textarea value={match.notes} onChange={(e) => dispatch({ type: 'setNotes', notes: e.target.value })} />
+          <Textarea rows={3} value={match.notes} onChange={(e) => dispatch({ type: 'setNotes', notes: e.target.value })} />
         </Field.Root>
         <Card.Root size="sm">
+          <Card.Header>
+            <TitleBar level={3} title={t('summary')} description={t('confirmFinish')} />
+          </Card.Header>
           <Card.Body>
-            <Stack gap="3">
-              <TitleBar level={3} title={t('summary')} />
-              <Stack gap="1">
-                {season.actions.map((a) => (
-                  <HStack key={a.id} justify="space-between">
-                    <Text color="fg.muted">{a.label}</Text>
-                    <Text fontVariantNumeric="tabular-nums">
-                      {a.kind === 'hold' ? `${metrics[`${a.id}.sec`]}s` : metrics[`${a.id}.total`]}
-                    </Text>
-                  </HStack>
-                ))}
-                <HStack justify="space-between">
-                  <Text color="fg.muted">{t('incap')}</Text>
-                  <Text fontVariantNumeric="tabular-nums">{metrics['incap.sec']}s</Text>
-                </HStack>
-              </Stack>
-              <Text color="fg.muted">{t('confirmFinish')}</Text>
-            </Stack>
+            <FactList
+              items={[
+                ...season.actions.map((a) => ({
+                  label: a.label,
+                  value: a.kind === 'hold' ? `${metrics[`${a.id}.sec`]}s` : metrics[`${a.id}.total`],
+                })),
+                { label: t('incap'), value: `${metrics['incap.sec']}s` },
+              ]}
+            />
           </Card.Body>
         </Card.Root>
         <HStack justify="space-between">
           <Button variant="ghost" onClick={() => setScreen('match')}>
-            {t('back')}
+            <LuArrowLeft /> {t('back')}
           </Button>
           <Button size="lg" onClick={finish}>
             <LuQrCode /> {t('finish')}
