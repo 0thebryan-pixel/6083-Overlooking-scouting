@@ -1,0 +1,118 @@
+// Tests: match action log reducer and derived summary (counts, durations, points).
+import { describe, expect, it } from 'vitest'
+import { initialMatch, matchReducer, summarize, type MatchEvent, type MatchHeader, type MatchState } from './match'
+import { demoSeason } from '../seasons/demo'
+
+const header: MatchHeader = {
+  eventKey: '2027demo',
+  matchNumber: 12,
+  teamNumber: 6083,
+  station: 'red1',
+  scoutName: 'Amy',
+  practice: false,
+}
+
+const play = (...events: MatchEvent[]): MatchState =>
+  events.reduce((s, e) => matchReducer(s, e, demoSeason), initialMatch(header, demoSeason))
+
+describe('matchReducer', () => {
+  it('logs taps with phase and time', () => {
+    const s = play({ type: 'tap', action: 'score_high', t: 3.2 })
+    expect(s.log).toEqual([{ action: 'score_high', phase: 'auto', t: 3.2 }])
+  })
+
+  it('ignores a button that is not in the current phase', () => {
+    const s = play({ type: 'tap', action: 'drop', t: 1 })
+    expect(s.log).toEqual([])
+  })
+
+  it('undo removes the last action and redo puts it back', () => {
+    let s = play({ type: 'tap', action: 'score_high', t: 1 }, { type: 'tap', action: 'miss', t: 2 }, { type: 'undo' })
+    expect(s.log.map((a) => a.action)).toEqual(['score_high'])
+    s = matchReducer(s, { type: 'redo' }, demoSeason)
+    expect(s.log.map((a) => a.action)).toEqual(['score_high', 'miss'])
+  })
+
+  it('a new tap after undo clears the redo stack', () => {
+    let s = play({ type: 'tap', action: 'score_high', t: 1 }, { type: 'undo' }, { type: 'tap', action: 'miss', t: 2 })
+    s = matchReducer(s, { type: 'redo' }, demoSeason)
+    expect(s.log.map((a) => a.action)).toEqual(['miss'])
+  })
+
+  it('locks other buttons while incap is on and records the incap time', () => {
+    const s = play(
+      { type: 'incap', t: 20 },
+      { type: 'tap', action: 'score_high', t: 25 },
+      { type: 'incap', t: 30 },
+      { type: 'tap', action: 'score_high', t: 31 },
+    )
+    expect(s.log.map((a) => a.t)).toEqual([31])
+    expect(s.incap).toEqual([{ start: 20, end: 30 }])
+  })
+
+  it('records hold actions with a duration', () => {
+    const s = play(
+      { type: 'nextPhase' },
+      { type: 'holdStart', action: 'defense', t: 40 },
+      { type: 'holdEnd', t: 52.5 },
+    )
+    expect(s.log).toEqual([{ action: 'defense', phase: 'teleop', t: 40, dur: 12.5 }])
+  })
+
+  it('only goes back a phase when nothing was logged in the current one', () => {
+    let s = play({ type: 'nextPhase' }, { type: 'prevPhase' })
+    expect(s.phase).toBe('auto')
+    s = play({ type: 'nextPhase' }, { type: 'tap', action: 'score_low', t: 20 }, { type: 'prevPhase' })
+    expect(s.phase).toBe('teleop')
+  })
+
+  it('stores endgame, tags, notes and no-show', () => {
+    const s = play(
+      { type: 'setEndgame', option: 'climb' },
+      { type: 'setTag', tag: 'driver_skill', value: 3 },
+      { type: 'setTag', tag: 'tippy', value: true },
+      { type: 'setNotes', notes: 'fast cycles' },
+      { type: 'setNoShow', noShow: true },
+    )
+    expect(s.endgame).toBe('climb')
+    expect(s.tags).toEqual({ driver_skill: 3, tippy: true })
+    expect(s.notes).toBe('fast cycles')
+    expect(s.noShow).toBe(true)
+  })
+
+  it('ignores taps when the robot is a no-show', () => {
+    const s = play({ type: 'setNoShow', noShow: true }, { type: 'tap', action: 'score_high', t: 1 })
+    expect(s.log).toEqual([])
+  })
+})
+
+describe('summarize', () => {
+  it('derives counts per phase, hold seconds, incap seconds and points', () => {
+    const s = play(
+      { type: 'tap', action: 'leave', t: 1 },
+      { type: 'tap', action: 'score_high', t: 4 },
+      { type: 'tap', action: 'score_high', t: 8 },
+      { type: 'nextPhase' },
+      { type: 'tap', action: 'score_high', t: 30 },
+      { type: 'tap', action: 'score_low', t: 40 },
+      { type: 'holdStart', action: 'defense', t: 50 },
+      { type: 'holdEnd', t: 60 },
+      { type: 'incap', t: 70 },
+      { type: 'incap', t: 75.5 },
+      { type: 'setEndgame', option: 'climb' },
+    )
+    const m = summarize(s, demoSeason)
+    expect(m['score_high.auto']).toBe(2)
+    expect(m['score_high.teleop']).toBe(1)
+    expect(m['score_high.total']).toBe(3)
+    expect(m['score_low.total']).toBe(1)
+    expect(m['miss.total']).toBe(0)
+    expect(m['defense.sec']).toBe(10)
+    expect(m['incap.sec']).toBe(5.5)
+    // auto: leave 3 + 2 high * 6 = 15; teleop: 4 + 2 = 6; endgame climb 10
+    expect(m['points.auto']).toBe(15)
+    expect(m['points.teleop']).toBe(6)
+    expect(m['points.endgame']).toBe(10)
+    expect(m['points.total']).toBe(31)
+  })
+})
