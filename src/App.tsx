@@ -1,38 +1,46 @@
-// Front-end: top-level app shell. Language toggle and the switch between scout mode (phones)
-// and hub mode (laptop). The chosen mode is remembered on the device.
-import { useState } from 'react'
+// Front-end: top-level app shell built on the team UI library (@team6083/ui AppShell).
+// Pages: Scout (phones), Scan and Event (hub laptop). Language lives in the account menu.
+import { AccountMenu, AppShell, LanguageMenu, Toaster, UiProvider } from '@team6083/ui'
+import { LuCalendarDays, LuClipboardList, LuScanLine } from 'react-icons/lu'
 import { EVENT_KEY, ROSTER, SEASON } from './config/team'
+import { EventPanel } from './hub/EventPanel'
 import { HubApp } from './hub/HubApp'
+import type { Lang } from './i18n/i18n'
 import { LangProvider, useLang } from './i18n/LangContext'
 import { ScoutApp } from './scout/ScoutApp'
+import { useHashRoute } from './useHashRoute'
 
-type Mode = 'scout' | 'hub'
-const MODE_KEY = 'app.mode'
+const LANGUAGES = [
+  { value: 'zh-TW', label: '繁體中文' },
+  { value: 'en', label: 'English' },
+]
 
 function Shell() {
-  const { t, toggle } = useLang()
-  const [mode, setMode] = useState<Mode>(() => (localStorage.getItem(MODE_KEY) as Mode) || 'scout')
-  const switchMode = (next: Mode) => {
-    localStorage.setItem(MODE_KEY, next)
-    setMode(next)
-  }
+  const { t, lang, setLang } = useLang()
+  const route = useHashRoute()
   return (
-    <>
-      <nav className="topbar">
-        <strong>{t('appTitle')}</strong>
-        <span className="row">
-          <button onClick={() => switchMode(mode === 'scout' ? 'hub' : 'scout')}>
-            {mode === 'scout' ? t('hub') : t('scout')}
-          </button>
-          <button onClick={toggle}>{t('language')}</button>
-        </span>
-      </nav>
-      {mode === 'scout' ? (
-        <ScoutApp season={SEASON} roster={ROSTER} eventKey={EVENT_KEY} />
-      ) : (
-        <HubApp season={SEASON} eventKey={EVENT_KEY} />
-      )}
-    </>
+    <UiProvider locale={lang}>
+      <AppShell
+        appName={t('appTitle')}
+        orgName="FRC 6083"
+        homeHref="#/scout"
+        nav={[
+          { href: '#/scout', label: t('scout'), icon: <LuClipboardList />, active: route === '/scout' },
+          { href: '#/hub/scan', label: t('tabScan'), icon: <LuScanLine />, active: route === '/hub/scan' },
+          { href: '#/hub/event', label: t('tabEvent'), icon: <LuCalendarDays />, active: route === '/hub/event' },
+        ]}
+        account={
+          <AccountMenu name={t('thisDevice')}>
+            <LanguageMenu languages={LANGUAGES} value={lang} onChange={(v) => setLang(v as Lang)} />
+          </AccountMenu>
+        }
+      >
+        {route === '/scout' && <ScoutApp season={SEASON} roster={ROSTER} eventKey={EVENT_KEY} />}
+        {route === '/hub/scan' && <HubApp season={SEASON} />}
+        {route === '/hub/event' && <EventPanel defaultEventKey={EVENT_KEY} />}
+      </AppShell>
+      <Toaster />
+    </UiProvider>
   )
 }
 

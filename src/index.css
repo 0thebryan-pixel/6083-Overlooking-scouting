@@ -1,32 +1,3 @@
-/* Global styles: big touch targets and readable text for phones in the stands. */
-:root { font-family: system-ui, sans-serif; color: #111; background: #fff; }
-* { box-sizing: border-box; }
-body { margin: 0; }
-button { font-size: 1rem; min-height: 44px; padding: 0.4rem 0.8rem; border-radius: 8px; border: 1px solid #888; background: #f4f4f4; }
-button.primary { background: #0b3d91; color: #fff; border-color: #0b3d91; }
-button:disabled { opacity: 0.4; }
-input, select { font-size: 1rem; min-height: 40px; padding: 0.3rem; }
-main { padding: 0.75rem; max-width: 900px; margin: 0 auto; }
-.topbar { display: flex; justify-content: space-between; align-items: center; padding: 0.5rem 0.75rem; background: #0b3d91; color: #fff; }
-.topbar button { background: transparent; color: #fff; border-color: #fff; }
-.stack { display: flex; flex-direction: column; gap: 0.75rem; }
-.stack label { display: flex; flex-direction: column; gap: 0.25rem; }
-.stack label.row, .row { display: flex; flex-direction: row; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
-.spread { justify-content: space-between; }
-.center { align-items: center; text-align: center; }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.5rem; }
-button.action { min-height: 72px; font-size: 1.1rem; user-select: none; touch-action: none; }
-button.action b { display: block; font-size: 1.4rem; }
-button.holding { background: #f5b301; }
-button.warn { background: #c62828; color: #fff; }
-.phase { background: #e8eefc; padding: 0.2rem 0.6rem; border-radius: 999px; }
-textarea { min-height: 80px; font-size: 1rem; }
-.qr-image svg { width: min(90vw, 420px); height: auto; }
-.banner { padding: 0.75rem; border-radius: 8px; font-size: 1.2rem; font-weight: bold; }
-.banner.ok { background: #2e7d32; color: #fff; }
-.banner.warn { background: #f5b301; }
-.banner.info { background: #e8eefc; }
-.banner.error, .error { background: #c62828; color: #fff; padding: 0.5rem; border-radius: 8px; }
-.camera video { width: min(100%, 480px); border-radius: 8px; background: #000; }
-table.records { border-collapse: collapse; width: 100%; }
-table.records th, table.records td { border-bottom: 1px solid #ddd; padding: 0.3rem; text-align: left; }
+/* Global styles: only what Chakra does not cover. The QR image fills most of a phone screen. */
+.qr-image svg { width: min(90vw, 420px); height: auto; display: block; margin: 0 auto; }
+.action-button { touch-action: none; user-select: none; -webkit-user-select: none; }

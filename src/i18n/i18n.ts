@@ -44,6 +44,7 @@ const en = {
   scanAdded: 'Saved: match {match}, team {team} ({scout})',
   scanDuplicate: 'Already have: match {match}, team {team} ({scout})',
   scanReplaced: 'Updated: match {match}, team {team} ({scout})',
+  records: 'Records',
   recordsN: 'Records ({n})',
   team: 'Team',
   scoutCol: 'Scout',
@@ -56,6 +57,15 @@ const en = {
   usePasted: 'Use pasted schedule',
   eventLoaded: '{event}: {matches} matches, {teams} teams ({source}, {time})',
   noEvent: 'No event data yet.',
+  thisDevice: 'This device',
+  matches: 'Matches',
+  teams: 'Teams',
+  source: 'Source',
+  updated: 'Updated',
+  noRecords: 'No records yet',
+  noRecordsHint: 'Scan a scout QR code to add the first one.',
+  tabEventTitle: 'Event data',
+  scoutTitle: 'Match scouting',
 }
 
 export type MessageKey = keyof typeof en
@@ -101,6 +111,7 @@ const zhTW: Record<MessageKey, string> = {
   scanAdded: '已儲存：第 {match} 場，隊伍 {team}（{scout}）',
   scanDuplicate: '已經有了：第 {match} 場，隊伍 {team}（{scout}）',
   scanReplaced: '已更新：第 {match} 場，隊伍 {team}（{scout}）',
+  records: '紀錄',
   recordsN: '紀錄（{n}）',
   team: '隊伍',
   scoutCol: '偵察員',
@@ -113,6 +124,15 @@ const zhTW: Record<MessageKey, string> = {
   usePasted: '使用貼上的賽程',
   eventLoaded: '{event}：{matches} 場、{teams} 隊（{source}，{time}）',
   noEvent: '還沒有賽事資料。',
+  thisDevice: '這台裝置',
+  matches: '場次數',
+  teams: '隊伍數',
+  source: '來源',
+  updated: '更新時間',
+  noRecords: '還沒有紀錄',
+  noRecordsHint: '掃描偵察員的 QR 來加入第一筆。',
+  tabEventTitle: '賽事資料',
+  scoutTitle: '比賽偵察',
 }
 
 export const dictionaries: Record<Lang, Record<MessageKey, string>> = { en, 'zh-TW': zhTW }

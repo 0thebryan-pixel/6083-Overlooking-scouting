@@ -6,21 +6,20 @@ const STORAGE_KEY = 'scout.lang'
 
 interface LangValue {
   lang: Lang
-  toggle: () => void
+  setLang: (lang: Lang) => void
   t: (key: MessageKey, vars?: Record<string, string | number>) => string
 }
 
 const LangContext = createContext<LangValue | null>(null)
 
 export function LangProvider({ children }: { children: ReactNode }) {
-  const [lang, setLang] = useState<Lang>(() => (localStorage.getItem(STORAGE_KEY) as Lang) || 'zh-TW')
-  const toggle = () => {
-    const next: Lang = lang === 'en' ? 'zh-TW' : 'en'
+  const [lang, setLangState] = useState<Lang>(() => (localStorage.getItem(STORAGE_KEY) as Lang) || 'zh-TW')
+  const setLang = (next: Lang) => {
     localStorage.setItem(STORAGE_KEY, next)
-    setLang(next)
+    setLangState(next)
   }
   return (
-    <LangContext.Provider value={{ lang, toggle, t: (key, vars) => translate(lang, key, vars) }}>
+    <LangContext.Provider value={{ lang, setLang, t: (key, vars) => translate(lang, key, vars) }}>
       {children}
     </LangContext.Provider>
   )
