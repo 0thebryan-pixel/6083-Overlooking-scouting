@@ -32,3 +32,21 @@ export async function loadEvent(): Promise<StoredEvent | undefined> {
 export async function saveEvent(event: StoredEvent): Promise<void> {
   await set(EVENT_KEY, event)
 }
+
+const PICKLIST_KEY = 'hub.picklist'
+
+/** Pick list state the hub user sets: weights, manual order, and picked / do-not-pick marks. */
+export interface StoredPicklist {
+  weights: Record<string, number>
+  order: number[]
+  picked: number[]
+  dnp: number[]
+}
+
+export async function loadPicklist(): Promise<StoredPicklist | undefined> {
+  return get<StoredPicklist>(PICKLIST_KEY)
+}
+
+export async function savePicklist(p: StoredPicklist): Promise<void> {
+  await set(PICKLIST_KEY, p)
+}
