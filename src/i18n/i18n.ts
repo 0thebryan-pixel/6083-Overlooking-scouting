@@ -20,7 +20,7 @@ const en = {
   undo: 'Undo',
   redo: 'Redo',
   incap: 'Incap',
-  incapOn: 'Incap ON - tap to end',
+  incapOn: 'Incap ON, tap to end',
   next: 'Next',
   back: 'Back',
   endgame: 'Endgame result',
@@ -33,7 +33,7 @@ const en = {
   frameN: 'Code {i} of {n}',
   newMatch: 'Next match',
   pastQrs: 'Past QR codes',
-  hold: 'hold',
+  hold: 'hold or double-tap',
   summary: 'Summary',
   confirmFinish: 'Check the summary, then make the QR.',
   scanTitle: 'Scan scout QR codes',
@@ -79,6 +79,7 @@ const en = {
   resting: 'Break: your next match is {n}',
   noMoreAssignments: 'No more assigned matches',
   override: 'Edit manually',
+  typeCounts: 'Type numbers instead of tapping',
   wrongScout: 'This code is for {name}',
 }
 
@@ -114,7 +115,7 @@ const zhTW: Record<MessageKey, string> = {
   frameN: '第 {i} / {n} 個',
   newMatch: '下一場',
   pastQrs: '過去的 QR',
-  hold: '按住',
+  hold: '按住或點兩下',
   summary: '摘要',
   confirmFinish: '確認摘要後再產生 QR。',
   scanTitle: '掃描偵察員的 QR',
@@ -160,6 +161,7 @@ const zhTW: Record<MessageKey, string> = {
   resting: '休息中：你的下一場是第 {n} 場',
   noMoreAssignments: '沒有更多分配的場次',
   override: '手動修改',
+  typeCounts: '直接輸入數字',
   wrongScout: '這個 QR 是 {name} 的',
 }
 

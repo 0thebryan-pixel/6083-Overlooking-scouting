@@ -8,6 +8,7 @@ import { renderWithUi } from '../test-utils'
 import { demoSeason } from '../seasons/demo'
 import { saveAssignments } from './assignmentStore'
 import { loadPastQrs } from './pastQrs'
+import { loadSession } from './session'
 import { ScoutApp } from './ScoutApp'
 
 describe('ScoutApp', () => {
@@ -79,5 +80,56 @@ describe('ScoutApp', () => {
     await user.clear(screen.getByLabelText('Match number'))
     await user.type(screen.getByLabelText('Match number'), '3')
     expect(screen.getByText('Break: your next match is 7')).toBeInTheDocument()
+  })
+
+  const startDemoMatch = async () => {
+    saveAssignments({ eventKey: '2027demo', scoutName: 'Amy', matches: [{ matchNumber: 1, station: 'red1', teamNumber: 6083 }] })
+    const view = renderWithUi(<ScoutApp season={demoSeason} roster={['Amy']} eventKey="2027demo" />)
+    fireEvent.click(screen.getByText('Start match'))
+    return view
+  }
+
+  it('keeps a match in progress after leaving the page and coming back', async () => {
+    const view = await startDemoMatch()
+    fireEvent.click(screen.getByRole('button', { name: /Score high/ }))
+    view.unmount()
+    renderWithUi(<ScoutApp season={demoSeason} roster={['Amy']} eventKey="2027demo" />)
+    expect(screen.getByRole('button', { name: /Score high/ })).toHaveTextContent('1')
+  })
+
+  it('lets scouts type a count instead of tapping', async () => {
+    await startDemoMatch()
+    const user = userEvent.setup()
+    await user.click(screen.getByText('Type numbers instead of tapping'))
+    const input = screen.getByLabelText('Score high')
+    await user.clear(input)
+    await user.type(input, '4')
+    expect(loadSession()?.match.log.filter((a) => a.action === 'score_high')).toHaveLength(4)
+  })
+
+  it('locks a hold button on with a quick double tap, and the next tap stops it', async () => {
+    await startDemoMatch()
+    fireEvent.click(screen.getByText('Next')) // teleop has defense
+    const defense = screen.getByRole('button', { name: /Playing defense/ })
+    fireEvent.pointerDown(defense)
+    fireEvent.pointerUp(defense)
+    fireEvent.pointerDown(defense)
+    fireEvent.pointerUp(defense)
+    expect(loadSession()?.match.holding?.action).toBe('defense')
+    expect(loadSession()?.match.log).toEqual([])
+    fireEvent.pointerDown(defense)
+    fireEvent.pointerUp(defense)
+    expect(loadSession()?.match.holding).toBeUndefined()
+    expect(loadSession()?.match.log.map((a) => a.action)).toEqual(['defense'])
+  })
+
+  it('ignores a single quick tap on a hold button', async () => {
+    await startDemoMatch()
+    fireEvent.click(screen.getByText('Next'))
+    const defense = screen.getByRole('button', { name: /Playing defense/ })
+    fireEvent.pointerDown(defense)
+    fireEvent.pointerUp(defense)
+    expect(loadSession()?.match.log).toEqual([])
+    expect(loadSession()?.match.holding).toBeUndefined()
   })
 })

@@ -1,7 +1,7 @@
 // Front-end: scout mode. Walks one scout through a match: setup -> phase screens (action
 // buttons driven by the season config) -> endgame/tags/notes -> looping QR for the hub.
 // With scanned assignments, match/station/team fill in by themselves. Built with @team6083/ui.
-import { useReducer, useRef, useState } from 'react'
+import { useEffect, useReducer, useRef, useState } from 'react'
 import {
   Alert,
   Badge,
@@ -25,7 +25,7 @@ import {
   Textarea,
 } from '@chakra-ui/react'
 import { FactList, TitleBar } from '@team6083/ui'
-import { LuArrowLeft, LuArrowRight, LuPlay, LuQrCode, LuRedo2, LuScanLine, LuUndo2 } from 'react-icons/lu'
+import { LuArrowLeft, LuArrowRight, LuPlay, LuQrCode, LuRedo2, LuScanLine, LuTimer, LuUndo2 } from 'react-icons/lu'
 import { decodeAssignments, nextAssignment, type ScoutAssignments } from '../core/assignments'
 import {
   STATIONS,
@@ -46,9 +46,17 @@ import { useLang } from '../i18n/LangContext'
 import { CameraScanner } from '../shared/CameraScanner'
 import { headerFor, loadAssignments, saveAssignments } from './assignmentStore'
 import { loadPastQrs, savePastQr } from './pastQrs'
+import { loadSession, saveSession } from './session'
 import { QrLoop } from './QrLoop'
 
 type Screen = 'setup' | 'match' | 'finish' | 'qr'
+
+/** A press shorter than this is a tap, not a hold. */
+const QUICK_TAP_MS = 300
+/** Two taps within this window lock a hold button on. */
+const DOUBLE_TAP_MS = 450
+
+const seconds = (n: number) => `${Math.max(0, n).toFixed(1)}s`
 
 interface Props {
   season: Season
@@ -58,13 +66,15 @@ interface Props {
 
 export function ScoutApp({ season, roster, eventKey }: Props) {
   const { t } = useLang()
-  const [screen, setScreen] = useState<Screen>('setup')
+  const [saved] = useState(loadSession)
+  const [screen, setScreen] = useState<Screen>(saved?.screen ?? 'setup')
   const [assignments, setAssignments] = useState<ScoutAssignments | undefined>(loadAssignments)
   const [manual, setManual] = useState(false)
   const [scanning, setScanning] = useState(false)
   const [scanMessage, setScanMessage] = useState('')
   const assembler = useRef(new FrameAssembler())
   const [header, setHeader] = useState<MatchHeader>(() => {
+    if (saved) return saved.header
     const base: MatchHeader = { eventKey, matchNumber: 1, teamNumber: 0, station: 'red1', scoutName: '', practice: false }
     if (!assignments) return base
     const first = nextAssignment(assignments, 1)
@@ -93,16 +103,63 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
   const [match, dispatch] = useReducer(
     (s: MatchState, e: MatchEvent | { type: 'reset'; header: MatchHeader }) =>
       e.type === 'reset' ? initialMatch(e.header, season) : matchReducer(s, e, season),
-    initialMatch(header, season),
+    saved?.match ?? initialMatch(header, season),
   )
   const rosterItems = createListCollection({ items: roster.map((name) => ({ label: name, value: name })) })
-  const startedAt = useRef(0)
-  const [payload, setPayload] = useState('')
+  const startedAt = useRef(saved?.startedAt ?? 0)
+  const [payload, setPayload] = useState(saved?.payload ?? '')
   const now = () => (Date.now() - startedAt.current) / 1000
+  const [typing, setTyping] = useState(false)
+
+  // Save everything on each change so nothing is lost when leaving the page.
+  useEffect(() => {
+    saveSession({ screen, header, match, startedAt: startedAt.current, payload })
+  }, [screen, header, match, payload])
+
+  // Re-render a few times a second while a clock is visible (match timer, incap, holds).
+  const [, setTick] = useState(0)
+  useEffect(() => {
+    if (screen !== 'match') return
+    const id = setInterval(() => setTick((n) => n + 1), 250)
+    return () => clearInterval(id)
+  }, [screen])
+
+  // Hold buttons: press-and-hold records a duration; a quick double tap locks the hold on
+  // until the next tap. A single quick tap records nothing.
+  const holdPress = useRef({ downAt: 0, lastQuickTap: 0, latched: false, ignoreUp: false })
+  const onHoldDown = (action: string) => {
+    const h = holdPress.current
+    if (h.latched) {
+      h.latched = false
+      h.ignoreUp = true
+      dispatch({ type: 'holdEnd', t: now() })
+      return
+    }
+    h.downAt = Date.now()
+    dispatch({ type: 'holdStart', action, t: now() })
+  }
+  const onHoldUp = () => {
+    const h = holdPress.current
+    if (h.ignoreUp) {
+      h.ignoreUp = false
+      return
+    }
+    if (h.latched || !match.holding) return
+    const nowMs = Date.now()
+    if (nowMs - h.downAt >= QUICK_TAP_MS) return dispatch({ type: 'holdEnd', t: now() })
+    if (nowMs - h.lastQuickTap <= DOUBLE_TAP_MS) {
+      h.latched = true
+      h.lastQuickTap = 0
+      return
+    }
+    h.lastQuickTap = nowMs
+    dispatch({ type: 'holdCancel' })
+  }
 
   const start = () => {
     dispatch({ type: 'reset', header })
     startedAt.current = Date.now()
+    holdPress.current = { downAt: 0, lastQuickTap: 0, latched: false, ignoreUp: false }
     setScreen('match')
   }
 
@@ -253,6 +310,9 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
     const phaseIndex = season.phases.findIndex((p) => p.id === match.phase)
     const isLast = phaseIndex === season.phases.length - 1
     const incap = isIncap(match)
+    const elapsed = now()
+    const incapNow = incap ? elapsed - match.incap[match.incap.length - 1].start : 0
+    const incapTotal = match.incap.reduce((sum, i) => sum + ((i.end ?? elapsed) - i.start), 0)
     return (
       <Stack gap="4">
         <TitleBar
@@ -261,12 +321,22 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
           title={`${t('matchN', { n: header.matchNumber })} · ${header.teamNumber}`}
           keepAfterInline
           after={<Badge colorPalette={header.station.startsWith('red') ? 'red' : 'blue'}>{header.station}</Badge>}
+          description={
+            <HStack gap="1" fontVariantNumeric="tabular-nums">
+              <LuTimer /> {seconds(elapsed)}
+            </HStack>
+          }
           end={
             <Badge colorPalette="brand" size="lg">
               {season.phases[phaseIndex].label}
             </Badge>
           }
         />
+        <Switch.Root size="sm" checked={typing} onCheckedChange={(e) => setTyping(e.checked)}>
+          <Switch.HiddenInput />
+          <Switch.Control />
+          <Switch.Label>{t('typeCounts')}</Switch.Label>
+        </Switch.Root>
         <SimpleGrid columns={{ base: 2, md: 3 }} gap="2">
           {season.actions
             .filter((a) => a.phases.includes(match.phase))
@@ -282,6 +352,10 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
                 disabled,
                 flexDirection: 'column' as const,
               }
+              const heldFor = holding && match.holding ? elapsed - match.holding.t : 0
+              const holdTotal = match.log
+                .filter((l) => l.action === a.id && l.phase === match.phase)
+                .reduce((sum, l) => sum + (l.dur ?? 0), 0)
               const content = (
                 <>
                   <Text>
@@ -289,10 +363,29 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
                     {a.kind === 'hold' ? ` (${t('hold')})` : ''}
                   </Text>
                   <Text fontSize="xl" fontWeight="bold" fontVariantNumeric="tabular-nums">
-                    {count}
+                    {a.kind === 'hold' ? seconds(holdTotal + heldFor) : count}
                   </Text>
                 </>
               )
+              if (a.kind === 'tap' && typing) {
+                return (
+                  <Field.Root key={a.id} disabled={!canPress(match, a.id, season)}>
+                    <Field.Label>{a.label}</Field.Label>
+                    <NumberInput.Root
+                      size="lg"
+                      min={0}
+                      value={String(count)}
+                      onValueChange={(e) =>
+                        !Number.isNaN(e.valueAsNumber) &&
+                        dispatch({ type: 'setCount', action: a.id, count: e.valueAsNumber, t: now() })
+                      }
+                    >
+                      <NumberInput.Control />
+                      <NumberInput.Input inputMode="numeric" />
+                    </NumberInput.Root>
+                  </Field.Root>
+                )
+              }
               return a.kind === 'tap' ? (
                 <Button key={a.id} {...common} onClick={() => dispatch({ type: 'tap', action: a.id, t: now() })}>
                   {content}
@@ -301,9 +394,9 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
                 <Button
                   key={a.id}
                   {...common}
-                  onPointerDown={() => dispatch({ type: 'holdStart', action: a.id, t: now() })}
-                  onPointerUp={() => dispatch({ type: 'holdEnd', t: now() })}
-                  onPointerLeave={() => holding && dispatch({ type: 'holdEnd', t: now() })}
+                  onPointerDown={() => onHoldDown(a.id)}
+                  onPointerUp={onHoldUp}
+                  onPointerLeave={() => holding && !holdPress.current.latched && dispatch({ type: 'holdEnd', t: now() })}
                 >
                   {content}
                 </Button>
@@ -322,7 +415,8 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
             colorPalette="red"
             onClick={() => dispatch({ type: 'incap', t: now() })}
           >
-            {incap ? t('incapOn') : t('incap')}
+            {incap ? `${t('incapOn')} ${seconds(incapNow)}` : t('incap')}
+            {!incap && incapTotal > 0 && <Text as="span" fontVariantNumeric="tabular-nums">({seconds(incapTotal)})</Text>}
           </Button>
           <Checkbox.Root
             checked={match.noShow}
