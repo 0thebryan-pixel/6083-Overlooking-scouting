@@ -97,14 +97,28 @@ describe('ScoutApp', () => {
     expect(screen.getByRole('button', { name: /Score high/ })).toHaveTextContent('1')
   })
 
-  it('lets scouts type a count instead of tapping', async () => {
+  it('opens a number box on long press and saves the typed count', async () => {
     await startDemoMatch()
+    const button = screen.getByRole('button', { name: /Score high/ })
+    fireEvent.pointerDown(button)
+    await new Promise((r) => setTimeout(r, 600))
+    fireEvent.pointerUp(button)
+    const input = await screen.findByLabelText('Score high')
     const user = userEvent.setup()
-    await user.click(screen.getByText('Type numbers instead of tapping'))
-    const input = screen.getByLabelText('Score high')
     await user.clear(input)
     await user.type(input, '4')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
     expect(loadSession()?.match.log.filter((a) => a.action === 'score_high')).toHaveLength(4)
+    expect(screen.getByRole('button', { name: /Score high/ })).toHaveTextContent('4')
+  })
+
+  it('counts a short press as one tap', async () => {
+    await startDemoMatch()
+    const button = screen.getByRole('button', { name: /Score high/ })
+    fireEvent.pointerDown(button)
+    fireEvent.pointerUp(button)
+    fireEvent.click(button)
+    expect(button).toHaveTextContent('1')
   })
 
   it('locks a hold button on with a quick double tap, and the next tap stops it', async () => {

@@ -79,7 +79,7 @@ const en = {
   resting: 'Break: your next match is {n}',
   noMoreAssignments: 'No more assigned matches',
   override: 'Edit manually',
-  typeCounts: 'Type numbers instead of tapping',
+  save: 'Save',
   wrongScout: 'This code is for {name}',
 }
 
@@ -161,7 +161,7 @@ const zhTW: Record<MessageKey, string> = {
   resting: '休息中：你的下一場是第 {n} 場',
   noMoreAssignments: '沒有更多分配的場次',
   override: '手動修改',
-  typeCounts: '直接輸入數字',
+  save: '儲存',
   wrongScout: '這個 QR 是 {name} 的',
 }
 

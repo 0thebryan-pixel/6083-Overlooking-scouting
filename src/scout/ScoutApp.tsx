@@ -13,6 +13,7 @@ import {
   createListCollection,
   Field,
   HStack,
+  IconButton,
   NumberInput,
   Portal,
   RadioCard,
@@ -25,7 +26,7 @@ import {
   Textarea,
 } from '@chakra-ui/react'
 import { FactList, TitleBar } from '@team6083/ui'
-import { LuArrowLeft, LuArrowRight, LuPlay, LuQrCode, LuRedo2, LuScanLine, LuTimer, LuUndo2 } from 'react-icons/lu'
+import { LuArrowLeft, LuArrowRight, LuCheck, LuPlay, LuQrCode, LuRedo2, LuScanLine, LuTimer, LuUndo2 } from 'react-icons/lu'
 import { decodeAssignments, nextAssignment, type ScoutAssignments } from '../core/assignments'
 import {
   STATIONS,
@@ -55,6 +56,8 @@ type Screen = 'setup' | 'match' | 'finish' | 'qr'
 const QUICK_TAP_MS = 300
 /** Two taps within this window lock a hold button on. */
 const DOUBLE_TAP_MS = 450
+/** Holding a tap button this long opens the number box instead of counting a tap. */
+const LONG_PRESS_MS = 500
 
 const seconds = (n: number) => `${Math.max(0, n).toFixed(1)}s`
 
@@ -109,7 +112,29 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
   const startedAt = useRef(saved?.startedAt ?? 0)
   const [payload, setPayload] = useState(saved?.payload ?? '')
   const now = () => (Date.now() - startedAt.current) / 1000
-  const [typing, setTyping] = useState(false)
+  // Long-pressing a tap button opens a number box for that button (typed count).
+  const [editing, setEditing] = useState<{ action: string; value: string } | null>(null)
+  const editInput = useRef<HTMLInputElement>(null)
+  const longPress = useRef<{ timer?: ReturnType<typeof setTimeout>; fired: boolean }>({ fired: false })
+  const onTapDown = (action: string, count: number) => {
+    longPress.current.fired = false
+    longPress.current.timer = setTimeout(() => {
+      longPress.current.fired = true
+      setEditing({ action, value: String(count) })
+    }, LONG_PRESS_MS)
+  }
+  const onTapUp = () => clearTimeout(longPress.current.timer)
+  const onTapClick = (action: string) => {
+    if (longPress.current.fired) return
+    dispatch({ type: 'tap', action, t: now() })
+  }
+  const saveEdit = () => {
+    if (!editing) return
+    // Read the box directly: the number input only reports its value on blur.
+    const count = Number(editInput.current?.value ?? editing.value)
+    if (Number.isInteger(count) && count >= 0) dispatch({ type: 'setCount', action: editing.action, count, t: now() })
+    setEditing(null)
+  }
 
   // Save everything on each change so nothing is lost when leaving the page.
   useEffect(() => {
@@ -332,11 +357,6 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
             </Badge>
           }
         />
-        <Switch.Root size="sm" checked={typing} onCheckedChange={(e) => setTyping(e.checked)}>
-          <Switch.HiddenInput />
-          <Switch.Control />
-          <Switch.Label>{t('typeCounts')}</Switch.Label>
-        </Switch.Root>
         <SimpleGrid columns={{ base: 2, md: 3 }} gap="2">
           {season.actions
             .filter((a) => a.phases.includes(match.phase))
@@ -367,27 +387,36 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
                   </Text>
                 </>
               )
-              if (a.kind === 'tap' && typing) {
+              if (a.kind === 'tap' && editing?.action === a.id) {
                 return (
-                  <Field.Root key={a.id} disabled={!canPress(match, a.id, season)}>
+                  <Field.Root key={a.id}>
                     <Field.Label>{a.label}</Field.Label>
-                    <NumberInput.Root
-                      size="lg"
-                      min={0}
-                      value={String(count)}
-                      onValueChange={(e) =>
-                        !Number.isNaN(e.valueAsNumber) &&
-                        dispatch({ type: 'setCount', action: a.id, count: e.valueAsNumber, t: now() })
-                      }
-                    >
-                      <NumberInput.Control />
-                      <NumberInput.Input inputMode="numeric" />
-                    </NumberInput.Root>
+                    <HStack gap="1">
+                      <NumberInput.Root min={0} defaultValue={editing.value}>
+                        <NumberInput.Input
+                          ref={editInput}
+                          inputMode="numeric"
+                          autoFocus
+                          onKeyDown={(e) => e.key === 'Enter' && saveEdit()}
+                        />
+                      </NumberInput.Root>
+                      <IconButton aria-label={t('save')} onClick={saveEdit}>
+                        <LuCheck />
+                      </IconButton>
+                    </HStack>
                   </Field.Root>
                 )
               }
               return a.kind === 'tap' ? (
-                <Button key={a.id} {...common} onClick={() => dispatch({ type: 'tap', action: a.id, t: now() })}>
+                <Button
+                  key={a.id}
+                  {...common}
+                  onPointerDown={() => onTapDown(a.id, count)}
+                  onPointerUp={onTapUp}
+                  onPointerLeave={onTapUp}
+                  onContextMenu={(e) => e.preventDefault()}
+                  onClick={() => onTapClick(a.id)}
+                >
                   {content}
                 </Button>
               ) : (
