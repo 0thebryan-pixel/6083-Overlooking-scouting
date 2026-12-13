@@ -1,7 +1,7 @@
 // Front-end: hub "Scan" page (laptop). Scans scout QR codes by webcam or handheld scanner,
 // shows a colored confirmation for each scan, and lists every stored record.
 import { useEffect, useRef, useState } from 'react'
-import { Alert, Badge, Button, Field, Input, Stack } from '@chakra-ui/react'
+import { Alert, Badge, Box, Button, Field, Input, Stack } from '@chakra-ui/react'
 import { DataTable, EmptyState, TitleBar } from '@team6083/ui'
 import { LuCamera, LuCameraOff, LuInbox } from 'react-icons/lu'
 import type { MatchRecord } from '../core/match'
@@ -50,8 +50,17 @@ export function HubApp({ season }: { season: Season }) {
         level={1}
         title={t('scanTitle')}
         end={
-          <Button variant="outline" disabled={!ready} onClick={() => setCamera(!camera)}>
-            {camera ? <LuCameraOff /> : <LuCamera />} {camera ? t('cameraOff') : t('cameraOn')}
+          <Button
+            size="sm"
+            px={{ base: '0', sm: '3.5' }}
+            aria-label={camera ? t('cameraOff') : t('cameraOn')}
+            disabled={!ready}
+            onClick={() => setCamera(!camera)}
+          >
+            {camera ? <LuCameraOff /> : <LuCamera />}
+            <Box as="span" hideBelow="sm">
+              {camera ? t('cameraOff') : t('cameraOn')}
+            </Box>
           </Button>
         }
       />

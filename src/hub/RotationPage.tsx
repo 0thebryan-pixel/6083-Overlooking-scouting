@@ -1,7 +1,7 @@
 // Front-end: hub "Rotation" page. Builds the scout rotation from the saved schedule and the
 // roster, shows it per shift (printable), and shows each scout's assignment QR to scan once.
 import { useEffect, useMemo, useState } from 'react'
-import { Badge, Button, Card, Field, NativeSelect, Stack, Text } from '@chakra-ui/react'
+import { Badge, Box, Button, Card, Field, NativeSelect, Stack, Text } from '@chakra-ui/react'
 import { DataTable, EmptyState, TitleBar } from '@team6083/ui'
 import { LuCalendarX, LuPrinter } from 'react-icons/lu'
 import { encodeAssignments } from '../core/assignments'
@@ -66,8 +66,18 @@ export function RotationPage({ roster, shiftLength }: { roster: string[]; shiftL
         title={t('rotationTitle')}
         after={<Badge>{event.eventKey}</Badge>}
         end={
-          <Button variant="outline" className="no-print" onClick={() => window.print()}>
-            <LuPrinter /> {t('print')}
+          <Button
+            size="sm"
+            variant="outline"
+            px={{ base: '0', sm: '3.5' }}
+            aria-label={t('print')}
+            className="no-print"
+            onClick={() => window.print()}
+          >
+            <LuPrinter />
+            <Box as="span" hideBelow="sm">
+              {t('print')}
+            </Box>
           </Button>
         }
       />
