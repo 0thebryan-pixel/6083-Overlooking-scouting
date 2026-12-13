@@ -1,15 +1,18 @@
-// Front-end: hub mode (laptop). Scans scout QR codes by webcam or handheld scanner, shows a
-// clear colored confirmation for each scan, and lists every stored record. Tabs: Scan, Event.
+// Front-end: hub "Scan" page (laptop). Scans scout QR codes by webcam or handheld scanner,
+// shows a colored confirmation for each scan, and lists every stored record.
 import { useEffect, useRef, useState } from 'react'
+import { Alert, Badge, Button, Field, Input, Stack } from '@chakra-ui/react'
+import { DataTable, EmptyState, TitleBar } from '@team6083/ui'
+import { LuCamera, LuCameraOff, LuInbox } from 'react-icons/lu'
 import type { MatchRecord } from '../core/match'
+import { recordKey } from '../core/records'
 import { ScanPipeline, type ScanResult } from '../core/scan'
 import type { Season } from '../core/season'
 import { useLang } from '../i18n/LangContext'
 import { CameraScanner } from './CameraScanner'
-import { EventPanel } from './EventPanel'
 import { loadRecords, saveRecords } from './storage'
 
-export function HubApp({ season, eventKey }: { season: Season; eventKey: string }) {
+export function HubApp({ season }: { season: Season }) {
   const { t } = useLang()
   const [records, setRecords] = useState<MatchRecord[]>([])
   const pipeline = useRef<ScanPipeline | null>(null)
@@ -17,7 +20,6 @@ export function HubApp({ season, eventKey }: { season: Season; eventKey: string 
   const [camera, setCamera] = useState(false)
   const [typed, setTyped] = useState('')
   const [ready, setReady] = useState(false)
-  const [tab, setTab] = useState<'scan' | 'event'>('scan')
 
   useEffect(() => {
     void loadRecords().then((stored) => {
@@ -42,88 +44,84 @@ export function HubApp({ season, eventKey }: { season: Season; eventKey: string 
     (a, b) => a.header.matchNumber - b.header.matchNumber || a.header.station.localeCompare(b.header.station),
   )
 
-  const tabs = (
-    <div className="row">
-      <button className={tab === 'scan' ? 'primary' : ''} onClick={() => setTab('scan')}>
-        {t('tabScan')}
-      </button>
-      <button className={tab === 'event' ? 'primary' : ''} onClick={() => setTab('event')}>
-        {t('tabEvent')}
-      </button>
-    </div>
-  )
-
-  if (tab === 'event') {
-    return (
-      <main className="stack">
-        {tabs}
-        <EventPanel defaultEventKey={eventKey} />
-      </main>
-    )
-  }
-
   return (
-    <main className="stack">
-      {tabs}
-      <h2>{t('scanTitle')}</h2>
-      <div className="row">
-        <button className="primary" disabled={!ready} onClick={() => setCamera(!camera)}>
-          {camera ? t('cameraOff') : t('cameraOn')}
-        </button>
-      </div>
-      {camera && <CameraScanner onText={handle} />}
-      <input
-        aria-label={t('pasteHint')}
-        placeholder={t('pasteHint')}
-        disabled={!ready}
-        value={typed}
-        onChange={(e) => setTyped(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' && typed.trim()) {
-            handle(typed)
-            setTyped('')
-          }
-        }}
+    <Stack gap="6">
+      <TitleBar
+        level={1}
+        title={t('scanTitle')}
+        end={
+          <Button variant="outline" disabled={!ready} onClick={() => setCamera(!camera)}>
+            {camera ? <LuCameraOff /> : <LuCamera />} {camera ? t('cameraOff') : t('cameraOn')}
+          </Button>
+        }
       />
-      {result && <ScanBanner result={result} />}
-      <h3>{t('recordsN', { n: records.length })}</h3>
-      <table className="records">
-        <thead>
-          <tr>
-            <th>#</th>
-            <th>{t('station')}</th>
-            <th>{t('team')}</th>
-            <th>{t('scoutCol')}</th>
-            <th />
-          </tr>
-        </thead>
-        <tbody>
-          {sorted.map((r) => (
-            <tr key={`${r.header.practice}-${r.header.matchNumber}-${r.header.station}-${r.header.scoutName}`}>
-              <td>{r.header.matchNumber}</td>
-              <td>{r.header.station}</td>
-              <td>{r.header.teamNumber}</td>
-              <td>{r.header.scoutName}</td>
-              <td>{[r.header.practice && 'practice', r.noShow && 'no-show'].filter(Boolean).join(', ')}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </main>
+      {camera && <CameraScanner onText={handle} />}
+      <Field.Root>
+        <Field.Label>{t('pasteHint')}</Field.Label>
+        <Input
+          value={typed}
+          disabled={!ready}
+          onChange={(e) => setTyped(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && typed.trim()) {
+              handle(typed)
+              setTyped('')
+            }
+          }}
+        />
+      </Field.Root>
+      {result && <ScanAlert result={result} />}
+      <Stack gap="3">
+        <TitleBar title={t('records')} after={<Badge>{records.length}</Badge>} />
+        <DataTable
+          aria-label={t('recordsN', { n: records.length })}
+          rows={sorted}
+          getRowId={(r) => recordKey(r.header)}
+          emptyCell="—"
+          empty={<EmptyState icon={<LuInbox />} title={t('noRecords')} description={t('noRecordsHint')} />}
+          columns={[
+            { key: 'match', header: '#', numeric: true, cell: (r) => r.header.matchNumber },
+            { key: 'team', header: t('team'), priority: 'primary', numeric: true, cell: (r) => r.header.teamNumber },
+            { key: 'station', header: t('station'), cell: (r) => r.header.station },
+            { key: 'scout', header: t('scoutCol'), cell: (r) => r.header.scoutName },
+            {
+              key: 'flags',
+              header: '',
+              priority: 'secondary',
+              cell: (r) =>
+                r.header.practice || r.noShow ? (
+                  <Stack direction="row" gap="1">
+                    {r.header.practice && <Badge colorPalette="purple">{t('practice')}</Badge>}
+                    {r.noShow && <Badge colorPalette="orange">{t('noShow')}</Badge>}
+                  </Stack>
+                ) : null,
+            },
+          ]}
+        />
+      </Stack>
+    </Stack>
   )
 }
 
-function ScanBanner({ result }: { result: ScanResult }) {
+function ScanAlert({ result }: { result: ScanResult }) {
   const { t } = useLang()
-  if (result.kind === 'error') return <p className="banner error" role="status">{result.error}</p>
-  if (result.kind === 'progress') {
-    return <p className="banner info" role="status">{t('scanProgress', { have: result.have, total: result.total })}</p>
+  let status: 'success' | 'warning' | 'info' | 'error'
+  let text: string
+  if (result.kind === 'error') {
+    status = 'error'
+    text = result.error
+  } else if (result.kind === 'progress') {
+    status = 'info'
+    text = t('scanProgress', { have: result.have, total: result.total })
+  } else {
+    const vars = { match: result.matchNumber, team: result.teamNumber, scout: result.scoutName }
+    status = result.status === 'duplicate' ? 'warning' : 'success'
+    text = t(result.status === 'added' ? 'scanAdded' : result.status === 'duplicate' ? 'scanDuplicate' : 'scanReplaced', vars)
   }
-  const vars = { match: result.matchNumber, team: result.teamNumber, scout: result.scoutName }
-  const key = result.status === 'added' ? 'scanAdded' : result.status === 'duplicate' ? 'scanDuplicate' : 'scanReplaced'
   return (
-    <p className={`banner ${result.status === 'duplicate' ? 'warn' : 'ok'}`} role="status">
-      {t(key, vars)}
-    </p>
+    <Alert.Root status={status} size="lg" role="status">
+      <Alert.Indicator />
+      <Alert.Title fontSize="lg">{text}</Alert.Title>
+    </Alert.Root>
   )
 }

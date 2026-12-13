@@ -1,6 +1,9 @@
-// Front-end: hub "Event" tab. Downloads teams + schedule + score breakdowns from TBA (needs
+// Front-end: hub "Event" page. Downloads teams + schedule + score breakdowns from TBA (needs
 // internet, e.g. phone USB tether), or takes a pasted schedule when TBA is unreachable.
 import { useEffect, useState } from 'react'
+import { Alert, Button, Card, Field, Input, Stack, Text, Textarea } from '@chakra-ui/react'
+import { FactList, TitleBar } from '@team6083/ui'
+import { LuDownload } from 'react-icons/lu'
 import { fetchEvent, parseScheduleText } from '../core/tba'
 import { useLang } from '../i18n/LangContext'
 import { loadEvent, saveEvent, type StoredEvent } from './storage'
@@ -59,37 +62,54 @@ export function EventPanel({ defaultEventKey, onChange }: { defaultEventKey: str
   }
 
   return (
-    <section className="stack">
-      <p>
-        {event
-          ? t('eventLoaded', {
-              event: event.eventKey,
-              matches: event.schedule.length,
-              teams: event.teams.length,
-              source: event.source,
-              time: new Date(event.updatedAt).toLocaleString(),
-            })
-          : t('noEvent')}
-      </p>
-      <label>
-        {t('eventKey')}
-        <input value={eventKey} onChange={(e) => setEventKey(e.target.value.trim())} />
-      </label>
-      <label>
-        {t('tbaKey')}
-        <input type="password" value={apiKey} onChange={(e) => setApiKey(e.target.value.trim())} />
-      </label>
-      <button className="primary" disabled={!apiKey || !eventKey || busy} onClick={download}>
-        {t('download')}
-      </button>
-      <label>
-        {t('pasteSchedule')}
-        <textarea value={pasted} onChange={(e) => setPasted(e.target.value)} />
-      </label>
-      <button disabled={!pasted.trim() || !eventKey} onClick={usePasted}>
-        {t('usePasted')}
-      </button>
-      {error && <p className="error">{error}</p>}
-    </section>
+    <Stack gap="6">
+      <TitleBar level={1} title={t('tabEventTitle')} />
+      <Card.Root size="sm">
+        <Card.Body>
+          {event ? (
+            <FactList
+              items={[
+                { label: t('eventKey'), value: event.eventKey },
+                { label: t('matches'), value: event.schedule.length },
+                { label: t('teams'), value: event.teams.length },
+                { label: t('source'), value: event.source === 'tba' ? 'TBA' : t('usePasted') },
+                { label: t('updated'), value: new Date(event.updatedAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }) },
+              ]}
+            />
+          ) : (
+            <Text color="fg.muted">{t('noEvent')}</Text>
+          )}
+        </Card.Body>
+      </Card.Root>
+      <Stack gap="3">
+        <TitleBar title="The Blue Alliance" />
+        <Field.Root>
+          <Field.Label>{t('eventKey')}</Field.Label>
+          <Input value={eventKey} onChange={(e) => setEventKey(e.target.value.trim())} />
+        </Field.Root>
+        <Field.Root>
+          <Field.Label>{t('tbaKey')}</Field.Label>
+          <Input type="password" value={apiKey} onChange={(e) => setApiKey(e.target.value.trim())} />
+        </Field.Root>
+        <Button alignSelf="start" loading={busy} disabled={!apiKey || !eventKey} onClick={download}>
+          <LuDownload /> {t('download')}
+        </Button>
+      </Stack>
+      <Stack gap="3">
+        <Field.Root>
+          <Field.Label>{t('pasteSchedule')}</Field.Label>
+          <Textarea rows={6} fontFamily="mono" value={pasted} onChange={(e) => setPasted(e.target.value)} />
+        </Field.Root>
+        <Button alignSelf="start" variant="outline" disabled={!pasted.trim() || !eventKey} onClick={usePasted}>
+          {t('usePasted')}
+        </Button>
+      </Stack>
+      {error && (
+        <Alert.Root status="error">
+          <Alert.Indicator />
+          <Alert.Title>{error}</Alert.Title>
+        </Alert.Root>
+      )}
+    </Stack>
   )
 }
