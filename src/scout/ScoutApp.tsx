@@ -1,8 +1,9 @@
 // Front-end: scout mode. Walks one scout through a match: setup -> phase screens (action
 // buttons driven by the season config) -> endgame/tags/notes -> looping QR for the hub.
-// Built with Chakra UI v3 via the team library (@team6083/ui).
+// With scanned assignments, match/station/team fill in by themselves. Built with @team6083/ui.
 import { useReducer, useRef, useState } from 'react'
 import {
+  Alert,
   Badge,
   Button,
   Card,
@@ -13,11 +14,13 @@ import {
   NativeSelect,
   SimpleGrid,
   Stack,
+  Switch,
   Text,
   Textarea,
 } from '@chakra-ui/react'
 import { TitleBar } from '@team6083/ui'
-import { LuQrCode } from 'react-icons/lu'
+import { LuQrCode, LuScanLine } from 'react-icons/lu'
+import { decodeAssignments, nextAssignment, type ScoutAssignments } from '../core/assignments'
 import {
   STATIONS,
   canPress,
@@ -31,9 +34,11 @@ import {
   type MatchState,
   type Station,
 } from '../core/match'
-import { encodeRecord } from '../core/qr'
+import { encodeRecord, FrameAssembler } from '../core/qr'
 import type { Season } from '../core/season'
 import { useLang } from '../i18n/LangContext'
+import { CameraScanner } from '../shared/CameraScanner'
+import { headerFor, loadAssignments, saveAssignments } from './assignmentStore'
 import { loadPastQrs, savePastQr } from './pastQrs'
 import { QrLoop } from './QrLoop'
 
@@ -48,14 +53,37 @@ interface Props {
 export function ScoutApp({ season, roster, eventKey }: Props) {
   const { t } = useLang()
   const [screen, setScreen] = useState<Screen>('setup')
-  const [header, setHeader] = useState<MatchHeader>({
-    eventKey,
-    matchNumber: 1,
-    teamNumber: 0,
-    station: 'red1',
-    scoutName: '',
-    practice: false,
+  const [assignments, setAssignments] = useState<ScoutAssignments | undefined>(loadAssignments)
+  const [manual, setManual] = useState(false)
+  const [scanning, setScanning] = useState(false)
+  const [scanMessage, setScanMessage] = useState('')
+  const assembler = useRef(new FrameAssembler())
+  const [header, setHeader] = useState<MatchHeader>(() => {
+    const base: MatchHeader = { eventKey, matchNumber: 1, teamNumber: 0, station: 'red1', scoutName: '', practice: false }
+    if (!assignments) return base
+    const first = nextAssignment(assignments, 1)
+    return headerFor({ ...base, eventKey: assignments.eventKey, scoutName: assignments.scoutName }, assignments, first?.matchNumber ?? 1)
   })
+
+  /** Moves to a match number; with assignments (and not manual) station + team fill in by themselves. */
+  const goToMatch = (n: number) =>
+    setHeader(assignments && !manual ? headerFor(header, assignments, n) : { ...header, matchNumber: n })
+
+  const onAssignmentScan = (text: string) => {
+    const frame = assembler.current.add(text)
+    if (frame.status === 'error') return setScanMessage(frame.error)
+    if (frame.status === 'partial') return setScanMessage(t('frameN', { i: frame.have, n: frame.total }))
+    const decoded = decodeAssignments(frame.payload)
+    if (!decoded.ok) return setScanMessage(decoded.error)
+    const a = decoded.value
+    saveAssignments(a)
+    setAssignments(a)
+    setManual(false)
+    setScanning(false)
+    setScanMessage('')
+    const first = nextAssignment(a, header.matchNumber) ?? nextAssignment(a, 1)
+    setHeader(headerFor({ ...header, eventKey: a.eventKey, scoutName: a.scoutName }, a, first?.matchNumber ?? header.matchNumber))
+  }
   const [match, dispatch] = useReducer(
     (s: MatchState, e: MatchEvent | { type: 'reset'; header: MatchHeader }) =>
       e.type === 'reset' ? initialMatch(e.header, season) : matchReducer(s, e, season),
@@ -80,24 +108,51 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
 
   if (screen === 'setup') {
     const ready = header.scoutName !== '' && header.matchNumber > 0 && header.teamNumber > 0
+    const assigned = !!assignments && !manual
+    const upcoming = assignments ? nextAssignment(assignments, header.matchNumber) : undefined
+    const resting = assigned && header.teamNumber === 0
     return (
       <Stack gap="6">
-        <TitleBar level={1} title={t('scoutTitle')} />
+        <TitleBar
+          level={1}
+          title={t('scoutTitle')}
+          end={
+            <Button variant="outline" onClick={() => setScanning(!scanning)}>
+              <LuScanLine /> {t('scanAssignment')}
+            </Button>
+          }
+        />
+        {scanning && (
+          <Stack gap="2">
+            <CameraScanner onText={onAssignmentScan} />
+            {scanMessage && <Text color="fg.muted">{scanMessage}</Text>}
+          </Stack>
+        )}
+        {assignments && (
+          <Alert.Root status="info">
+            <Alert.Indicator />
+            <Alert.Title>{t('assignedTo', { n: assignments.matches.length, name: assignments.scoutName })}</Alert.Title>
+          </Alert.Root>
+        )}
         <Stack gap="4">
-          <Field.Root>
+          <Field.Root readOnly={assigned}>
             <Field.Label>{t('pickName')}</Field.Label>
-            <NativeSelect.Root>
-              <NativeSelect.Field
-                value={header.scoutName}
-                onChange={(e) => setHeader({ ...header, scoutName: e.target.value })}
-              >
-                <option value="">--</option>
-                {roster.map((name) => (
-                  <option key={name}>{name}</option>
-                ))}
-              </NativeSelect.Field>
-              <NativeSelect.Indicator />
-            </NativeSelect.Root>
+            {assigned ? (
+              <Input readOnly value={header.scoutName} />
+            ) : (
+              <NativeSelect.Root>
+                <NativeSelect.Field
+                  value={header.scoutName}
+                  onChange={(e) => setHeader({ ...header, scoutName: e.target.value })}
+                >
+                  <option value="">--</option>
+                  {roster.map((name) => (
+                    <option key={name}>{name}</option>
+                  ))}
+                </NativeSelect.Field>
+                <NativeSelect.Indicator />
+              </NativeSelect.Root>
+            )}
           </Field.Root>
           <HStack gap="3" align="end">
             <Field.Root>
@@ -106,41 +161,66 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
                 type="number"
                 inputMode="numeric"
                 value={header.matchNumber || ''}
-                onChange={(e) => setHeader({ ...header, matchNumber: Number(e.target.value) })}
+                onChange={(e) => goToMatch(Number(e.target.value))}
               />
             </Field.Root>
-            <Field.Root>
+            <Field.Root readOnly={assigned}>
               <Field.Label>{t('station')}</Field.Label>
-              <NativeSelect.Root>
-                <NativeSelect.Field
-                  value={header.station}
-                  onChange={(e) => setHeader({ ...header, station: e.target.value as Station })}
-                >
-                  {STATIONS.map((s) => (
-                    <option key={s}>{s}</option>
-                  ))}
-                </NativeSelect.Field>
-                <NativeSelect.Indicator />
-              </NativeSelect.Root>
+              {assigned ? (
+                <Input readOnly value={resting ? '' : header.station} />
+              ) : (
+                <NativeSelect.Root>
+                  <NativeSelect.Field
+                    value={header.station}
+                    onChange={(e) => setHeader({ ...header, station: e.target.value as Station })}
+                  >
+                    {STATIONS.map((s) => (
+                      <option key={s}>{s}</option>
+                    ))}
+                  </NativeSelect.Field>
+                  <NativeSelect.Indicator />
+                </NativeSelect.Root>
+              )}
             </Field.Root>
           </HStack>
-          <Field.Root>
+          <Field.Root readOnly={assigned}>
             <Field.Label>{t('teamNumber')}</Field.Label>
             <Input
               type="number"
               inputMode="numeric"
+              readOnly={assigned}
               value={header.teamNumber || ''}
               onChange={(e) => setHeader({ ...header, teamNumber: Number(e.target.value) })}
             />
           </Field.Root>
-          <Checkbox.Root
-            checked={header.practice}
-            onCheckedChange={(e) => setHeader({ ...header, practice: e.checked === true })}
-          >
-            <Checkbox.HiddenInput />
-            <Checkbox.Control />
-            <Checkbox.Label>{t('practice')}</Checkbox.Label>
-          </Checkbox.Root>
+          {resting && (
+            <Alert.Root status="warning">
+              <Alert.Indicator />
+              <Alert.Title>{upcoming ? t('resting', { n: upcoming.matchNumber }) : t('noMoreAssignments')}</Alert.Title>
+              {upcoming && (
+                <Button size="sm" variant="outline" ms="auto" onClick={() => goToMatch(upcoming.matchNumber)}>
+                  {t('matchN', { n: upcoming.matchNumber })}
+                </Button>
+              )}
+            </Alert.Root>
+          )}
+          <HStack gap="6" wrap="wrap">
+            {assignments && (
+              <Switch.Root checked={manual} onCheckedChange={(e) => setManual(e.checked)}>
+                <Switch.HiddenInput />
+                <Switch.Control />
+                <Switch.Label>{t('override')}</Switch.Label>
+              </Switch.Root>
+            )}
+            <Checkbox.Root
+              checked={header.practice}
+              onCheckedChange={(e) => setHeader({ ...header, practice: e.checked === true })}
+            >
+              <Checkbox.HiddenInput />
+              <Checkbox.Control />
+              <Checkbox.Label>{t('practice')}</Checkbox.Label>
+            </Checkbox.Root>
+          </HStack>
           {ready ? (
             <Button size="lg" onClick={start}>
               {t('start')}
@@ -333,7 +413,14 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
       <Button
         size="lg"
         onClick={() => {
-          setHeader({ ...header, matchNumber: header.matchNumber + 1, teamNumber: 0, practice: false })
+          const following = header.matchNumber + 1
+          const next = assignments && !manual ? nextAssignment(assignments, following) : undefined
+          const target = next?.matchNumber ?? following
+          setHeader(
+            assignments && !manual
+              ? headerFor({ ...header, practice: false }, assignments, target)
+              : { ...header, matchNumber: target, teamNumber: 0, practice: false },
+          )
           setScreen('setup')
         }}
       >

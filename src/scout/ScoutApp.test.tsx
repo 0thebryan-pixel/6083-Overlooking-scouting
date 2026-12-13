@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { decodeRecord } from '../core/qr'
 import { renderWithUi } from '../test-utils'
 import { demoSeason } from '../seasons/demo'
+import { saveAssignments } from './assignmentStore'
 import { loadPastQrs } from './pastQrs'
 import { ScoutApp } from './ScoutApp'
 
@@ -40,5 +41,37 @@ describe('ScoutApp', () => {
       expect(decoded.record.log.map((a) => `${a.action}@${a.phase}`)).toEqual(['score_high@auto', 'score_low@teleop'])
       expect(decoded.record.endgame).toBe('climb')
     }
+  })
+
+  it('fills match, station and team from scanned assignments and jumps to the next assigned match', async () => {
+    saveAssignments({
+      eventKey: '2027demo',
+      scoutName: 'Amy',
+      matches: [
+        { matchNumber: 2, station: 'blue2', teamNumber: 6083 },
+        { matchNumber: 5, station: 'red3', teamNumber: 254 },
+      ],
+    })
+    renderWithUi(<ScoutApp season={demoSeason} roster={['Amy', 'Ben']} eventKey="2027demo" />)
+    expect(screen.getByLabelText('Match number')).toHaveValue(2)
+    expect(screen.getByLabelText('Team number')).toHaveValue(6083)
+    expect(screen.getByLabelText('Station')).toHaveValue('blue2')
+
+    fireEvent.click(screen.getByText('Start match'))
+    fireEvent.click(screen.getByText('Next'))
+    fireEvent.click(screen.getByText('Next'))
+    fireEvent.click(screen.getByText('Next'))
+    fireEvent.click(screen.getByText('Finish & make QR'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Next match' }))
+
+    expect(screen.getByLabelText('Match number')).toHaveValue(5)
+    expect(screen.getByLabelText('Team number')).toHaveValue(254)
+  })
+
+  it('shows a break message when the typed match is not assigned', () => {
+    saveAssignments({ eventKey: '2027demo', scoutName: 'Amy', matches: [{ matchNumber: 7, station: 'red1', teamNumber: 1 }] })
+    renderWithUi(<ScoutApp season={demoSeason} roster={['Amy']} eventKey="2027demo" />)
+    fireEvent.change(screen.getByLabelText('Match number'), { target: { value: '3' } })
+    expect(screen.getByText('Break: your next match is 7')).toBeInTheDocument()
   })
 })
