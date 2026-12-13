@@ -1,6 +1,23 @@
 // Front-end: scout mode. Walks one scout through a match: setup -> phase screens (action
 // buttons driven by the season config) -> endgame/tags/notes -> looping QR for the hub.
+// Built with Chakra UI v3 via the team library (@team6083/ui).
 import { useReducer, useRef, useState } from 'react'
+import {
+  Badge,
+  Button,
+  Card,
+  Checkbox,
+  Field,
+  HStack,
+  Input,
+  NativeSelect,
+  SimpleGrid,
+  Stack,
+  Text,
+  Textarea,
+} from '@chakra-ui/react'
+import { TitleBar } from '@team6083/ui'
+import { LuQrCode } from 'react-icons/lu'
 import {
   STATIONS,
   canPress,
@@ -64,55 +81,74 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
   if (screen === 'setup') {
     const ready = header.scoutName !== '' && header.matchNumber > 0 && header.teamNumber > 0
     return (
-      <main className="stack">
-        <label>
-          {t('pickName')}
-          <select value={header.scoutName} onChange={(e) => setHeader({ ...header, scoutName: e.target.value })}>
-            <option value="">--</option>
-            {roster.map((name) => (
-              <option key={name}>{name}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          {t('matchNumber')}
-          <input
-            type="number"
-            inputMode="numeric"
-            value={header.matchNumber || ''}
-            onChange={(e) => setHeader({ ...header, matchNumber: Number(e.target.value) })}
-          />
-        </label>
-        <label>
-          {t('station')}
-          <select value={header.station} onChange={(e) => setHeader({ ...header, station: e.target.value as Station })}>
-            {STATIONS.map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          {t('teamNumber')}
-          <input
-            type="number"
-            inputMode="numeric"
-            value={header.teamNumber || ''}
-            onChange={(e) => setHeader({ ...header, teamNumber: Number(e.target.value) })}
-          />
-        </label>
-        <label className="row">
-          <input
-            type="checkbox"
+      <Stack gap="6">
+        <TitleBar level={1} title={t('scoutTitle')} />
+        <Stack gap="4">
+          <Field.Root>
+            <Field.Label>{t('pickName')}</Field.Label>
+            <NativeSelect.Root>
+              <NativeSelect.Field
+                value={header.scoutName}
+                onChange={(e) => setHeader({ ...header, scoutName: e.target.value })}
+              >
+                <option value="">--</option>
+                {roster.map((name) => (
+                  <option key={name}>{name}</option>
+                ))}
+              </NativeSelect.Field>
+              <NativeSelect.Indicator />
+            </NativeSelect.Root>
+          </Field.Root>
+          <HStack gap="3" align="end">
+            <Field.Root>
+              <Field.Label>{t('matchNumber')}</Field.Label>
+              <Input
+                type="number"
+                inputMode="numeric"
+                value={header.matchNumber || ''}
+                onChange={(e) => setHeader({ ...header, matchNumber: Number(e.target.value) })}
+              />
+            </Field.Root>
+            <Field.Root>
+              <Field.Label>{t('station')}</Field.Label>
+              <NativeSelect.Root>
+                <NativeSelect.Field
+                  value={header.station}
+                  onChange={(e) => setHeader({ ...header, station: e.target.value as Station })}
+                >
+                  {STATIONS.map((s) => (
+                    <option key={s}>{s}</option>
+                  ))}
+                </NativeSelect.Field>
+                <NativeSelect.Indicator />
+              </NativeSelect.Root>
+            </Field.Root>
+          </HStack>
+          <Field.Root>
+            <Field.Label>{t('teamNumber')}</Field.Label>
+            <Input
+              type="number"
+              inputMode="numeric"
+              value={header.teamNumber || ''}
+              onChange={(e) => setHeader({ ...header, teamNumber: Number(e.target.value) })}
+            />
+          </Field.Root>
+          <Checkbox.Root
             checked={header.practice}
-            onChange={(e) => setHeader({ ...header, practice: e.target.checked })}
-          />
-          {t('practice')}
-        </label>
-        <button className="primary" disabled={!ready} onClick={start}>
-          {t('start')}
-        </button>
+            onCheckedChange={(e) => setHeader({ ...header, practice: e.checked === true })}
+          >
+            <Checkbox.HiddenInput />
+            <Checkbox.Control />
+            <Checkbox.Label>{t('practice')}</Checkbox.Label>
+          </Checkbox.Root>
+          {ready ? (
+            <Button size="lg" onClick={start}>
+              {t('start')}
+            </Button>
+          ) : null}
+        </Stack>
         <PastQrList onShow={(p) => (setPayload(p), setScreen('qr'))} />
-      </main>
+      </Stack>
     )
   }
 
@@ -121,146 +157,189 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
     const isLast = phaseIndex === season.phases.length - 1
     const incap = isIncap(match)
     return (
-      <main className="stack">
-        <header className="row spread">
-          <strong>
-            {t('matchN', { n: header.matchNumber })} · {header.teamNumber} · {header.station}
-          </strong>
-          <span className="phase">{season.phases[phaseIndex].label}</span>
-        </header>
-        <div className="grid">
+      <Stack gap="4">
+        <TitleBar
+          level={1}
+          size="xl"
+          title={`${t('matchN', { n: header.matchNumber })} · ${header.teamNumber}`}
+          keepAfterInline
+          after={<Badge colorPalette={header.station.startsWith('red') ? 'red' : 'blue'}>{header.station}</Badge>}
+          end={
+            <Badge colorPalette="brand" size="lg">
+              {season.phases[phaseIndex].label}
+            </Badge>
+          }
+        />
+        <SimpleGrid columns={{ base: 2, md: 3 }} gap="2">
           {season.actions
             .filter((a) => a.phases.includes(match.phase))
             .map((a) => {
               const count = match.log.filter((l) => l.action === a.id && l.phase === match.phase).length
               const holding = match.holding?.action === a.id
               const disabled = !holding && !canPress(match, a.id, season)
+              const common = {
+                className: 'action-button',
+                height: '20',
+                variant: holding ? ('solid' as const) : ('outline' as const),
+                colorPalette: holding ? 'orange' : undefined,
+                disabled,
+                flexDirection: 'column' as const,
+              }
+              const content = (
+                <>
+                  <Text>
+                    {a.label}
+                    {a.kind === 'hold' ? ` (${t('hold')})` : ''}
+                  </Text>
+                  <Text fontSize="xl" fontWeight="bold" fontVariantNumeric="tabular-nums">
+                    {count}
+                  </Text>
+                </>
+              )
               return a.kind === 'tap' ? (
-                <button key={a.id} className="action" disabled={disabled} onClick={() => dispatch({ type: 'tap', action: a.id, t: now() })}>
-                  {a.label} <b>{count}</b>
-                </button>
+                <Button key={a.id} {...common} onClick={() => dispatch({ type: 'tap', action: a.id, t: now() })}>
+                  {content}
+                </Button>
               ) : (
-                <button
+                <Button
                   key={a.id}
-                  className={holding ? 'action holding' : 'action'}
-                  disabled={disabled}
+                  {...common}
                   onPointerDown={() => dispatch({ type: 'holdStart', action: a.id, t: now() })}
                   onPointerUp={() => dispatch({ type: 'holdEnd', t: now() })}
                   onPointerLeave={() => holding && dispatch({ type: 'holdEnd', t: now() })}
                 >
-                  {a.label} ({t('hold')}) <b>{count}</b>
-                </button>
+                  {content}
+                </Button>
               )
             })}
-        </div>
-        <div className="row">
-          <button onClick={() => dispatch({ type: 'undo' })} disabled={match.log.length === 0}>
+        </SimpleGrid>
+        <HStack gap="2" wrap="wrap">
+          <Button variant="outline" onClick={() => dispatch({ type: 'undo' })} disabled={match.log.length === 0}>
             {t('undo')}
-          </button>
-          <button onClick={() => dispatch({ type: 'redo' })} disabled={match.redo.length === 0}>
+          </Button>
+          <Button variant="outline" onClick={() => dispatch({ type: 'redo' })} disabled={match.redo.length === 0}>
             {t('redo')}
-          </button>
-          <button className={incap ? 'warn' : ''} onClick={() => dispatch({ type: 'incap', t: now() })}>
+          </Button>
+          <Button
+            variant={incap ? 'solid' : 'outline'}
+            colorPalette="red"
+            onClick={() => dispatch({ type: 'incap', t: now() })}
+          >
             {incap ? t('incapOn') : t('incap')}
-          </button>
-          <label className="row">
-            <input
-              type="checkbox"
-              checked={match.noShow}
-              onChange={(e) => dispatch({ type: 'setNoShow', noShow: e.target.checked })}
-            />
-            {t('noShow')}
-          </label>
-        </div>
-        <div className="row spread">
-          <button onClick={() => dispatch({ type: 'prevPhase' })} disabled={phaseIndex === 0}>
+          </Button>
+          <Checkbox.Root
+            checked={match.noShow}
+            onCheckedChange={(e) => dispatch({ type: 'setNoShow', noShow: e.checked === true })}
+          >
+            <Checkbox.HiddenInput />
+            <Checkbox.Control />
+            <Checkbox.Label>{t('noShow')}</Checkbox.Label>
+          </Checkbox.Root>
+        </HStack>
+        <HStack justify="space-between">
+          <Button variant="ghost" onClick={() => dispatch({ type: 'prevPhase' })} disabled={phaseIndex === 0}>
             {t('back')}
-          </button>
-          <button className="primary" onClick={() => (isLast ? setScreen('finish') : dispatch({ type: 'nextPhase' }))}>
+          </Button>
+          <Button size="lg" onClick={() => (isLast ? setScreen('finish') : dispatch({ type: 'nextPhase' }))}>
             {t('next')}
-          </button>
-        </div>
-      </main>
+          </Button>
+        </HStack>
+      </Stack>
     )
   }
 
   if (screen === 'finish') {
     const metrics = summarize(match, season)
     return (
-      <main className="stack">
-        <fieldset>
-          <legend>{t('endgame')}</legend>
-          {season.endgame.map((o) => (
-            <label key={o.id} className="row">
-              <input
-                type="radio"
-                name="endgame"
-                checked={match.endgame === o.id}
-                onChange={() => dispatch({ type: 'setEndgame', option: o.id })}
-              />
-              {o.label}
-            </label>
-          ))}
-        </fieldset>
-        <fieldset>
-          <legend>{t('tags')}</legend>
+      <Stack gap="6">
+        <TitleBar level={1} title={`${t('matchN', { n: header.matchNumber })} · ${header.teamNumber}`} />
+        <Stack gap="3">
+          <TitleBar title={t('endgame')} />
+          <SimpleGrid columns={2} gap="2">
+            {season.endgame.map((o) => (
+              <Button
+                key={o.id}
+                variant={match.endgame === o.id ? 'solid' : 'outline'}
+                aria-pressed={match.endgame === o.id}
+                onClick={() => dispatch({ type: 'setEndgame', option: o.id })}
+              >
+                {o.label}
+              </Button>
+            ))}
+          </SimpleGrid>
+        </Stack>
+        <Stack gap="3">
+          <TitleBar title={t('tags')} />
           {season.tags.map((tag) => (
-            <div key={tag.id} className="row spread">
-              <span>{tag.label}</span>
-              <span className="row">
+            <HStack key={tag.id} justify="space-between" wrap="wrap">
+              <Text>{tag.label}</Text>
+              <HStack gap="1">
                 {(tag.kind === 'bool' ? [true, false] : [1, 2, 3, 4]).map((v) => (
-                  <button
+                  <Button
                     key={String(v)}
-                    className={match.tags[tag.id] === v ? 'primary' : ''}
+                    size="sm"
+                    variant={match.tags[tag.id] === v ? 'solid' : 'outline'}
                     onClick={() => dispatch({ type: 'setTag', tag: tag.id, value: v })}
                   >
                     {typeof v === 'boolean' ? (v ? t('yes') : t('no')) : v}
-                  </button>
+                  </Button>
                 ))}
-              </span>
-            </div>
+              </HStack>
+            </HStack>
           ))}
-        </fieldset>
-        <label>
-          {t('notes')}
-          <textarea value={match.notes} onChange={(e) => dispatch({ type: 'setNotes', notes: e.target.value })} />
-        </label>
-        <section>
-          <h3>{t('summary')}</h3>
-          <ul>
-            {season.actions.map((a) => (
-              <li key={a.id}>
-                {a.label}: {a.kind === 'hold' ? `${metrics[`${a.id}.sec`]}s` : metrics[`${a.id}.total`]}
-              </li>
-            ))}
-            <li>Incap: {metrics['incap.sec']}s</li>
-          </ul>
-          <p>{t('confirmFinish')}</p>
-        </section>
-        <div className="row spread">
-          <button onClick={() => setScreen('match')}>{t('back')}</button>
-          <button className="primary" onClick={finish}>
-            {t('finish')}
-          </button>
-        </div>
-      </main>
+        </Stack>
+        <Field.Root>
+          <Field.Label>{t('notes')}</Field.Label>
+          <Textarea value={match.notes} onChange={(e) => dispatch({ type: 'setNotes', notes: e.target.value })} />
+        </Field.Root>
+        <Card.Root size="sm">
+          <Card.Body>
+            <Stack gap="3">
+              <TitleBar level={3} title={t('summary')} />
+              <Stack gap="1">
+                {season.actions.map((a) => (
+                  <HStack key={a.id} justify="space-between">
+                    <Text color="fg.muted">{a.label}</Text>
+                    <Text fontVariantNumeric="tabular-nums">
+                      {a.kind === 'hold' ? `${metrics[`${a.id}.sec`]}s` : metrics[`${a.id}.total`]}
+                    </Text>
+                  </HStack>
+                ))}
+                <HStack justify="space-between">
+                  <Text color="fg.muted">{t('incap')}</Text>
+                  <Text fontVariantNumeric="tabular-nums">{metrics['incap.sec']}s</Text>
+                </HStack>
+              </Stack>
+              <Text color="fg.muted">{t('confirmFinish')}</Text>
+            </Stack>
+          </Card.Body>
+        </Card.Root>
+        <HStack justify="space-between">
+          <Button variant="ghost" onClick={() => setScreen('match')}>
+            {t('back')}
+          </Button>
+          <Button size="lg" onClick={finish}>
+            <LuQrCode /> {t('finish')}
+          </Button>
+        </HStack>
+      </Stack>
     )
   }
 
   return (
-    <main className="stack center">
-      <p>{t('showQr')}</p>
+    <Stack gap="4" align="center" textAlign="center">
+      <TitleBar level={1} title={t('showQr')} />
       <QrLoop payload={payload} />
-      <button
-        className="primary"
+      <Button
+        size="lg"
         onClick={() => {
           setHeader({ ...header, matchNumber: header.matchNumber + 1, teamNumber: 0, practice: false })
           setScreen('setup')
         }}
       >
         {t('newMatch')}
-      </button>
-    </main>
+      </Button>
+    </Stack>
   )
 }
 
@@ -269,15 +348,15 @@ function PastQrList({ onShow }: { onShow: (payload: string) => void }) {
   const past = loadPastQrs()
   if (past.length === 0) return null
   return (
-    <details>
-      <summary>
-        {t('pastQrs')} ({past.length})
-      </summary>
-      {past.map((q) => (
-        <button key={q.savedAt} onClick={() => onShow(q.payload)}>
-          {q.label}
-        </button>
-      ))}
-    </details>
+    <Stack gap="3">
+      <TitleBar title={t('pastQrs')} after={<Badge>{past.length}</Badge>} />
+      <Stack gap="1">
+        {past.map((q) => (
+          <Button key={q.savedAt} variant="outline" justifyContent="start" onClick={() => onShow(q.payload)}>
+            <LuQrCode /> {q.label}
+          </Button>
+        ))}
+      </Stack>
+    </Stack>
   )
 }

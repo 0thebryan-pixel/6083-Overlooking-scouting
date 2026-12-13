@@ -1,6 +1,7 @@
 // Front-end: shows one or more QR frames, cycling through them on a loop so the hub can scan all.
 import { useEffect, useMemo, useState } from 'react'
 import QRCode from 'qrcode'
+import { Text } from '@chakra-ui/react'
 import { toFrames } from '../core/qr'
 import { useLang } from '../i18n/LangContext'
 
@@ -29,9 +30,9 @@ export function QrLoop({ payload }: { payload: string }) {
   }, [frames.length])
 
   return (
-    <div className="qr-loop">
+    <div>
       <div className="qr-image" dangerouslySetInnerHTML={{ __html: svgs[index] ?? '' }} />
-      <p>{t('frameN', { i: index + 1, n: frames.length })}</p>
+      <Text color="fg.muted">{t('frameN', { i: index + 1, n: frames.length })}</Text>
     </div>
   )
 }
