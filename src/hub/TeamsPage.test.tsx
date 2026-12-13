@@ -11,7 +11,7 @@ import { TeamsPage } from './TeamsPage'
 describe('TeamsPage', () => {
   it('lists teams sorted by points', async () => {
     await saveRecords([makeRecord(254, 1, 2), makeRecord(6083, 1, 9, 'blue1')])
-    renderWithUi(<TeamsPage season={demoSeason} />)
+    renderWithUi(<TeamsPage season={demoSeason} ourTeam={6083} />)
     const table = await screen.findByRole('table', { name: 'Team stats' })
     const rows = within(table).getAllByRole('row').slice(1)
     expect(rows[0]).toHaveTextContent('6083')

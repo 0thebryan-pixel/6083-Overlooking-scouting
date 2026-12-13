@@ -1,9 +1,11 @@
 // Front-end: hub "Teams" page. Sortable table of every team's stats (average, median or max),
-// with a last-4-matches toggle and a toggle to include practice records.
+// with last-4 and practice toggles, a print button, and the snapshot QR for teammate phones.
 import { useMemo, useState } from 'react'
-import { HStack, SegmentGroup, Stack, Switch, Text } from '@chakra-ui/react'
+import { Box, Button, Dialog, HStack, Portal, SegmentGroup, Stack, Switch, Text } from '@chakra-ui/react'
 import { DataTable, EmptyState, TitleBar, type DataColumn, type DataSort } from '@team6083/ui'
-import { LuChartColumn } from 'react-icons/lu'
+import { LuChartColumn, LuPrinter, LuQrCode } from 'react-icons/lu'
+import { buildSnapshot, encodeSnapshot } from '../core/snapshot'
+import { QrLoop } from '../scout/QrLoop'
 import type { Season } from '../core/season'
 import { statColumns, teamStats, type Summary3, type TeamStat } from '../core/stats'
 import { useLang } from '../i18n/LangContext'
@@ -11,7 +13,7 @@ import { useHubData } from './useHubData'
 
 type Measure = keyof Summary3
 
-export function TeamsPage({ season }: { season: Season }) {
+export function TeamsPage({ season, ourTeam }: { season: Season; ourTeam: number }) {
   const { t } = useLang()
   const { records, event, loading } = useHubData()
   const [measure, setMeasure] = useState<Measure>('avg')
@@ -58,10 +60,68 @@ export function TeamsPage({ season }: { season: Season }) {
     ),
   ]
 
+  // Snapshot always uses full averages of real matches, whatever the table toggles show.
+  const snapshotPayload = () =>
+    encodeSnapshot(
+      buildSnapshot({
+        eventKey: event?.eventKey ?? '',
+        createdAt: new Date().toISOString(),
+        stats: teamStats(records ?? [], season),
+        schedule: event?.schedule ?? [],
+        season,
+        ourTeam,
+      }),
+    )
+
   if (loading) return null
   return (
     <Stack gap="6">
-      <TitleBar level={1} title={t('teamsTitle')} after={<HStack>{event ? <Text color="fg.muted">{event.eventKey}</Text> : null}</HStack>} />
+      <TitleBar
+        level={1}
+        title={t('teamsTitle')}
+        after={<HStack>{event ? <Text color="fg.muted">{event.eventKey}</Text> : null}</HStack>}
+        end={
+          <>
+            <Button size="sm" variant="outline" px={{ base: '0', sm: '3.5' }} aria-label={t('printPage')} className="no-print" onClick={() => window.print()}>
+              <LuPrinter />
+              <Box as="span" hideBelow="sm">
+                {t('printPage')}
+              </Box>
+            </Button>
+            <Dialog.Root size="md">
+              <Dialog.Trigger asChild>
+                <Button size="sm" px={{ base: '0', sm: '3.5' }} aria-label={t('showSnapshotQr')} className="no-print" disabled={stats.length === 0}>
+                  <LuQrCode />
+                  <Box as="span" hideBelow="sm">
+                    {t('showSnapshotQr')}
+                  </Box>
+                </Button>
+              </Dialog.Trigger>
+              <Portal>
+                <Dialog.Backdrop />
+                <Dialog.Positioner>
+                  <Dialog.Content>
+                    <Dialog.Header>
+                      <Dialog.Title>{t('showSnapshotQr')}</Dialog.Title>
+                    </Dialog.Header>
+                    <Dialog.Body>
+                      <Stack gap="3" textAlign="center">
+                        <Text color="fg.muted">{t('snapshotQrHint')}</Text>
+                        <QrLoop payload={snapshotPayload()} />
+                      </Stack>
+                    </Dialog.Body>
+                    <Dialog.Footer>
+                      <Dialog.ActionTrigger asChild>
+                        <Button variant="outline">{t('close')}</Button>
+                      </Dialog.ActionTrigger>
+                    </Dialog.Footer>
+                  </Dialog.Content>
+                </Dialog.Positioner>
+              </Portal>
+            </Dialog.Root>
+          </>
+        }
+      />
       <HStack gap="6" wrap="wrap">
         <SegmentGroup.Root size="sm" value={measure} onValueChange={(e) => e.value && setMeasure(e.value as Measure)}>
           <SegmentGroup.Indicator />

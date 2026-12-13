@@ -1,7 +1,7 @@
 // Front-end: top-level app shell built on the team UI library (@team6083/ui AppShell).
 // Pages: Scout (phones); Scan, Matches, Teams, Pick list, and a Manage group (hub laptop). Language lives in the account menu.
 import { AccountMenu, AppShell, LanguageMenu, PageColumn, Toaster, UiProvider } from '@team6083/ui'
-import { LuCalendarDays, LuChartColumn, LuClipboardCheck, LuClipboardList, LuDatabase, LuListOrdered, LuSettings, LuSwords, LuScanLine, LuUsers } from 'react-icons/lu'
+import { LuCalendarDays, LuChartColumn, LuClipboardCheck, LuClipboardList, LuDatabase, LuListOrdered, LuSettings, LuSmartphone, LuSwords, LuScanLine, LuUsers } from 'react-icons/lu'
 import { EVENT_KEY, ROSTER, SEASON, SHIFT_LENGTH, TEAM_NUMBER } from './config/team'
 import { EventPanel } from './hub/EventPanel'
 import { HubApp } from './hub/HubApp'
@@ -14,6 +14,7 @@ import { TeamsPage } from './hub/TeamsPage'
 import type { Lang } from './i18n/i18n'
 import { LangProvider, useLang } from './i18n/LangContext'
 import { ScoutApp } from './scout/ScoutApp'
+import { SnapshotPage } from './SnapshotPage'
 import { useHashRoute } from './useHashRoute'
 
 const LANGUAGES = [
@@ -33,6 +34,7 @@ function Shell() {
         homeHref="#/scout"
         nav={[
           { href: '#/scout', label: t('scout'), icon: <LuClipboardList />, active: route === '/scout' },
+          { href: '#/snapshot', label: t('tabSnapshot'), icon: <LuSmartphone />, active: route === '/snapshot' },
           { href: '#/hub/scan', label: t('tabScan'), icon: <LuScanLine />, active: route === '/hub/scan' },
           { href: '#/hub/matches', label: t('tabMatches'), icon: <LuSwords />, active: route === '/hub/matches' },
           { href: '#/hub/teams', label: t('tabTeams'), icon: <LuChartColumn />, active: route === '/hub/teams' },
@@ -59,6 +61,11 @@ function Shell() {
             <ScoutApp season={SEASON} roster={ROSTER} eventKey={EVENT_KEY} />
           </PageColumn>
         )}
+        {route === '/snapshot' && (
+          <PageColumn>
+            <SnapshotPage season={SEASON} ourTeam={TEAM_NUMBER} />
+          </PageColumn>
+        )}
         {route === '/hub/scan' && (
           <PageColumn>
             <HubApp season={SEASON} />
@@ -69,7 +76,7 @@ function Shell() {
             <MatchesPage season={SEASON} ourTeam={TEAM_NUMBER} />
           </PageColumn>
         )}
-        {route === '/hub/teams' && <TeamsPage season={SEASON} />}
+        {route === '/hub/teams' && <TeamsPage season={SEASON} ourTeam={TEAM_NUMBER} />}
         {route === '/hub/picklist' && (
           <PageColumn>
             <PicklistPage season={SEASON} />
