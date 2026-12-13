@@ -11,6 +11,8 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      // Registered in main.tsx so a new version reloads the page by itself (the scout session survives reloads).
+      injectRegister: false,
       includeAssets: ['icon.svg'],
       manifest: {
         name: '6083 OVERLOOKING Scouting',
