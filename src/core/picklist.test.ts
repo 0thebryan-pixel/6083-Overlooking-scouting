@@ -1,0 +1,48 @@
+// Tests: pick list scoring with weights, manual order that survives new data, and moving teams.
+import { describe, expect, it } from 'vitest'
+import { mergeOrder, moveTeam, pickScore, rankTeams } from './picklist'
+import type { TeamStat } from './stats'
+
+const stat = (team: number, auto: number, teleop: number, skill?: number): TeamStat => ({
+  team,
+  matches: 3,
+  noShows: 0,
+  metrics: {
+    'points.auto': { avg: auto, median: auto, max: auto },
+    'points.teleop': { avg: teleop, median: teleop, max: teleop },
+  },
+  tags: skill === undefined ? {} : { driver_skill: skill },
+})
+
+describe('pickScore', () => {
+  it('adds weighted averages, including tag values', () => {
+    expect(pickScore(stat(1, 10, 20, 3), { 'points.auto': 2, 'points.teleop': 1, 'tag.driver_skill': 5 })).toBe(55)
+  })
+  it('treats missing metrics as 0', () => {
+    expect(pickScore(stat(1, 10, 20), { 'tag.driver_skill': 5, 'nope.total': 3 })).toBe(0)
+  })
+})
+
+describe('rankTeams', () => {
+  it('orders teams by score, best first', () => {
+    const ranked = rankTeams([stat(1, 0, 10), stat(2, 0, 30), stat(3, 0, 20)], { 'points.teleop': 1 })
+    expect(ranked.map((r) => r.team)).toEqual([2, 3, 1])
+    expect(ranked[0].score).toBe(30)
+  })
+})
+
+describe('mergeOrder', () => {
+  it('keeps the saved manual order and adds new teams at the end by score', () => {
+    expect(mergeOrder([3, 1], [2, 3, 1, 4])).toEqual([3, 1, 2, 4])
+  })
+  it('drops teams that are no longer in the data', () => {
+    expect(mergeOrder([9, 3], [3])).toEqual([3])
+  })
+})
+
+describe('moveTeam', () => {
+  it('moves a team to a new position', () => {
+    expect(moveTeam([1, 2, 3, 4], 4, 0)).toEqual([4, 1, 2, 3])
+    expect(moveTeam([1, 2, 3, 4], 1, 2)).toEqual([2, 3, 1, 4])
+  })
+})
