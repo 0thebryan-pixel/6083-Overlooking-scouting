@@ -40,6 +40,8 @@ export type MatchEvent =
   | { type: 'tap'; action: string; t: number }
   | { type: 'holdStart'; action: string; t: number }
   | { type: 'holdEnd'; t: number }
+  | { type: 'holdCancel' }
+  | { type: 'setCount'; action: string; count: number; t: number }
   | { type: 'undo' }
   | { type: 'redo' }
   | { type: 'incap'; t: number }
@@ -76,6 +78,27 @@ export function matchReducer(s: MatchState, e: MatchEvent, season: Season): Matc
       if (!s.holding) return s
       const entry = { action: s.holding.action, phase: s.phase, t: s.holding.t, dur: round1(e.t - s.holding.t) }
       return { ...s, holding: undefined, log: [...s.log, entry], redo: [] }
+    }
+    case 'holdCancel':
+      return s.holding ? { ...s, holding: undefined } : s
+    case 'setCount': {
+      // Typed count for a tap button in the current phase: add entries at time t, or drop the latest ones.
+      const def = season.actions.find((a) => a.id === e.action)
+      if (!def || def.kind !== 'tap' || !def.phases.includes(s.phase) || e.count < 0) return s
+      const current = s.log.filter((a) => a.action === e.action && a.phase === s.phase).length
+      if (e.count > current) {
+        const added = Array.from({ length: e.count - current }, () => ({ action: e.action, phase: s.phase, t: round1(e.t) }))
+        return { ...s, log: [...s.log, ...added], redo: [] }
+      }
+      let toRemove = current - e.count
+      const log = [...s.log]
+      for (let i = log.length - 1; i >= 0 && toRemove > 0; i--) {
+        if (log[i].action === e.action && log[i].phase === s.phase) {
+          log.splice(i, 1)
+          toRemove--
+        }
+      }
+      return { ...s, log, redo: [] }
     }
     case 'undo':
       if (s.log.length === 0) return s

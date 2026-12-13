@@ -84,6 +84,33 @@ describe('matchReducer', () => {
     const s = play({ type: 'setNoShow', noShow: true }, { type: 'tap', action: 'score_high', t: 1 })
     expect(s.log).toEqual([])
   })
+  it('setCount adds entries at the given time to reach a typed count', () => {
+    const s = play({ type: 'tap', action: 'score_high', t: 1 }, { type: 'setCount', action: 'score_high', count: 3, t: 9 })
+    expect(s.log).toEqual([
+      { action: 'score_high', phase: 'auto', t: 1 },
+      { action: 'score_high', phase: 'auto', t: 9 },
+      { action: 'score_high', phase: 'auto', t: 9 },
+    ])
+  })
+
+  it('setCount removes the latest entries of that action in this phase only', () => {
+    const s = play(
+      { type: 'tap', action: 'score_high', t: 1 },
+      { type: 'tap', action: 'miss', t: 2 },
+      { type: 'tap', action: 'score_high', t: 3 },
+      { type: 'nextPhase' },
+      { type: 'tap', action: 'score_high', t: 20 },
+      { type: 'prevPhase' }, // not allowed: teleop has an entry, stays in teleop
+      { type: 'setCount', action: 'score_high', count: 0, t: 25 },
+    )
+    expect(s.log.map((a) => `${a.action}@${a.phase}`)).toEqual(['score_high@auto', 'miss@auto', 'score_high@auto'])
+  })
+
+  it('holdCancel drops a running hold without logging it', () => {
+    const s = play({ type: 'nextPhase' }, { type: 'holdStart', action: 'defense', t: 30 }, { type: 'holdCancel' })
+    expect(s.holding).toBeUndefined()
+    expect(s.log).toEqual([])
+  })
 })
 
 describe('summarize', () => {
