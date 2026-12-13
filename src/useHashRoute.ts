@@ -2,8 +2,8 @@
 // GitHub Pages and offline without any server rewrites.
 import { useEffect, useState } from 'react'
 
-export type Route = '/scout' | '/hub/scan' | '/hub/teams' | '/hub/rotation' | '/hub/event' | '/hub/data' | '/hub/check' | '/hub/matches'
-const ROUTES: Route[] = ['/scout', '/hub/scan', '/hub/teams', '/hub/rotation', '/hub/event', '/hub/data', '/hub/check', '/hub/matches']
+export type Route = '/scout' | '/hub/scan' | '/hub/teams' | '/hub/rotation' | '/hub/event' | '/hub/data' | '/hub/check' | '/hub/matches' | '/hub/picklist'
+const ROUTES: Route[] = ['/scout', '/hub/scan', '/hub/teams', '/hub/rotation', '/hub/event', '/hub/data', '/hub/check', '/hub/matches', '/hub/picklist']
 const LAST_ROUTE_KEY = 'app.route'
 
 function current(): Route {
