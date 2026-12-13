@@ -20,3 +20,9 @@ npm run build      # production build into dist/
 
 - [Build plan and tickets](docs/BUILD_PLAN.md): the ordered plan for building the system.
 - [Glossary](CONTEXT.md): the words we use in code and docs.
+- Guides (English / 繁體中文):
+  - Scout guide: [EN](docs/guides/scout-guide.en.md) · [中文](docs/guides/scout-guide.zh-TW.md)
+  - Hub guide: [EN](docs/guides/hub-guide.en.md) · [中文](docs/guides/hub-guide.zh-TW.md)
+  - Setup and new-season guide: [EN](docs/guides/setup-guide.en.md) · [中文](docs/guides/setup-guide.zh-TW.md)
+
+Live app: https://0thebryan-pixel.github.io/6083-Overlooking-scouting/

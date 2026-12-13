@@ -79,13 +79,13 @@ Status: `[x]` done, `[~]` in progress, `[ ]` not started. "Blocked by" lists tic
 - [x] **T07 Hub scanner.** Webcam QR scanning (`jsQR`), frame assembly with progress, green confirm, store in IndexedDB, duplicate handling (same match + station + scout). Also accept a USB/handheld scanner that types text. Blocked by: T03.
 - [x] **T08 TBA import + manual schedule.** API key settings, fetch event teams / matches / score breakdowns, cache offline, paste-schedule fallback. Blocked by: T00.
 - [x] **T09 Rotation + assignments.** `buildRotation`, printable shift plan in ~10-match blocks, assignment QR scouts scan once (auto-fill team per match). Override mode for practice/replays. Blocked by: T08, T05.
-- [ ] **T10 Team table.** `teamStats` + sortable table, last-4 toggle, practice include toggle. Blocked by: T07, T01.
-- [ ] **T11 CSV export/import.** Backup to USB, restore after a crash. Blocked by: T07.
-- [ ] **T12 Validation vs TBA.** `validateMatch` + view listing flagged matches and which scout. Blocked by: T08, T10.
-- [ ] **T13 Schedule + match preview.** Upcoming matches with simple predicted scores; 6-robot preview card. Blocked by: T10, T08.
-- [ ] **T14 Basic pick list.** Weight sliders from season config, ranked list, drag to reorder, mark picked. Blocked by: T10.
-- [ ] **T15 Coach snapshot QR.** Hub shows read-only snapshot QR(s) of team stats; scout app can open them; printable page fallback. Blocked by: T03, T10.
-- [ ] **T16 Guides.** Setup guide + scout guide + hub guide in EN and zh-TW. Blocked by: T05, T07.
+- [x] **T10 Team table.** `teamStats` + sortable table, last-4 toggle, practice include toggle. Blocked by: T07, T01.
+- [x] **T11 CSV export/import.** Backup to USB, restore after a crash. Blocked by: T07.
+- [x] **T12 Validation vs TBA.** `validateMatch` + view listing flagged matches and which scout. Blocked by: T08, T10.
+- [x] **T13 Schedule + match preview.** Upcoming matches with simple predicted scores; 6-robot preview card. Blocked by: T10, T08.
+- [x] **T14 Basic pick list.** Weight sliders from season config, ranked list, drag to reorder, mark picked. Blocked by: T10.
+- [x] **T15 Coach snapshot QR.** Hub shows read-only snapshot QR(s) of team stats; scout app can open them; printable page fallback. Blocked by: T03, T10.
+- [x] **T16 Guides.** Setup guide + scout guide + hub guide in EN and zh-TW. Blocked by: T05, T07.
 
 ### Kickoff week (Jan 9, 2027 onward)
 
