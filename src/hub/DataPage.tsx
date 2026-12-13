@@ -1,0 +1,130 @@
+// Front-end: hub "Data" page. Downloads the backup CSV (all records, restorable) and the team
+// stats CSV, restores records from a backup file, and can wipe the hub after an event.
+import { useState } from 'react'
+import { Alert, Button, Card, Dialog, FileUpload, Portal, Stack, Text } from '@chakra-ui/react'
+import { TitleBar, toaster } from '@team6083/ui'
+import { LuDownload, LuTrash2, LuUpload } from 'react-icons/lu'
+import { recordsFromCsv, recordsToCsv, statsToCsv } from '../core/csv'
+import { addRecord } from '../core/records'
+import type { Season } from '../core/season'
+import { teamStats } from '../core/stats'
+import { useLang } from '../i18n/LangContext'
+import { loadRecords, saveRecords } from './storage'
+import { useHubData } from './useHubData'
+
+/** Saves text as a file; the BOM makes Excel read Chinese names correctly. */
+function download(name: string, text: string) {
+  const url = URL.createObjectURL(new Blob(['﻿', text], { type: 'text/csv;charset=utf-8' }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = name
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
+const stamp = () => new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '')
+
+export function DataPage({ season }: { season: Season }) {
+  const { t } = useLang()
+  const { records: loaded, event, loading } = useHubData()
+  const [records, setRecords] = useState<typeof loaded>()
+  const [message, setMessage] = useState('')
+  const current = records ?? loaded ?? []
+  const eventKey = event?.eventKey ?? 'event'
+
+  const restore = async (file: File) => {
+    const parsed = recordsFromCsv(await file.text(), season)
+    if (!parsed.ok) return setMessage(parsed.error)
+    let list = await loadRecords()
+    const counts = { added: 0, replaced: 0, duplicate: 0 }
+    for (const r of parsed.records) {
+      const result = addRecord(list, r)
+      list = result.records
+      counts[result.status]++
+    }
+    await saveRecords(list)
+    setRecords(list)
+    setMessage(t('importDone', { added: counts.added, updated: counts.replaced, same: counts.duplicate, skipped: parsed.skipped }))
+  }
+
+  const clearAll = async () => {
+    await saveRecords([])
+    setRecords([])
+    toaster.create({ title: t('deleted'), type: 'success' })
+  }
+
+  if (loading) return null
+  return (
+    <Stack gap="6">
+      <TitleBar level={1} title={t('dataTitle')} after={<Text color="fg.muted">{t('recordsN', { n: current.length })}</Text>} />
+      <Card.Root size="sm">
+        <Card.Body>
+          <Stack gap="3" align="start">
+            <Text color="fg.muted">{t('exportRecordsHint')}</Text>
+            <Button disabled={current.length === 0} onClick={() => download(`scouting-${eventKey}-${stamp()}.csv`, recordsToCsv(current, season))}>
+              <LuDownload /> {t('exportRecords')}
+            </Button>
+            <Button
+              variant="outline"
+              disabled={current.length === 0}
+              onClick={() => download(`team-stats-${eventKey}-${stamp()}.csv`, statsToCsv(teamStats(current, season), season))}
+            >
+              <LuDownload /> {t('exportStats')}
+            </Button>
+          </Stack>
+        </Card.Body>
+      </Card.Root>
+      <Card.Root size="sm">
+        <Card.Body>
+          <Stack gap="3" align="start">
+            <Text color="fg.muted">{t('importBackupHint')}</Text>
+            <FileUpload.Root accept=".csv,text/csv" maxFiles={1} onFileAccept={(e) => e.files[0] && void restore(e.files[0])}>
+              <FileUpload.HiddenInput aria-label={t('importBackup')} />
+              <FileUpload.Trigger asChild>
+                <Button variant="outline">
+                  <LuUpload /> {t('importBackup')}
+                </Button>
+              </FileUpload.Trigger>
+            </FileUpload.Root>
+            {message && (
+              <Alert.Root status="info">
+                <Alert.Indicator />
+                <Alert.Title>{message}</Alert.Title>
+              </Alert.Root>
+            )}
+          </Stack>
+        </Card.Body>
+      </Card.Root>
+      <Dialog.Root role="alertdialog">
+        <Dialog.Trigger asChild>
+          <Button alignSelf="start" variant="outline" colorPalette="red" disabled={current.length === 0}>
+            <LuTrash2 /> {t('clearAll')}
+          </Button>
+        </Dialog.Trigger>
+        <Portal>
+          <Dialog.Backdrop />
+          <Dialog.Positioner>
+            <Dialog.Content>
+              <Dialog.Header>
+                <Dialog.Title>{t('clearAll')}</Dialog.Title>
+              </Dialog.Header>
+              <Dialog.Body>
+                <Text>{t('clearAllConfirm', { n: current.length })}</Text>
+              </Dialog.Body>
+              <Dialog.Footer>
+                <Dialog.ActionTrigger asChild>
+                  <Button variant="outline">{t('cancel')}</Button>
+                </Dialog.ActionTrigger>
+                <Dialog.ActionTrigger asChild>
+                  <Button colorPalette="red" onClick={() => void clearAll()}>
+                    <LuTrash2 /> {t('clearAll')}
+                  </Button>
+                </Dialog.ActionTrigger>
+              </Dialog.Footer>
+            </Dialog.Content>
+          </Dialog.Positioner>
+        </Portal>
+      </Dialog.Root>
+    </Stack>
+  )
+}

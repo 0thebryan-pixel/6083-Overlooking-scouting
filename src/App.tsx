@@ -1,10 +1,11 @@
 // Front-end: top-level app shell built on the team UI library (@team6083/ui AppShell).
 // Pages: Scout (phones), Scan, Rotation and Event (hub laptop). Language lives in the account menu.
 import { AccountMenu, AppShell, LanguageMenu, PageColumn, Toaster, UiProvider } from '@team6083/ui'
-import { LuCalendarDays, LuChartColumn, LuClipboardList, LuScanLine, LuUsers } from 'react-icons/lu'
+import { LuCalendarDays, LuChartColumn, LuClipboardList, LuDatabase, LuScanLine, LuUsers } from 'react-icons/lu'
 import { EVENT_KEY, ROSTER, SEASON, SHIFT_LENGTH } from './config/team'
 import { EventPanel } from './hub/EventPanel'
 import { HubApp } from './hub/HubApp'
+import { DataPage } from './hub/DataPage'
 import { RotationPage } from './hub/RotationPage'
 import { TeamsPage } from './hub/TeamsPage'
 import type { Lang } from './i18n/i18n'
@@ -32,6 +33,7 @@ function Shell() {
           { href: '#/hub/scan', label: t('tabScan'), icon: <LuScanLine />, active: route === '/hub/scan' },
           { href: '#/hub/teams', label: t('tabTeams'), icon: <LuChartColumn />, active: route === '/hub/teams' },
           { href: '#/hub/rotation', label: t('tabRotation'), icon: <LuUsers />, active: route === '/hub/rotation' },
+          { href: '#/hub/data', label: t('tabData'), icon: <LuDatabase />, active: route === '/hub/data' },
           { href: '#/hub/event', label: t('tabEvent'), icon: <LuCalendarDays />, active: route === '/hub/event' },
         ]}
         account={
@@ -52,6 +54,11 @@ function Shell() {
         )}
         {route === '/hub/teams' && <TeamsPage season={SEASON} />}
         {route === '/hub/rotation' && <RotationPage roster={ROSTER} shiftLength={SHIFT_LENGTH} />}
+        {route === '/hub/data' && (
+          <PageColumn>
+            <DataPage season={SEASON} />
+          </PageColumn>
+        )}
         {route === '/hub/event' && (
           <PageColumn>
             <EventPanel defaultEventKey={EVENT_KEY} />
