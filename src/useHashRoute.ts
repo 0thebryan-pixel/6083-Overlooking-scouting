@@ -1,9 +1,9 @@
-// Front-end: tiny hash router ("#/scout", "#/hub/scan", "#/hub/rotation", "#/hub/event"). Hash URLs work on
+// Front-end: tiny hash router ("#/scout", "#/hub/scan", "#/hub/teams", "#/hub/rotation", "#/hub/event"). Hash URLs work on
 // GitHub Pages and offline without any server rewrites.
 import { useEffect, useState } from 'react'
 
-export type Route = '/scout' | '/hub/scan' | '/hub/rotation' | '/hub/event'
-const ROUTES: Route[] = ['/scout', '/hub/scan', '/hub/rotation', '/hub/event']
+export type Route = '/scout' | '/hub/scan' | '/hub/teams' | '/hub/rotation' | '/hub/event'
+const ROUTES: Route[] = ['/scout', '/hub/scan', '/hub/teams', '/hub/rotation', '/hub/event']
 const LAST_ROUTE_KEY = 'app.route'
 
 function current(): Route {
