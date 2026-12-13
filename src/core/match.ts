@@ -144,3 +144,11 @@ export function summarize(record: Summarizable, season: Season): Metrics {
   m['points.total'] = season.phases.reduce((sum, p) => sum + m[`points.${p.id}`], 0)
   return m
 }
+
+/** What gets sent to the hub: the finished match without UI-only state. */
+export type MatchRecord = Omit<MatchState, 'phase' | 'redo' | 'holding'>
+
+export function toRecord(s: MatchState): MatchRecord {
+  const { header, log, incap, noShow, endgame, tags, notes } = s
+  return { header, log, incap, noShow, endgame, tags, notes }
+}
