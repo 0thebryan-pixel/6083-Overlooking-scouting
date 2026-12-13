@@ -24,7 +24,8 @@ export default defineConfig({
         start_url: './',
         icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
       },
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,json}'] },
+      // skipWaiting + clientsClaim: a new version takes over at once instead of waiting for every tab to close.
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,json}'], skipWaiting: true, clientsClaim: true },
     }),
   ],
   test: {
