@@ -70,12 +70,12 @@ Status: `[x]` done, `[~]` in progress, `[ ]` not started. "Blocked by" lists tic
 ### Phase 1: core (game-agnostic, December to kickoff)
 
 - [x] **T00 Repo scaffold.** Vite + React + TS, Vitest, PWA plugin, README, glossary, this plan. Blocked by: none.
-- [ ] **T01 Season config model + demo season.** Types for phases, actions (tap / hold), endgame options, tags, stat columns, pick-list weights, TBA mapping. `validateSeason`. A `demo` season. Blocked by: T00.
-- [ ] **T02 Match action log.** `matchReducer` (start, tap, hold start/stop, undo, redo, incap on/off, next/previous phase, no-show, endgame, tags, notes) and `summarize`. Blocked by: T01.
-- [ ] **T03 QR payload codec.** Compact encode/decode using season codes, `lz-string` compression, frames with index/total/checksum, `FrameAssembler`. Blocked by: T02.
-- [ ] **T04 i18n.** Tiny translation helper with `en` and `zh-TW` dictionaries, language toggle saved in localStorage. Blocked by: T00.
-- [ ] **T05 Scout app tracer.** Start screen (name from roster, match no., station), config-driven form screens per phase, summary screen, QR screen (auto-looping frames), past QRs list. Blocked by: T02, T03, T04.
-- [ ] **T06 Offline install + deploy.** GitHub Actions workflow to GitHub Pages; check install on iPhone Safari and Android Chrome; offline reload works. Blocked by: T05, GitHub repo.
+- [x] **T01 Season config model + demo season.** Types for phases, actions (tap / hold), endgame options, tags, stat columns, pick-list weights, TBA mapping. `validateSeason`. A `demo` season. Blocked by: T00.
+- [x] **T02 Match action log.** `matchReducer` (start, tap, hold start/stop, undo, redo, incap on/off, next/previous phase, no-show, endgame, tags, notes) and `summarize`. Blocked by: T01.
+- [x] **T03 QR payload codec.** Compact encode/decode using season codes, `lz-string` compression, frames with index/total/checksum, `FrameAssembler`. Blocked by: T02.
+- [x] **T04 i18n.** Tiny translation helper with `en` and `zh-TW` dictionaries, language toggle saved in localStorage. Blocked by: T00.
+- [x] **T05 Scout app tracer.** Start screen (name from roster, match no., station), config-driven form screens per phase, summary screen, QR screen (auto-looping frames), past QRs list. Blocked by: T02, T03, T04.
+- [~] **T06 Offline install + deploy.** GitHub Actions workflow to GitHub Pages; check install on iPhone Safari and Android Chrome; offline reload works. Blocked by: T05, GitHub repo.
 - [ ] **T07 Hub scanner.** Webcam QR scanning (`jsQR`), frame assembly with progress, green confirm, store in IndexedDB, duplicate handling (same match + station + scout). Also accept a USB/handheld scanner that types text. Blocked by: T03.
 - [ ] **T08 TBA import + manual schedule.** API key settings, fetch event teams / matches / score breakdowns, cache offline, paste-schedule fallback. Blocked by: T00.
 - [ ] **T09 Rotation + assignments.** `buildRotation`, printable shift plan in ~10-match blocks, assignment QR scouts scan once (auto-fill team per match). Override mode for practice/replays. Blocked by: T08, T05.
