@@ -36,6 +36,17 @@ const en = {
   hold: 'hold',
   summary: 'Summary',
   confirmFinish: 'Check the summary, then make the QR.',
+  scanTitle: 'Scan scout QR codes',
+  cameraOn: 'Start camera',
+  cameraOff: 'Stop camera',
+  pasteHint: 'Handheld scanner or paste code here, then Enter',
+  scanProgress: 'Got {have} of {total} codes, keep scanning',
+  scanAdded: 'Saved: match {match}, team {team} ({scout})',
+  scanDuplicate: 'Already have: match {match}, team {team} ({scout})',
+  scanReplaced: 'Updated: match {match}, team {team} ({scout})',
+  recordsN: 'Records ({n})',
+  team: 'Team',
+  scoutCol: 'Scout',
 }
 
 export type MessageKey = keyof typeof en
@@ -73,6 +84,17 @@ const zhTW: Record<MessageKey, string> = {
   hold: '按住',
   summary: '摘要',
   confirmFinish: '確認摘要後再產生 QR。',
+  scanTitle: '掃描偵察員的 QR',
+  cameraOn: '開啟相機',
+  cameraOff: '關閉相機',
+  pasteHint: '用掃描槍或貼上代碼，再按 Enter',
+  scanProgress: '已收到 {have} / {total} 個，請繼續掃描',
+  scanAdded: '已儲存：第 {match} 場，隊伍 {team}（{scout}）',
+  scanDuplicate: '已經有了：第 {match} 場，隊伍 {team}（{scout}）',
+  scanReplaced: '已更新：第 {match} 場，隊伍 {team}（{scout}）',
+  recordsN: '紀錄（{n}）',
+  team: '隊伍',
+  scoutCol: '偵察員',
 }
 
 export const dictionaries: Record<Lang, Record<MessageKey, string>> = { en, 'zh-TW': zhTW }

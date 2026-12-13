@@ -22,3 +22,11 @@ button.warn { background: #c62828; color: #fff; }
 .phase { background: #e8eefc; padding: 0.2rem 0.6rem; border-radius: 999px; }
 textarea { min-height: 80px; font-size: 1rem; }
 .qr-image svg { width: min(90vw, 420px); height: auto; }
+.banner { padding: 0.75rem; border-radius: 8px; font-size: 1.2rem; font-weight: bold; }
+.banner.ok { background: #2e7d32; color: #fff; }
+.banner.warn { background: #f5b301; }
+.banner.info { background: #e8eefc; }
+.banner.error, .error { background: #c62828; color: #fff; padding: 0.5rem; border-radius: 8px; }
+.camera video { width: min(100%, 480px); border-radius: 8px; background: #000; }
+table.records { border-collapse: collapse; width: 100%; }
+table.records th, table.records td { border-bottom: 1px solid #ddd; padding: 0.3rem; text-align: left; }
