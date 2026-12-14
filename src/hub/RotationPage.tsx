@@ -20,7 +20,9 @@ interface Row {
 export function RotationPage({ roster, shiftLength }: { roster: string[]; shiftLength: number }) {
   const { t } = useLang()
   const [event, setEvent] = useState<StoredEvent | null>()
-  const [scout, setScout] = useState(roster[0] ?? '')
+  const [picked, setScout] = useState(roster[0] ?? '')
+  // If the roster was edited in Settings, a picked name that is gone falls back to the first scout.
+  const scout = roster.includes(picked) ? picked : (roster[0] ?? '')
 
   useEffect(() => {
     void loadEvent().then((e) => setEvent(e ?? null))
