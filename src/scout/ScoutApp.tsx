@@ -12,7 +12,6 @@ import {
   Button,
   Card,
   Checkbox,
-  CheckboxCard,
   Dialog,
   createListCollection,
   Field,
@@ -29,6 +28,7 @@ import {
   Switch,
   Text,
   Textarea,
+  Wrap,
 } from '@chakra-ui/react'
 import { FactList, TitleBar } from '@team6083/ui'
 import { LuArrowLeft, LuArrowRight, LuCheck, LuPlay, LuQrCode, LuRedo2, LuScanLine, LuTimer, LuTriangleAlert, LuUndo2 } from 'react-icons/lu'
@@ -49,14 +49,13 @@ import {
 } from '../core/match'
 import { encodeRecord, FrameAssembler } from '../core/qr'
 import type { Season } from '../core/season'
-import type { MessageKey } from '../i18n/i18n'
 import { useLang } from '../i18n/LangContext'
 import { CameraScanner } from '../shared/CameraScanner'
 import { headerFor, loadAssignments, saveAssignments } from './assignmentStore'
 import { loadPastQrs, replacePastQr, savePastQr } from './pastQrs'
 import { loadSession, saveSession } from './session'
 import { StartStep } from './StartStep'
-import { LEVEL_PALETTE } from '../hub/parts'
+import { BoolPill, LevelPills } from './TagPills'
 import { NumberWheel } from './NumberWheel'
 import { QrLoop } from './QrLoop'
 
@@ -597,54 +596,19 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
                           <Field.Label>
                             {tag.label} {tag.required && <Field.RequiredIndicator />}
                           </Field.Label>
-                          <SegmentGroup.Root
-                            size="sm"
-                            w="full"
-                            value={value === undefined ? null : String(value)}
-                            onValueChange={(e) => e.value && dispatch({ type: 'setTag', tag: tag.id, value: Number(e.value) })}
-                          >
-                            <SegmentGroup.Indicator bg={typeof value === 'number' ? `${LEVEL_PALETTE[value]}.solid` : undefined} />
-                            {[1, 2, 3, 4].map((n) => (
-                              <SegmentGroup.Item
-                                key={n}
-                                value={String(n)}
-                                flex="1"
-                                justifyContent="center"
-                                bg={`${LEVEL_PALETTE[n]}.subtle`}
-                                _checked={{ color: `${LEVEL_PALETTE[n]}.contrast` }}
-                              >
-                                <SegmentGroup.ItemText>
-                                  {n} {t(`level${n}` as MessageKey)}
-                                </SegmentGroup.ItemText>
-                                <SegmentGroup.ItemHiddenInput />
-                              </SegmentGroup.Item>
-                            ))}
-                          </SegmentGroup.Root>
+                          <LevelPills tag={tag} value={typeof value === 'number' ? value : undefined} onChange={(n) => dispatch({ type: 'setTag', tag: tag.id, value: n })} />
                           <Field.ErrorText>{t('required')}</Field.ErrorText>
                         </Field.Root>
                       </Box>
                     )
                   })}
-                <SimpleGrid columns={2} gap="2">
+                <Wrap gap="2">
                   {tags
                     .filter((tag) => tag.kind === 'bool')
                     .map((tag) => (
-                      <CheckboxCard.Root
-                        key={tag.id}
-                        size="sm"
-                        colorPalette={tag.highlight ? 'blue' : 'orange'}
-                        variant={match.tags[tag.id] === true ? 'surface' : 'outline'}
-                        checked={match.tags[tag.id] === true}
-                        onCheckedChange={(e) => dispatch({ type: 'setTag', tag: tag.id, value: e.checked === true })}
-                      >
-                        <CheckboxCard.HiddenInput />
-                        <CheckboxCard.Control>
-                          <CheckboxCard.Label>{tag.label}</CheckboxCard.Label>
-                          <CheckboxCard.Indicator />
-                        </CheckboxCard.Control>
-                      </CheckboxCard.Root>
+                      <BoolPill key={tag.id} tag={tag} checked={match.tags[tag.id] === true} onChange={(on) => dispatch({ type: 'setTag', tag: tag.id, value: on })} />
                     ))}
-                </SimpleGrid>
+                </Wrap>
               </Stack>
             ))}
           </Stack>

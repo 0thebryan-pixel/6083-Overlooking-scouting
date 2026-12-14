@@ -15,7 +15,7 @@ import { tagCounts, type TagCount } from '../core/tags'
 import { useLang } from '../i18n/LangContext'
 import { teamHref } from '../useHashRoute'
 import { MatchBars, SERIES_COLORS } from './MatchBars'
-import { DatapointTable, FactRows, SectionHeader, TagChip, tagPalette } from './parts'
+import { chipRows, DatapointTable, FactRows, SectionHeader, TagChip, tagPalette } from './parts'
 import { loadNotes, loadPicklist, saveNotes } from './storage'
 import { useHubData } from './useHubData'
 
@@ -265,17 +265,21 @@ export function TeamPage({ season, team }: { season: Season; team: number }) {
                 <Text mb="2" fontSize="lg">
                   {cat}
                 </Text>
-                <Wrap gap="2">
-                  {chips.map((c) => {
-                    const def = season.tags.find((tg) => tg.id === c.tag)
-                    return (
-                      <TagChip key={`${c.tag}-${c.level ?? ''}`} palette={tagPalette(def, c.level)} label={`${def?.label}${c.level ? ` ${c.level}` : ''}`}>
-                        {def?.label}
-                        {c.level ? ` (${c.level})` : ''}: {c.count}
-                      </TagChip>
-                    )
-                  })}
-                </Wrap>
+                <Stack gap="2">
+                  {chipRows(chips, season.tags).map((row) => (
+                    <Wrap key={`${row[0].tag}-${row[0].level ?? ''}`} gap="2">
+                      {row.map((c) => {
+                        const def = season.tags.find((tg) => tg.id === c.tag)
+                        return (
+                          <TagChip key={`${c.tag}-${c.level ?? ''}`} palette={tagPalette(def, c.level)} label={`${def?.label}${c.level ? ` ${c.level}` : ''}`}>
+                            {def?.label}
+                            {c.level ? ` (${c.level})` : ''}: {c.count}
+                          </TagChip>
+                        )
+                      })}
+                    </Wrap>
+                  ))}
+                </Stack>
               </Box>
             )
           })}

@@ -20,11 +20,28 @@ export function SectionHeader({ children }: { children: ReactNode }) {
 }
 
 /** Level colours from the whitepaper: 1 red, 2 yellow, 3 green, 4 purple. */
-export const LEVEL_PALETTE: Record<number, string> = { 1: 'red', 2: 'yellow', 3: 'green', 4: 'purple' }
+export const LEVEL_PALETTE: Record<number, string> = { 1: 'red', 2: 'orange', 3: 'yellow', 4: 'green' }
+
+/**
+ * Splits tag chips into rows so each row has one colour family: one row per level tag (levels
+ * 1-4 in order), then the yes/no tags with one row per colour (highlighted tags apart from plain).
+ */
+export function chipRows<T extends { tag: string; level?: number }>(items: T[], tags: TagDef[]): T[][] {
+  const order = new Map(tags.map((tg, i) => [tg.id, i]))
+  const kindOf = (c: T) => tags.find((tg) => tg.id === c.tag)
+  const sorted = [...items].sort((a, b) => (order.get(a.tag) ?? 99) - (order.get(b.tag) ?? 99) || (a.level ?? 0) - (b.level ?? 0))
+  const rows = new Map<string, T[]>()
+  for (const c of sorted) {
+    const def = kindOf(c)
+    const key = c.level !== undefined || def?.kind === 'level' ? `level:${c.tag}` : `bool:${tagPalette(def)}`
+    rows.set(key, [...(rows.get(key) ?? []), c])
+  }
+  return [...rows.values()]
+}
 
 export function tagPalette(def: TagDef | undefined, level?: number): string {
   if (level !== undefined) return LEVEL_PALETTE[level] ?? 'gray'
-  return def?.highlight ? 'blue' : 'orange'
+  return def?.highlight ? 'blue' : 'gray'
 }
 
 /** Rounded chip with a coloured fill and border, e.g. "Agility: 7". */

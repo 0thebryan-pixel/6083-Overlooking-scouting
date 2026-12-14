@@ -26,7 +26,7 @@ import { LuCheck, LuChevronDown, LuChevronUp, LuListFilter, LuPlus, LuSearch, Lu
 import type { Season } from '../core/season'
 import { countFor, filterTeams, sortByTag, tagCounts, type TagCount, type TagFilter } from '../core/tags'
 import { useLang } from '../i18n/LangContext'
-import { TagChip, TeamLink, tagPalette } from './parts'
+import { chipRows, TagChip, TeamLink, tagPalette } from './parts'
 import { useHubData } from './useHubData'
 
 const LEVELS = [1, 2, 3, 4]
@@ -206,7 +206,7 @@ export function TagsPage({ season }: { season: Season }) {
               </HStack>
               {!isCollapsed &&
                 categories.map((cat) => {
-                  const chips = list.filter((c) => (def(c.tag)?.category ?? 'Other') === cat).sort((a, b) => b.count - a.count)
+                  const chips = list.filter((c) => (def(c.tag)?.category ?? 'Other') === cat)
                   if (chips.length === 0) return null
                   const open = chips.find((c) => `${team}:${filterKey(c)}` === shown)
                   return (
@@ -214,21 +214,25 @@ export function TagsPage({ season }: { season: Season }) {
                       <Text fontSize="lg" mb="2">
                         {cat}
                       </Text>
-                      <Wrap gap="2">
-                        {chips.map((c) => {
-                          const key = `${team}:${filterKey(c)}`
-                          return (
-                            <TagChip
-                              key={key}
-                              palette={tagPalette(def(c.tag), c.level)}
-                              label={`${chipText(c)}: ${c.count}`}
-                              onClick={() => setShown(shown === key ? undefined : key)}
-                            >
-                              {def(c.tag)?.label}: {c.count}
-                            </TagChip>
-                          )
-                        })}
-                      </Wrap>
+                      <Stack gap="2">
+                        {chipRows(chips, season.tags).map((row) => (
+                          <Wrap key={filterKey(row[0])} gap="2">
+                            {row.map((c) => {
+                              const key = `${team}:${filterKey(c)}`
+                              return (
+                                <TagChip
+                                  key={key}
+                                  palette={tagPalette(def(c.tag), c.level)}
+                                  label={`${chipText(c)}: ${c.count}`}
+                                  onClick={() => setShown(shown === key ? undefined : key)}
+                                >
+                                  {chipText(c)}: {c.count}
+                                </TagChip>
+                              )
+                            })}
+                          </Wrap>
+                        ))}
+                      </Stack>
                       {open && (
                         <Text mt="2" color="fg.muted" fontSize="sm">
                           {t('tagMatches', { tag: chipText(open), list: open.matches.join(', ') })}
@@ -255,11 +259,14 @@ export function TagsPage({ season }: { season: Season }) {
                   {categories.map((cat) => (
                     <Stack key={cat} gap="2">
                       <Text fontWeight="semibold">{cat}</Text>
-                      <Wrap gap="2">
-                        {season.tags
+                      {chipRows(
+                        season.tags
                           .filter((tg) => (tg.category ?? 'Other') === cat)
-                          .flatMap((tg): TagFilter[] => (tg.kind === 'level' ? LEVELS.map((level) => ({ tag: tg.id, level })) : [{ tag: tg.id }]))
-                          .map((f) => {
+                          .flatMap((tg): TagFilter[] => (tg.kind === 'level' ? LEVELS.map((level) => ({ tag: tg.id, level })) : [{ tag: tg.id }])),
+                        season.tags,
+                      ).map((row) => (
+                      <Wrap key={filterKey(row[0])} gap="2">
+                        {row.map((f) => {
                             const on = filters.some((x) => filterKey(x) === filterKey(f))
                             return (
                               <TagChip
@@ -275,6 +282,7 @@ export function TagsPage({ season }: { season: Season }) {
                             )
                           })}
                       </Wrap>
+                      ))}
                     </Stack>
                   ))}
                 </Stack>

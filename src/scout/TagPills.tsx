@@ -1,0 +1,63 @@
+// Front-end: finish-screen tag inputs in the style of 1678's tag pills. A level tag is a row of
+// four pills (1 Poor .. 4 Great): unpicked pills are grey outlines, the picked one fills solid in
+// its level colour (red, orange, yellow, green) with bold text. A yes/no tag is a single pill that
+// fills grey with a dark outline when on. Built on Chakra RadioGroup / Checkbox so they stay keyboard and screen
+// reader friendly.
+import { Checkbox, chakra, RadioGroup, Wrap } from '@chakra-ui/react'
+import type { TagDef } from '../core/season'
+import { LEVEL_PALETTE } from '../hub/parts'
+import type { MessageKey } from '../i18n/i18n'
+import { useLang } from '../i18n/LangContext'
+
+const pill = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  minH: '11',
+  px: '2',
+  gap: '1.5',
+  whiteSpace: 'nowrap',
+  rounded: 'full',
+  borderWidth: '2px',
+  fontSize: { base: 'sm', sm: 'md' },
+  cursor: 'pointer',
+  userSelect: 'none',
+  transition: 'background 0.1s, color 0.1s',
+} as const
+
+const off = { borderColor: 'border.emphasized', color: 'fg.muted', bg: 'transparent', fontWeight: 'normal' } as const
+
+export function LevelPills({ tag, value, onChange }: { tag: TagDef; value?: number; onChange: (n: number) => void }) {
+  const { t } = useLang()
+  return (
+    <RadioGroup.Root value={value === undefined ? null : String(value)} onValueChange={(e) => e.value && onChange(Number(e.value))} aria-label={tag.label}>
+      <Wrap gap="2">
+        {[1, 2, 3, 4].map((n) => {
+          const on = value === n
+          const c = LEVEL_PALETTE[n]
+          return (
+            <RadioGroup.Item key={n} value={String(n)} {...pill} {...(on ? { bg: `${c}.solid`, borderColor: `${c}.solid`, color: `${c}.contrast`, fontWeight: 'bold' } : off)} flex="1" minW="0" _focusVisible={{ outline: '2px solid', outlineColor: 'colorPalette.focusRing' }}>
+              <RadioGroup.ItemHiddenInput />
+              {!on && <chakra.span w="2" h="2" rounded="full" bg={`${c}.solid`} flexShrink="0" aria-hidden />}
+              <RadioGroup.ItemText>
+                {n} {t(`level${n}` as MessageKey)}
+              </RadioGroup.ItemText>
+            </RadioGroup.Item>
+          )
+        })}
+      </Wrap>
+    </RadioGroup.Root>
+  )
+}
+
+export function BoolPill({ tag, checked, onChange }: { tag: TagDef; checked: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <Checkbox.Root checked={checked} onCheckedChange={(e) => onChange(e.checked === true)} {...pill} {...(checked ? { bg: 'gray.muted', borderColor: 'fg', color: 'fg', fontWeight: 'bold' } : off)} px="4">
+      <Checkbox.HiddenInput />
+      <Checkbox.Label fontWeight="inherit" fontSize="inherit">
+        {tag.label}
+      </Checkbox.Label>
+      <chakra.span srOnly>{checked ? '✓' : ''}</chakra.span>
+    </Checkbox.Root>
+  )
+}
