@@ -1,6 +1,6 @@
 // Tests: match action log reducer and derived summary (counts, durations, points).
 import { describe, expect, it } from 'vitest'
-import { initialMatch, matchReducer, summarize, type MatchEvent, type MatchHeader, type MatchState } from './match'
+import { initialMatch, matchReducer, missingRequired, summarize, type MatchEvent, type MatchHeader, type MatchState } from './match'
 import { demoSeason } from '../seasons/demo'
 
 const header: MatchHeader = {
@@ -163,5 +163,33 @@ describe('summarize', () => {
     expect(m['points.teleop']).toBe(6)
     expect(m['points.endgame']).toBe(10)
     expect(m['points.total']).toBe(31)
+  })
+})
+
+describe('setHeader', () => {
+  it('changes match info without touching the log or undo history', () => {
+    const s = play({ type: 'tap', action: 'score_high', t: 20 }, { type: 'setHeader', header: { ...header, teamNumber: 254 } })
+    expect(s.header.teamNumber).toBe(254)
+    expect(s.log).toHaveLength(1)
+    expect(matchReducer(s, { type: 'undo' }, demoSeason).header.teamNumber).toBe(254)
+  })
+})
+
+describe('missingRequired', () => {
+  it('lists endgame and required tags that are still empty', () => {
+    expect(missingRequired(play(), demoSeason)).toEqual(['endgame', 'driver_skill', 'defense_quality'])
+  })
+
+  it('is empty once they are filled in', () => {
+    const s = play(
+      { type: 'setEndgame', option: 'park' },
+      { type: 'setTag', tag: 'driver_skill', value: 3 },
+      { type: 'setTag', tag: 'defense_quality', value: 1 },
+    )
+    expect(missingRequired(s, demoSeason)).toEqual([])
+  })
+
+  it('asks for nothing when the robot was a no-show', () => {
+    expect(missingRequired(play({ type: 'setNoShow', noShow: true }), demoSeason)).toEqual([])
   })
 })

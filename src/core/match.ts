@@ -54,6 +54,8 @@ export type MatchEvent =
   | { type: 'setEndgame'; option: string }
   | { type: 'setTag'; tag: string; value: boolean | number }
   | { type: 'setNotes'; notes: string }
+  /** Corrects match info (match/team/station/practice) after the fact; not part of undo. */
+  | { type: 'setHeader'; header: MatchHeader }
 
 export function initialMatch(header: MatchHeader, season: Season): MatchState {
   return { header, phase: season.phases[0].id, log: [], past: [], future: [], incap: [], noShow: false, tags: {}, notes: '' }
@@ -139,7 +141,18 @@ export function matchReducer(s: MatchState, e: MatchEvent, season: Season): Matc
       return { ...s, tags: { ...s.tags, [e.tag]: e.value } }
     case 'setNotes':
       return { ...s, notes: e.notes }
+    case 'setHeader':
+      return { ...s, header: e.header }
   }
+}
+
+/** Finish-screen fields the scout still has to fill in: 'endgame' and/or required tag ids. */
+export function missingRequired(s: MatchState, season: Season): string[] {
+  if (s.noShow) return []
+  const missing: string[] = []
+  if (season.endgame.length > 0 && !s.endgame) missing.push('endgame')
+  for (const tag of season.tags) if (tag.required && s.tags[tag.id] === undefined) missing.push(tag.id)
+  return missing
 }
 
 /** Flat metric map, e.g. "score_high.auto", "score_high.total", "defense.sec", "points.total". */
@@ -175,7 +188,10 @@ export function summarize(record: Summarizable, season: Season): Metrics {
 }
 
 /** What gets sent to the hub: the finished match without UI-only state. */
-export type MatchRecord = Omit<MatchState, 'phase' | 'past' | 'future' | 'holding'>
+export type MatchRecord = Omit<MatchState, 'phase' | 'past' | 'future' | 'holding'> & {
+  /** Set on the hub to leave this record out of stats and checks (e.g. a conflicting entry). */
+  disabled?: boolean
+}
 
 export function toRecord(s: MatchState): MatchRecord {
   const { header, log, incap, noShow, endgame, tags, notes } = s

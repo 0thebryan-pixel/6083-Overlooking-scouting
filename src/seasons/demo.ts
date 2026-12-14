@@ -25,8 +25,8 @@ export const demoSeason: Season = {
     { id: 'climb', code: 'C', label: 'Climb', points: 10 },
   ],
   tags: [
-    { id: 'driver_skill', code: 'S', label: 'Driver skill', kind: 'level' },
-    { id: 'defense_quality', code: 'Q', label: 'Defense quality', kind: 'level' },
+    { id: 'driver_skill', code: 'S', label: 'Driver skill', kind: 'level', required: true },
+    { id: 'defense_quality', code: 'Q', label: 'Defense quality', kind: 'level', required: true },
     { id: 'tippy', code: 'T', label: 'Tippy / fell over', kind: 'bool' },
     { id: 'fouls', code: 'O', label: 'Drew fouls', kind: 'bool' },
   ],

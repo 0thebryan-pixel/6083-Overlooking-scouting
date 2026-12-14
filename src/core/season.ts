@@ -36,6 +36,8 @@ export interface TagDef {
   code: string
   label: string
   kind: 'bool' | 'level'
+  /** Scouts must answer this before making the QR (only meaningful for 'level' tags). */
+  required?: boolean
 }
 
 /** Compares the alliance sum of scout counts to one TBA score breakdown key. */
