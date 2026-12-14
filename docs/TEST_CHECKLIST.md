@@ -11,6 +11,9 @@ Status: [x] = Sam confirmed it works · [ ] = still to check. Report problems in
 - [ ] Hold button (defense): hold, double-tap to lock, live timer
 - [ ] Incap timer, no-show
 - [ ] Endgame + tags + notes on the finish screen
+- [ ] Finish without endgame / driver skill / defense quality: highlighted and scrolled to (12-14)
+- [ ] QR screen: Edit match info updates the QR (12-14)
+- [ ] Override off puts assigned match/team/station back; practice is its own switch (12-14)
 - [ ] Match in progress survives switching pages and reloading
 - [ ] Past QRs list shows earlier matches again
 - [ ] Language toggle (EN / 繁中) and dark mode
@@ -21,6 +24,8 @@ Status: [x] = Sam confirmed it works · [ ] = still to check. Report problems in
 - [x] Scan a scout QR with the webcam
 - [ ] Scan a long match that needs several QR codes
 - [ ] Rescan says "Already scanned … Next!" (fixed 12-14, recheck)
+- [ ] Scan message disappears when the camera is stopped (12-14)
+- [ ] Two scouts on the same team in one match: red warning on Scan, fix or disable on Check (12-14)
 - [ ] Rotation: shift table, print, scan a scout's assignment QR on a phone
 - [ ] Teams table: sort, last-4 and practice switches, print
 - [ ] Matches: predictions and 6-robot preview
