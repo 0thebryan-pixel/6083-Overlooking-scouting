@@ -20,6 +20,11 @@ describe('CSV lines', () => {
 })
 
 describe('recordsToCsv / recordsFromCsv', () => {
+  it('keeps the disabled flag through a backup and restore', () => {
+    const records = [{ ...makeRecord(254, 1, 3), disabled: true }, makeRecord(1678, 1, 2, 'red2')]
+    expect(recordsFromCsv(recordsToCsv(records, demoSeason), demoSeason)).toEqual({ ok: true, records, skipped: 0 })
+  })
+
   it('round-trips records exactly', () => {
     const records = [makeRecord(254, 1, 3), tricky]
     expect(recordsFromCsv(recordsToCsv(records, demoSeason), demoSeason)).toEqual({ ok: true, records, skipped: 0 })

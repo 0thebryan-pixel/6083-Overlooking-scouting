@@ -53,7 +53,7 @@ export function parseCsv(text: string): string[][] {
 export function recordsToCsv(records: MatchRecord[], season: Season): string {
   const metricKeys = statColumns(season).map((c) => c.key)
   const tagIds = season.tags.map((t) => t.id)
-  const header = ['event', 'match', 'team', 'station', 'scout', 'practice', 'noShow', 'endgame', ...metricKeys, ...tagIds.map((id) => `tag.${id}`), 'notes', 'payload']
+  const header = ['event', 'match', 'team', 'station', 'scout', 'practice', 'noShow', 'endgame', ...metricKeys, ...tagIds.map((id) => `tag.${id}`), 'notes', 'disabled', 'payload']
   const lines = [toCsvLine(header)]
   for (const r of records) {
     const m = summarize(r, season)
@@ -71,6 +71,7 @@ export function recordsToCsv(records: MatchRecord[], season: Season): string {
         ...metricKeys.map((k) => m[k]),
         ...tagIds.map((id) => r.tags[id]),
         r.notes,
+        r.disabled ? 'yes' : '',
         encodeRecord(r, season),
       ]),
     )
@@ -83,13 +84,14 @@ export type CsvImport = { ok: true; records: MatchRecord[]; skipped: number } | 
 export function recordsFromCsv(text: string, season: Season): CsvImport {
   const [header, ...rows] = parseCsv(text.replace(/^﻿/, ''))
   const col = header?.indexOf('payload') ?? -1
+  const disabledCol = header?.indexOf('disabled') ?? -1
   if (col === -1) return { ok: false, error: 'Not a scouting backup (no "payload" column)' }
   const records: MatchRecord[] = []
   let skipped = 0
   for (const row of rows) {
     if (row.length === 1 && row[0] === '') continue
     const decoded = decodeRecord(row[col] ?? '', season)
-    if (decoded.ok) records.push(decoded.record)
+    if (decoded.ok) records.push(disabledCol !== -1 && row[disabledCol] === 'yes' ? { ...decoded.record, disabled: true } : decoded.record)
     else skipped++
   }
   return { ok: true, records, skipped }
