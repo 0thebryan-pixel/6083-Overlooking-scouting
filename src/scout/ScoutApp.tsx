@@ -414,7 +414,7 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
           keepAfterInline
           after={<Badge colorPalette={header.station.startsWith('red') ? 'red' : 'blue'}>{header.station}</Badge>}
           description={
-            <HStack gap="1" fontVariantNumeric="tabular-nums">
+            <HStack as="span" gap="1" fontVariantNumeric="tabular-nums">
               <LuTimer /> {seconds(elapsed)}
             </HStack>
           }
