@@ -35,6 +35,19 @@ describe('ScanPipeline', () => {
     expect(pipe.scan(frame)).toMatchObject({ kind: 'saved', status: 'duplicate' })
   })
 
+  it('says duplicate on the first frame of a multi-code QR that was already saved', () => {
+    const frames = toFrames(encodeRecord(record, demoSeason), 40)
+    const pipe = new ScanPipeline(demoSeason, [])
+    for (const f of frames) pipe.scan(f)
+    expect(pipe.scan(frames[1])).toMatchObject({ kind: 'saved', status: 'duplicate', teamNumber: 1678 })
+  })
+
+  it('knows records loaded at start, so rescanning them says duplicate right away', () => {
+    const frames = toFrames(encodeRecord(record, demoSeason), 40)
+    const pipe = new ScanPipeline(demoSeason, [record])
+    expect(pipe.scan(frames[0])).toMatchObject({ kind: 'saved', status: 'duplicate', matchNumber: 5 })
+  })
+
   it('reports errors for non-scouting codes', () => {
     expect(new ScanPipeline(demoSeason, []).scan('hello')).toMatchObject({ kind: 'error' })
   })

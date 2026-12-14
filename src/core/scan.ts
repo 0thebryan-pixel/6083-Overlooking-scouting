@@ -1,8 +1,9 @@
 // Core: hub scan pipeline. Feeds scanned text into the frame assembler, decodes the finished
-// payload, and adds it to the record list. Returns one message the hub screen can show.
+// payload, and adds it to the record list. Codes it already saved are recognised from their
+// first frame, so rescanning a multi-code QR says "already scanned" straight away. Returns one message the hub screen can show.
 import { addRecord, type AddStatus } from './records'
 import type { MatchRecord } from './match'
-import { decodeRecord, FrameAssembler } from './qr'
+import { crc32, decodeRecord, encodeRecord, FrameAssembler } from './qr'
 import type { Season } from './season'
 
 export type ScanResult =
@@ -14,13 +15,24 @@ export class ScanPipeline {
   private assembler = new FrameAssembler()
   records: MatchRecord[]
   private readonly season: Season
+  /** Checksum of every payload already stored -> the record it holds. */
+  private readonly known = new Map<string, MatchRecord>()
 
   constructor(season: Season, records: MatchRecord[]) {
     this.season = season
     this.records = records
+    for (const r of records) {
+      try {
+        this.known.set(crc32(encodeRecord(r, season)), r)
+      } catch {
+        // A record from another season cannot be re-encoded; it just won't be recognised early.
+      }
+    }
   }
 
   scan(text: string): ScanResult {
+    const known = this.known.get(text.trim().split(':')[1] ?? '')
+    if (known) return this.saved('duplicate', known)
     const frame = this.assembler.add(text.trim())
     if (frame.status === 'error') return { kind: 'error', error: frame.error }
     if (frame.status === 'partial') return { kind: 'progress', have: frame.have, total: frame.total }
@@ -28,7 +40,12 @@ export class ScanPipeline {
     if (!decoded.ok) return { kind: 'error', error: decoded.error }
     const { records, status } = addRecord(this.records, decoded.record)
     this.records = records
-    const h = decoded.record.header
+    this.known.set(crc32(frame.payload), decoded.record)
+    return this.saved(status, decoded.record)
+  }
+
+  private saved(status: AddStatus, record: MatchRecord): ScanResult {
+    const h = record.header
     return { kind: 'saved', status, teamNumber: h.teamNumber, matchNumber: h.matchNumber, scoutName: h.scoutName }
   }
 }
