@@ -2,7 +2,7 @@
 // whose payload decodes back to what they tapped.
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished } from 'vitest'
 import { decodeRecord } from '../core/qr'
 import { renderWithUi } from '../test-utils'
 import { demoSeason } from '../seasons/demo'
@@ -170,11 +170,20 @@ describe('ScoutApp', () => {
     expect(loadSession()?.match.holding).toBeUndefined()
   })
   it('will not make the QR until endgame and ratings are filled in', async () => {
+    const scrolledTo: string[] = []
+    const original = Element.prototype.scrollIntoView
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolledTo.push(this.id)
+    }
+    onTestFinished(() => {
+      Element.prototype.scrollIntoView = original
+    })
     await startDemoMatch()
     await toFinishScreen()
     await finishAndConfirm()
     expect(screen.getByText('Please fill in the highlighted fields first.')).toBeInTheDocument()
     expect(screen.getAllByText('Required: please fill this in')).toHaveLength(3)
+    await waitFor(() => expect(scrolledTo).toContain('req-endgame'))
     expect(screen.queryByText('Code 1 of 1')).not.toBeInTheDocument()
     await fillFinish(userEvent.setup())
     await finishAndConfirm()
