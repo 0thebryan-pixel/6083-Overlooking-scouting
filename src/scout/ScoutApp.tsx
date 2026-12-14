@@ -2,7 +2,8 @@
 // buttons driven by the season config) -> endgame/tags/notes -> looping QR for the hub.
 // With scanned assignments, match/station/team fill in by themselves; override lets the scout
 // type them, and turning it off restores the assignment. Endgame and required tags must be
-// filled before the QR; match info can still be corrected on the QR screen. Built with @team6083/ui.
+// filled before the QR, and a confirm dialog guards against an accidental tap; match info can
+// still be corrected on the QR screen. Built with @team6083/ui.
 import { useEffect, useReducer, useRef, useState } from 'react'
 import {
   Alert,
@@ -12,6 +13,7 @@ import {
   Card,
   Checkbox,
   CheckboxCard,
+  Dialog,
   createListCollection,
   Field,
   HStack,
@@ -207,7 +209,9 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
   }
 
   const [showMissing, setShowMissing] = useState(false)
-  const finish = () => {
+  const [confirming, setConfirming] = useState(false)
+  /** Finish button: check required fields, then ask before locking the match into a QR. */
+  const requestFinish = () => {
     const missing = missingRequired(match, season)
     if (missing.length > 0) {
       setShowMissing(true)
@@ -215,6 +219,10 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
       return
     }
     setShowMissing(false)
+    setConfirming(true)
+  }
+  const finish = () => {
+    setConfirming(false)
     const encoded = encodeRecord(toRecord(match), season)
     savePastQr({ label: `${t('matchN', { n: header.matchNumber })} · ${header.teamNumber}`, payload: encoded })
     setPayload(encoded)
@@ -596,10 +604,33 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
           <Button variant="ghost" onClick={() => setScreen('match')}>
             <LuArrowLeft /> {t('back')}
           </Button>
-          <Button size="lg" onClick={finish}>
+          <Button size="lg" onClick={requestFinish}>
             <LuQrCode /> {t('finish')}
           </Button>
         </HStack>
+        <Dialog.Root role="alertdialog" open={confirming} onOpenChange={(e) => setConfirming(e.open)} placement="center">
+          <Portal>
+            <Dialog.Backdrop />
+            <Dialog.Positioner>
+              <Dialog.Content>
+                <Dialog.Header>
+                  <Dialog.Title>{t('confirmQrTitle')}</Dialog.Title>
+                </Dialog.Header>
+                <Dialog.Body>
+                  <Text>{t('confirmQrBody', { n: header.matchNumber, team: header.teamNumber })}</Text>
+                </Dialog.Body>
+                <Dialog.Footer>
+                  <Dialog.ActionTrigger asChild>
+                    <Button variant="outline">{t('confirmQrNo')}</Button>
+                  </Dialog.ActionTrigger>
+                  <Button onClick={finish}>
+                    <LuQrCode /> {t('confirmQrYes')}
+                  </Button>
+                </Dialog.Footer>
+              </Dialog.Content>
+            </Dialog.Positioner>
+          </Portal>
+        </Dialog.Root>
       </Stack>
     )
   }

@@ -1,6 +1,6 @@
 // Tests: UI smoke test. A scout can set up a match, tap actions, finish, and get a QR
 // whose payload decodes back to what they tapped.
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { decodeRecord } from '../core/qr'
@@ -28,6 +28,12 @@ const toFinishScreen = async () => {
   fireEvent.click(screen.getByText('Next'))
 }
 
+const finishAndConfirm = async () => {
+  fireEvent.click(screen.getByText('Finish & make QR'))
+  if (screen.queryByText('Please fill in the highlighted fields first.')) return
+  fireEvent.click(await screen.findByRole('button', { name: 'Yes, make QR' }))
+}
+
 describe('ScoutApp', () => {
   beforeEach(() => {
     localStorage.clear()
@@ -53,7 +59,7 @@ describe('ScoutApp', () => {
     fireEvent.click(screen.getByText('Next')) // to finish screen
     await user.click(screen.getByText('Climb'))
     await fillRatings(user)
-    fireEvent.click(screen.getByText('Finish & make QR'))
+    await finishAndConfirm()
 
     expect(await screen.findByText('Code 1 of 1')).toBeInTheDocument()
     const [saved] = loadPastQrs()
@@ -83,7 +89,7 @@ describe('ScoutApp', () => {
     fireEvent.click(screen.getByText('Start match'))
     await toFinishScreen()
     await fillFinish(userEvent.setup())
-    fireEvent.click(screen.getByText('Finish & make QR'))
+    await finishAndConfirm()
     fireEvent.click(await screen.findByRole('button', { name: 'Next match' }))
 
     expect(screen.getByLabelText('Match number')).toHaveValue('5')
@@ -166,12 +172,12 @@ describe('ScoutApp', () => {
   it('will not make the QR until endgame and ratings are filled in', async () => {
     await startDemoMatch()
     await toFinishScreen()
-    fireEvent.click(screen.getByText('Finish & make QR'))
+    await finishAndConfirm()
     expect(screen.getByText('Please fill in the highlighted fields first.')).toBeInTheDocument()
     expect(screen.getAllByText('Required: please fill this in')).toHaveLength(3)
     expect(screen.queryByText('Code 1 of 1')).not.toBeInTheDocument()
     await fillFinish(userEvent.setup())
-    fireEvent.click(screen.getByText('Finish & make QR'))
+    await finishAndConfirm()
     expect(await screen.findByText('Code 1 of 1')).toBeInTheDocument()
   })
 
@@ -180,7 +186,7 @@ describe('ScoutApp', () => {
     await toFinishScreen()
     const user = userEvent.setup()
     await fillFinish(user)
-    fireEvent.click(screen.getByText('Finish & make QR'))
+    await finishAndConfirm()
     await user.click(await screen.findByRole('button', { name: 'Edit match info' }))
     const team = screen.getByLabelText('Team number')
     const slow = userEvent.setup({ delay: 100 }) // human speed; fast keys race the caret in jsdom
@@ -206,5 +212,18 @@ describe('ScoutApp', () => {
     await user.click(screen.getByLabelText('Override assignment'))
     expect(screen.getByLabelText('Match number')).toHaveValue('2')
     expect(screen.getByLabelText('Team number')).toHaveValue('6083')
+  })
+  it('asks before making the QR, and Go back keeps the finish screen', async () => {
+    await startDemoMatch()
+    await toFinishScreen()
+    await fillFinish(userEvent.setup())
+    fireEvent.click(screen.getByText('Finish & make QR'))
+    expect(await screen.findByText('Finish this match?')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Go back' }))
+    // jsdom never finishes the close animation, so check the dialog's state instead of its removal.
+    await waitFor(() => expect(screen.getByRole('alertdialog', { hidden: true })).toHaveAttribute('data-state', 'closed'))
+    expect(screen.getByText('Finish & make QR')).toBeInTheDocument()
+    expect(screen.queryByText('Code 1 of 1')).not.toBeInTheDocument()
+    expect(loadPastQrs()).toHaveLength(0)
   })
 })
