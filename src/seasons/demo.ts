@@ -1,4 +1,5 @@
 // Season config: a made-up "demo" game used for tests and scout practice before the 2027 kickoff.
+// Tags are grouped by category; start positions and ranking rules are placeholders too.
 import type { Season } from '../core/season'
 
 export const demoSeason: Season = {
@@ -25,10 +26,14 @@ export const demoSeason: Season = {
     { id: 'climb', code: 'C', label: 'Climb', points: 10 },
   ],
   tags: [
-    { id: 'driver_skill', code: 'S', label: 'Driver skill', kind: 'level', required: true },
-    { id: 'defense_quality', code: 'Q', label: 'Defense quality', kind: 'level', required: true },
-    { id: 'tippy', code: 'T', label: 'Tippy / fell over', kind: 'bool' },
-    { id: 'fouls', code: 'O', label: 'Drew fouls', kind: 'bool' },
+    { id: 'driver_skill', code: 'S', label: 'Driver skill', kind: 'level', required: true, category: 'Driving' },
+    { id: 'fouls', code: 'O', label: 'Drew fouls', kind: 'bool', category: 'Driving' },
+    { id: 'defense_quality', code: 'Q', label: 'Defense quality', kind: 'level', required: true, category: 'Defense' },
+    // "Broken" exists in every game; the partner check page lists these per match.
+    { id: 'died', code: 'Z', label: 'Died on field', kind: 'bool', category: 'Broken', highlight: true },
+    { id: 'broken_intake', code: 'B', label: 'Broken intake', kind: 'bool', category: 'Broken' },
+    { id: 'dead_battery', code: 'E', label: 'Dead battery', kind: 'bool', category: 'Broken' },
+    { id: 'tippy', code: 'T', label: 'Tippy / fell over', kind: 'bool', category: 'Broken', highlight: true },
   ],
   tbaChecks: [
     { id: 'high', label: 'High goals', tbaKey: 'highCount', sum: [{ action: 'score_high' }] },
@@ -42,5 +47,16 @@ export const demoSeason: Season = {
     'defense.sec': 0,
     'incap.sec': -0.5,
     'tag.driver_skill': 2,
+  },
+  // Five start boxes along the alliance wall (left side of the drawn field), numbered bottom to top.
+  start: {
+    preload: true,
+    positions: [5, 4, 3, 2, 1].map((n, i) => ({ id: `p${n}`, label: String(n), x: 30, y: 4 + i * 18.6, w: 14, h: 17 })),
+  },
+  // Placeholder RP rules until kickoff: 3 for a win, 1 for a tie, 1 bonus for 100+ alliance points.
+  ranking: {
+    win: 3,
+    tie: 1,
+    bonus: [{ id: 'big_score', label: '100+ points', metric: 'points.total', threshold: 100, rp: 1 }],
   },
 }

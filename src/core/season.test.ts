@@ -54,4 +54,16 @@ describe('validateSeason', () => {
     expect(result.ok).toBe(false)
     if (!result.ok) expect(result.errors.join('\n')).toMatch(/unknown metric "nope.total"/)
   })
+
+  it('rejects a ranking bonus on an unknown metric', () => {
+    const s = clone(demoSeason)
+    s.ranking = { win: 3, tie: 1, bonus: [{ id: 'b', label: 'Bonus', metric: 'nope.total', threshold: 10, rp: 1 }] }
+    expect(validateSeason(s)).toMatchObject({ ok: false, errors: ['Ranking bonus "b" uses unknown metric "nope.total"'] })
+  })
+
+  it('rejects duplicate start position ids', () => {
+    const s = clone(demoSeason)
+    s.start = { preload: true, positions: [{ id: 'a', label: '1', x: 0, y: 0, w: 10, h: 10 }, { id: 'a', label: '2', x: 0, y: 20, w: 10, h: 10 }] }
+    expect(validateSeason(s)).toMatchObject({ ok: false, errors: ['Duplicate id "a" in start positions'] })
+  })
 })

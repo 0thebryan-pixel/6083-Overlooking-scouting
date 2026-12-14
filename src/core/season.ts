@@ -40,6 +40,45 @@ export interface TagDef {
   kind: 'bool' | 'level'
   /** Scouts must answer this before making the QR (only meaningful for 'level' tags). */
   required?: boolean
+  /** Heading the tag is grouped under, e.g. "Driving", "Broken". Defaults to "Other". */
+  category?: string
+  /** Shown in blue as "watch for this". */
+  highlight?: boolean
+}
+
+/** A starting box drawn over the field, in % of the field drawing (x, y = top-left). */
+export interface StartPosition {
+  id: string
+  label: string
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
+/** Optional pre-match step: where the robot starts and whether it holds a game piece. */
+export interface StartConfig {
+  positions: StartPosition[]
+  preload: boolean
+  /** Field picture under the boxes (path in public/), or a plain drawn field if left out. */
+  image?: string
+}
+
+/** A bonus ranking point: the alliance's summed metric reaching the threshold earns rp. */
+export interface RankingBonus {
+  id: string
+  label: string
+  /** Team metric key from the stats (e.g. "points.total", "score_high.total"), summed over the alliance. */
+  metric: string
+  threshold: number
+  rp: number
+}
+
+/** Ranking points for a win / tie, plus bonus RPs, for predicted rankings. */
+export interface RankingConfig {
+  win: number
+  tie: number
+  bonus: RankingBonus[]
 }
 
 /** Compares the alliance sum of scout counts to one TBA score breakdown key. */
@@ -62,6 +101,8 @@ export interface Season {
   tbaChecks: TbaCheck[]
   /** Starting pick-list weights: metric key (e.g. "points.teleop", "tag.driver_skill") -> weight. */
   pickWeights: Record<string, number>
+  start?: StartConfig
+  ranking?: RankingConfig
 }
 
 export type SeasonResult = { ok: true; season: Season } | { ok: false; errors: string[] }
@@ -120,6 +161,10 @@ export function validateSeason(season: Season): SeasonResult {
   for (const key of Object.keys(season.pickWeights)) {
     if (!metricKeys.has(key)) errors.push(`Pick-list weight uses unknown metric "${key}"`)
   }
+  for (const bonus of season.ranking?.bonus ?? []) {
+    if (!metricKeys.has(bonus.metric)) errors.push(`Ranking bonus "${bonus.id}" uses unknown metric "${bonus.metric}"`)
+  }
+  if (season.start) checkUnique('start position', season.start.positions.map((p) => p.id), 'id', errors)
 
   return errors.length === 0 ? { ok: true, season } : { ok: false, errors }
 }
