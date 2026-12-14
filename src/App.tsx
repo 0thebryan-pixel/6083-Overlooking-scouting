@@ -1,7 +1,7 @@
 // Front-end: top-level app shell built on the team UI library (@team6083/ui AppShell).
 // Pages: Scout (phones); Scan, Matches, Teams, Pick list, and a Manage group (hub laptop). Language lives in the account menu.
 import { AccountMenu, AppShell, LanguageMenu, PageColumn, Toaster, UiProvider } from '@team6083/ui'
-import { LuCalendarDays, LuChartColumn, LuClipboardCheck, LuClipboardList, LuDatabase, LuListOrdered, LuSettings, LuSmartphone, LuSwords, LuScanLine, LuUsers } from 'react-icons/lu'
+import { LuCalendarDays, LuChartColumn, LuClipboardCheck, LuClipboardList, LuDatabase, LuListOrdered, LuSettings, LuSmartphone, LuSwords, LuScanLine, LuUsers, LuLightbulb, LuTags, LuHandshake, LuTrophy } from 'react-icons/lu'
 import { EVENT_KEY, ROSTER, SEASON, SHIFT_LENGTH, TEAM_NUMBER } from './config/team'
 import { EventPanel } from './hub/EventPanel'
 import { HubApp } from './hub/HubApp'
@@ -17,6 +17,9 @@ import { ScoutApp } from './scout/ScoutApp'
 import { SnapshotPage } from './SnapshotPage'
 import { useHashLocation } from './useHashRoute'
 import { TeamPage } from './hub/TeamPage'
+import { TagsPage } from './hub/TagsPage'
+import { PartnersPage } from './hub/PartnersPage'
+import { RankingsPage } from './hub/RankingsPage'
 
 const LANGUAGES = [
   { value: 'zh-TW', label: '繁體中文' },
@@ -40,6 +43,15 @@ function Shell() {
           { href: '#/hub/matches', label: t('tabMatches'), icon: <LuSwords />, active: route === '/hub/matches' },
           { href: '#/hub/teams', label: t('tabTeams'), icon: <LuChartColumn />, active: route === '/hub/teams' || route === '/hub/team' },
           { href: '#/hub/picklist', label: t('tabPicklist'), icon: <LuListOrdered />, active: route === '/hub/picklist' },
+          {
+            label: t('tabStrategy'),
+            icon: <LuLightbulb />,
+            items: [
+              { href: '#/hub/partners', label: t('tabPartners'), icon: <LuHandshake />, active: route === '/hub/partners' },
+              { href: '#/hub/tags', label: t('tabTags'), icon: <LuTags />, active: route === '/hub/tags' },
+              { href: '#/hub/rankings', label: t('tabRankings'), icon: <LuTrophy />, active: route === '/hub/rankings' },
+            ],
+          },
           {
             label: t('tabManage'),
             icon: <LuSettings />,
@@ -74,10 +86,25 @@ function Shell() {
         )}
         {route === '/hub/matches' && (
           <PageColumn>
-            <MatchesPage season={SEASON} ourTeam={TEAM_NUMBER} />
+            <MatchesPage key={params.get('m') ?? ''} season={SEASON} ourTeam={TEAM_NUMBER} initialMatch={params.get('m') ? Number(params.get('m')) : undefined} />
           </PageColumn>
         )}
         {route === '/hub/teams' && <TeamsPage season={SEASON} ourTeam={TEAM_NUMBER} />}
+        {route === '/hub/partners' && (
+          <PageColumn>
+            <PartnersPage season={SEASON} ourTeam={TEAM_NUMBER} />
+          </PageColumn>
+        )}
+        {route === '/hub/rankings' && (
+          <PageColumn>
+            <RankingsPage season={SEASON} ourTeam={TEAM_NUMBER} />
+          </PageColumn>
+        )}
+        {route === '/hub/tags' && (
+          <PageColumn>
+            <TagsPage season={SEASON} />
+          </PageColumn>
+        )}
         {route === '/hub/team' && (
           <PageColumn>
             <TeamPage season={SEASON} team={Number(params.get('n') ?? TEAM_NUMBER)} />
