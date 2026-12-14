@@ -30,6 +30,14 @@ describe('CheckPage', () => {
     })
     renderWithUi(<CheckPage season={demoSeason} />)
     expect(await screen.findByText('High goals: 3 / 5 (-2)')).toBeInTheDocument()
+    // Each status badge toggles its rows on and off.
+    const mismatch = screen.getByRole('button', { name: 'Mismatch 1' })
+    expect(mismatch).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(mismatch)
+    expect(mismatch).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.queryByText('High goals: 3 / 5 (-2)')).not.toBeInTheDocument()
+    fireEvent.click(mismatch)
+    expect(screen.getByText('High goals: 3 / 5 (-2)')).toBeInTheDocument()
   })
   const conflictSetup = async () => {
     localStorage.setItem('scout.lang', 'en')

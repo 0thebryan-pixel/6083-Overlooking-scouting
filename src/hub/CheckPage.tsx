@@ -1,10 +1,11 @@
 // Front-end: hub "Check" page. Lists each match's scouted totals vs TBA's official breakdown,
 // flags mismatches (with the scouts involved) and missing QR codes, and refreshes TBA data.
+// The status badges double as toggles that show or hide those rows.
 // Above that, conflicts (two entries for one team in one match) can be edited or disabled.
 import { useMemo, useState } from 'react'
-import { Badge, Box, Button, HStack, SegmentGroup, Stack, Text } from '@chakra-ui/react'
+import { Badge, Box, Button, HStack, Stack, Text } from '@chakra-ui/react'
 import { DataTable, EmptyState, TitleBar, toaster, type DataColumn } from '@team6083/ui'
-import { LuCircleCheck, LuRefreshCw } from 'react-icons/lu'
+import { LuCircleCheck, LuEye, LuEyeOff, LuRefreshCw } from 'react-icons/lu'
 import type { Season } from '../core/season'
 import { fetchEvent } from '../core/tba'
 import { validateEvent, type AllianceValidation, type MatchValidation } from '../core/validation'
@@ -35,7 +36,15 @@ export function CheckPage({ season }: { season: Season }) {
     void saveRecords(next)
   }
   const [event, setEvent] = useState<StoredEvent | null>()
-  const [filter, setFilter] = useState<'problems' | 'all'>('problems')
+  type Status = MatchValidation['status']
+  const [visible, setVisible] = useState<Set<Status>>(() => new Set<Status>(['mismatch', 'incomplete']))
+  const toggle = (status: Status) =>
+    setVisible((v) => {
+      const next = new Set(v)
+      if (next.has(status)) next.delete(status)
+      else next.add(status)
+      return next
+    })
   const [busy, setBusy] = useState(false)
   const current = event ?? loadedEvent
 
@@ -43,7 +52,7 @@ export function CheckPage({ season }: { season: Season }) {
     () => (records && current ? validateEvent(records, current.schedule, season) : []),
     [records, current, season],
   )
-  const shown = filter === 'all' ? results : results.filter((r) => r.status === 'mismatch' || r.status === 'incomplete')
+  const shown = results.filter((r) => visible.has(r.status))
   const counts = Object.fromEntries((Object.keys(STATUS) as MatchValidation['status'][]).map((s) => [s, results.filter((r) => r.status === s).length]))
 
   const refresh = async () => {
@@ -110,21 +119,21 @@ export function CheckPage({ season }: { season: Season }) {
       />
       {records && <ConflictPanel season={season} records={records} onChange={changeRecord} />}
       <HStack gap="2" wrap="wrap">
-        {(Object.keys(STATUS) as MatchValidation['status'][]).map((s) => (
-          <Badge key={s} colorPalette={STATUS[s].color} size="lg">
+        {(Object.keys(STATUS) as Status[]).map((s) => (
+          <Button
+            key={s}
+            size="sm"
+            colorPalette={STATUS[s].color}
+            variant={visible.has(s) ? 'subtle' : 'outline'}
+            opacity={visible.has(s) ? 1 : 0.6}
+            aria-pressed={visible.has(s)}
+            onClick={() => toggle(s)}
+          >
+            {visible.has(s) ? <LuEye /> : <LuEyeOff />}
             {t(STATUS[s].key)} {counts[s]}
-          </Badge>
+          </Button>
         ))}
       </HStack>
-      <SegmentGroup.Root size="sm" value={filter} onValueChange={(e) => e.value && setFilter(e.value as 'problems' | 'all')}>
-        <SegmentGroup.Indicator />
-        <SegmentGroup.Items
-          items={[
-            { value: 'problems', label: t('problemsOnly') },
-            { value: 'all', label: t('all') },
-          ]}
-        />
-      </SegmentGroup.Root>
       <DataTable
         aria-label={t('checkTitle')}
         rows={shown}
