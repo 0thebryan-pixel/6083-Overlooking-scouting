@@ -224,7 +224,7 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
   }
   const finish = () => {
     setConfirming(false)
-    const encoded = encodeRecord(toRecord(match), season)
+    const encoded = encodeRecord(toRecord(match, season), season)
     savePastQr({ label: `${t('matchN', { n: header.matchNumber })} · ${header.teamNumber}`, payload: encoded })
     setPayload(encoded)
     setScreen('qr')
@@ -507,7 +507,7 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
   }
 
   if (screen === 'finish') {
-    const metrics = summarize(match, season)
+    const metrics = summarize(toRecord(match, season), season)
     const missing = showMissing ? missingRequired(match, season) : []
     return (
       <Stack gap="6">
@@ -518,73 +518,82 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
           </Alert.Root>
         )}
         <TitleBar level={1} title={`${t('matchN', { n: header.matchNumber })} · ${header.teamNumber}`} />
-        <Box id="req-endgame" scrollMarginTop="24">
-          <Field.Root invalid={missing.includes('endgame')} required>
-          <Field.Label>
-            {t('endgame')} <Field.RequiredIndicator />
-          </Field.Label>
-          <RadioCard.Root
-            w="full"
-            size="sm"
-            value={match.endgame ?? null}
-            onValueChange={(e) => e.value && dispatch({ type: 'setEndgame', option: e.value })}
-          >
-            <SimpleGrid columns={2} gap="2">
-              {season.endgame.map((o) => (
-                <RadioCard.Item key={o.id} value={o.id}>
-                  <RadioCard.ItemHiddenInput />
-                  <RadioCard.ItemControl>
-                    <RadioCard.ItemText>{o.label}</RadioCard.ItemText>
-                    <RadioCard.ItemIndicator />
-                  </RadioCard.ItemControl>
-                </RadioCard.Item>
-              ))}
-            </SimpleGrid>
-          </RadioCard.Root>
-          <Field.ErrorText>{t('required')}</Field.ErrorText>
-          </Field.Root>
-        </Box>
-        <Stack gap="3">
-          <TitleBar title={t('tags')} />
-          {season.tags
-            .filter((tag) => tag.kind === 'level')
-            .map((tag) => (
-              <Box key={tag.id} id={`req-${tag.id}`} scrollMarginTop="24">
-                <Field.Root invalid={missing.includes(tag.id)} required={tag.required}>
-                <Field.Label>
-                  {tag.label} {tag.required && <Field.RequiredIndicator />}
-                </Field.Label>
-                <SegmentGroup.Root
-                  size="sm"
-                  value={match.tags[tag.id] === undefined ? null : String(match.tags[tag.id])}
-                  onValueChange={(e) => e.value && dispatch({ type: 'setTag', tag: tag.id, value: Number(e.value) })}
-                >
-                  <SegmentGroup.Indicator />
-                  <SegmentGroup.Items items={['1', '2', '3', '4']} />
-                </SegmentGroup.Root>
-                <Field.ErrorText>{t('required')}</Field.ErrorText>
-                </Field.Root>
-              </Box>
-            ))}
-          <SimpleGrid columns={2} gap="2">
+        {match.noShow ? (
+          <Alert.Root status="info">
+            <Alert.Indicator />
+            <Alert.Title>{t('noShowFinish')}</Alert.Title>
+          </Alert.Root>
+        ) : (
+          <>
+          <Box id="req-endgame" scrollMarginTop="24">
+            <Field.Root invalid={missing.includes('endgame')} required>
+            <Field.Label>
+              {t('endgame')} <Field.RequiredIndicator />
+            </Field.Label>
+            <RadioCard.Root
+              w="full"
+              size="sm"
+              value={match.endgame ?? null}
+              onValueChange={(e) => e.value && dispatch({ type: 'setEndgame', option: e.value })}
+            >
+              <SimpleGrid columns={2} gap="2">
+                {season.endgame.map((o) => (
+                  <RadioCard.Item key={o.id} value={o.id}>
+                    <RadioCard.ItemHiddenInput />
+                    <RadioCard.ItemControl>
+                      <RadioCard.ItemText>{o.label}</RadioCard.ItemText>
+                      <RadioCard.ItemIndicator />
+                    </RadioCard.ItemControl>
+                  </RadioCard.Item>
+                ))}
+              </SimpleGrid>
+            </RadioCard.Root>
+            <Field.ErrorText>{t('required')}</Field.ErrorText>
+            </Field.Root>
+          </Box>
+          <Stack gap="3">
+            <TitleBar title={t('tags')} />
             {season.tags
-              .filter((tag) => tag.kind === 'bool')
+              .filter((tag) => tag.kind === 'level')
               .map((tag) => (
-                <CheckboxCard.Root
-                  key={tag.id}
-                  size="sm"
-                  checked={match.tags[tag.id] === true}
-                  onCheckedChange={(e) => dispatch({ type: 'setTag', tag: tag.id, value: e.checked === true })}
-                >
-                  <CheckboxCard.HiddenInput />
-                  <CheckboxCard.Control>
-                    <CheckboxCard.Label>{tag.label}</CheckboxCard.Label>
-                    <CheckboxCard.Indicator />
-                  </CheckboxCard.Control>
-                </CheckboxCard.Root>
+                <Box key={tag.id} id={`req-${tag.id}`} scrollMarginTop="24">
+                  <Field.Root invalid={missing.includes(tag.id)} required={tag.required}>
+                  <Field.Label>
+                    {tag.label} {tag.required && <Field.RequiredIndicator />}
+                  </Field.Label>
+                  <SegmentGroup.Root
+                    size="sm"
+                    value={match.tags[tag.id] === undefined ? null : String(match.tags[tag.id])}
+                    onValueChange={(e) => e.value && dispatch({ type: 'setTag', tag: tag.id, value: Number(e.value) })}
+                  >
+                    <SegmentGroup.Indicator />
+                    <SegmentGroup.Items items={['1', '2', '3', '4']} />
+                  </SegmentGroup.Root>
+                  <Field.ErrorText>{t('required')}</Field.ErrorText>
+                  </Field.Root>
+                </Box>
               ))}
-          </SimpleGrid>
-        </Stack>
+            <SimpleGrid columns={2} gap="2">
+              {season.tags
+                .filter((tag) => tag.kind === 'bool')
+                .map((tag) => (
+                  <CheckboxCard.Root
+                    key={tag.id}
+                    size="sm"
+                    checked={match.tags[tag.id] === true}
+                    onCheckedChange={(e) => dispatch({ type: 'setTag', tag: tag.id, value: e.checked === true })}
+                  >
+                    <CheckboxCard.HiddenInput />
+                    <CheckboxCard.Control>
+                      <CheckboxCard.Label>{tag.label}</CheckboxCard.Label>
+                      <CheckboxCard.Indicator />
+                    </CheckboxCard.Control>
+                  </CheckboxCard.Root>
+                ))}
+            </SimpleGrid>
+          </Stack>
+          </>
+        )}
         <Field.Root>
           <Field.Label>{t('notes')}</Field.Label>
           <Textarea rows={3} value={match.notes} onChange={(e) => dispatch({ type: 'setNotes', notes: e.target.value })} />
@@ -641,9 +650,9 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
   }
 
   // The QR on screen is this match's (not an old one re-shown), so its info can still be fixed.
-  const isCurrent = payload !== '' && payload === encodeRecord(toRecord(match), season)
+  const isCurrent = payload !== '' && payload === encodeRecord(toRecord(match, season), season)
   const saveFix = (fixed: MatchHeader) => {
-    const record = { ...toRecord(match), header: fixed }
+    const record = { ...toRecord(match, season), header: fixed }
     const encoded = encodeRecord(record, season)
     replacePastQr(payload, { label: `${t('matchN', { n: fixed.matchNumber })} · ${fixed.teamNumber}`, payload: encoded })
     dispatch({ type: 'setHeader', header: fixed })
