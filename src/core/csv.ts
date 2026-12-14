@@ -53,7 +53,7 @@ export function parseCsv(text: string): string[][] {
 export function recordsToCsv(records: MatchRecord[], season: Season): string {
   const metricKeys = statColumns(season).map((c) => c.key)
   const tagIds = season.tags.map((t) => t.id)
-  const header = ['event', 'match', 'team', 'station', 'scout', 'practice', 'noShow', 'endgame', ...metricKeys, ...tagIds.map((id) => `tag.${id}`), 'notes', 'disabled', 'payload']
+  const header = ['event', 'match', 'team', 'station', 'scout', 'practice', 'noShow', 'endgame', ...metricKeys, ...tagIds.map((id) => `tag.${id}`), 'notes', 'start', 'preload', 'review', 'mistake', 'disabled', 'payload']
   const lines = [toCsvLine(header)]
   for (const r of records) {
     const m = summarize(r, season)
@@ -71,6 +71,10 @@ export function recordsToCsv(records: MatchRecord[], season: Season): string {
         ...metricKeys.map((k) => m[k]),
         ...tagIds.map((id) => r.tags[id]),
         r.notes,
+        r.start ?? '',
+        r.preload === undefined ? '' : r.preload,
+        r.review ? 'yes' : '',
+        r.mistake ?? '',
         r.disabled ? 'yes' : '',
         encodeRecord(r, season),
       ]),
@@ -95,6 +99,22 @@ export function recordsFromCsv(text: string, season: Season): CsvImport {
     else skipped++
   }
   return { ok: true, records, skipped }
+}
+
+/** Hub team notes (Team page) as their own small CSV, so they can be backed up and restored too. */
+export function notesToCsv(notes: Record<number, string>): string {
+  const lines = [toCsvLine(['team', 'hubNote'])]
+  for (const [team, note] of Object.entries(notes)) if (note.trim()) lines.push(toCsvLine([team, note]))
+  return lines.join('\n') + '\n'
+}
+
+/** Reads a team notes CSV; undefined when the file is something else (e.g. a records backup). */
+export function notesFromCsv(text: string): Record<number, string> | undefined {
+  const [header, ...rows] = parseCsv(text.replace(/^\uFEFF/, ''))
+  if (!header || header[0] !== 'team' || header[1] !== 'hubNote') return undefined
+  const out: Record<number, string> = {}
+  for (const row of rows) if (Number(row[0]) > 0 && row[1]) out[Number(row[0])] = row[1]
+  return out
 }
 
 export function statsToCsv(stats: TeamStat[], season: Season): string {

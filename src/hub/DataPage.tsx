@@ -1,15 +1,16 @@
-// Front-end: hub "Data" page. Downloads the backup CSV (all records, restorable) and the team
-// stats CSV, restores records from a backup file, and can wipe the hub after an event.
+// Front-end: hub "Data" page. Downloads the backup CSV (all records, restorable), the team stats
+// CSV and the hub's team notes CSV; restores records (or team notes) from a backup file; and can
+// wipe the hub after an event.
 import { useState } from 'react'
 import { Alert, Button, Card, Dialog, FileUpload, Portal, Stack, Text } from '@chakra-ui/react'
 import { TitleBar, toaster } from '@team6083/ui'
 import { LuDownload, LuTrash2, LuUpload } from 'react-icons/lu'
-import { recordsFromCsv, recordsToCsv, statsToCsv } from '../core/csv'
+import { notesFromCsv, notesToCsv, recordsFromCsv, recordsToCsv, statsToCsv } from '../core/csv'
 import { addRecord } from '../core/records'
 import type { Season } from '../core/season'
 import { teamStats } from '../core/stats'
 import { useLang } from '../i18n/LangContext'
-import { loadRecords, saveRecords } from './storage'
+import { loadNotes, loadRecords, saveNotes, saveRecords } from './storage'
 import { useHubData } from './useHubData'
 
 /** Saves text as a file; the BOM makes Excel read Chinese names correctly. */
@@ -33,7 +34,14 @@ export function DataPage({ season }: { season: Season }) {
   const eventKey = event?.eventKey ?? 'event'
 
   const restore = async (file: File) => {
-    const parsed = recordsFromCsv(await file.text(), season)
+    const text = await file.text()
+    // A team notes file adds its notes (a note already on this laptop for that team is replaced).
+    const notes = notesFromCsv(text)
+    if (notes) {
+      await saveNotes({ ...(await loadNotes()), ...notes })
+      return setMessage(t('notesImported', { n: Object.keys(notes).length }))
+    }
+    const parsed = recordsFromCsv(text, season)
     if (!parsed.ok) return setMessage(parsed.error)
     let list = await loadRecords()
     const counts = { added: 0, replaced: 0, duplicate: 0 }
@@ -70,6 +78,9 @@ export function DataPage({ season }: { season: Season }) {
               onClick={() => download(`team-stats-${eventKey}-${stamp()}.csv`, statsToCsv(teamStats(current, season), season))}
             >
               <LuDownload /> {t('exportStats')}
+            </Button>
+            <Button variant="outline" onClick={() => void loadNotes().then((n) => download(`team-notes-${eventKey}-${stamp()}.csv`, notesToCsv(n)))}>
+              <LuDownload /> {t('exportNotes')}
             </Button>
           </Stack>
         </Card.Body>

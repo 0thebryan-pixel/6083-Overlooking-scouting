@@ -1,6 +1,6 @@
 // Tests: CSV backup of match records (readable columns + a lossless payload column).
 import { describe, expect, it } from 'vitest'
-import { parseCsv, recordsFromCsv, recordsToCsv, statsToCsv, toCsvLine } from './csv'
+import { notesFromCsv, notesToCsv, parseCsv, recordsFromCsv, recordsToCsv, statsToCsv, toCsvLine } from './csv'
 import { teamStats } from './stats'
 import { demoSeason } from '../seasons/demo'
 import { makeRecord } from '../test/fixtures'
@@ -38,6 +38,15 @@ describe('recordsToCsv / recordsFromCsv', () => {
     expect(header[header.length - 1]).toBe('payload')
   })
 
+  it('round-trips start position, preload, review and mistake, with readable columns', () => {
+    const r = { ...makeRecord(254, 1, 3), start: '@18,47', preload: true, review: true, mistake: 'missed 2, high' }
+    const csv = recordsToCsv([r], demoSeason)
+    const [header, row] = parseCsv(csv)
+    expect(row[header.indexOf('start')]).toBe('@18,47')
+    expect(row[header.indexOf('mistake')]).toBe('missed 2, high')
+    expect(recordsFromCsv(csv, demoSeason)).toEqual({ ok: true, records: [r], skipped: 0 })
+  })
+
   it('rejects a CSV without the payload column', () => {
     expect(recordsFromCsv('a,b\n1,2\n', demoSeason).ok).toBe(false)
   })
@@ -46,6 +55,17 @@ describe('recordsToCsv / recordsFromCsv', () => {
     const csv = recordsToCsv([makeRecord(1, 1, 1)], demoSeason) + toCsvLine(['x', '', '', '', '', '', '', 'garbage']) + '\n'
     const r = recordsFromCsv(csv, demoSeason)
     expect(r).toMatchObject({ ok: true, skipped: 1 })
+  })
+})
+
+describe('team notes CSV', () => {
+  it('round-trips hub notes, commas and new lines included', () => {
+    const notes = { 254: 'fast, "good" driver', 1678: 'line one\nline two' }
+    expect(notesFromCsv(notesToCsv(notes))).toEqual(notes)
+  })
+
+  it('is told apart from a records backup', () => {
+    expect(notesFromCsv(recordsToCsv([makeRecord(254, 1, 3)], demoSeason))).toBeUndefined()
   })
 })
 
