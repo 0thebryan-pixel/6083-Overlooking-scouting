@@ -46,6 +46,14 @@ export function encodeRecord(r: MatchRecord, season: Season): string {
     log,
     esc(r.notes),
   ]
+  // Optional extras ride in a 15th field, left off when empty so older codes encode the same.
+  const extras = [
+    r.start !== undefined ? `s=${esc(r.start)}` : '',
+    r.preload !== undefined ? `p=${r.preload ? 1 : 0}` : '',
+    r.review ? 'r=1' : '',
+    r.mistake ? `m=${esc(r.mistake)}` : '',
+  ].filter(Boolean)
+  if (extras.length > 0) fields.push(extras.join(';'))
   return compressToEncodedURIComponent(fields.join('|'))
 }
 
@@ -60,7 +68,7 @@ export function decodeRecord(payload: string, season: Season): DecodeResult {
   }
   if (!text) return { ok: false, error: 'Not a scouting QR code' }
   const f = text.split('|')
-  if (f.length !== 14 || f[0] !== FORMAT_VERSION) return { ok: false, error: 'Unknown QR format' }
+  if ((f.length !== 14 && f.length !== 15) || f[0] !== FORMAT_VERSION) return { ok: false, error: 'Unknown QR format' }
   if (Number(f[1]) !== season.year) {
     return { ok: false, error: `QR is for season ${f[1]}, hub is on season ${season.year}` }
   }
@@ -105,6 +113,13 @@ export function decodeRecord(payload: string, season: Season): DecodeResult {
       endgame: season.endgame.find((o) => o.code === f[9])?.id,
       tags,
       notes: decodeURIComponent(f[13]),
+    }
+    for (const part of splitList((f[14] ?? '').replaceAll(';', ','))) {
+      const [key, value = ''] = part.split('=')
+      if (key === 's') record.start = decodeURIComponent(value)
+      else if (key === 'p') record.preload = value === '1'
+      else if (key === 'r') record.review = true
+      else if (key === 'm') record.mistake = decodeURIComponent(value)
     }
     return { ok: true, record }
   } catch (err) {

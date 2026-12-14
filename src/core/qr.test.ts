@@ -29,6 +29,15 @@ describe('encodeRecord / decodeRecord', () => {
     expect(decodeRecord(encodeRecord(empty, demoSeason), demoSeason)).toEqual({ ok: true, record: empty })
   })
 
+  it('round-trips start position, preload, review flag and mistake note', () => {
+    const extra: MatchRecord = { ...record, start: 'p3', preload: true, review: true, mistake: 'Tapped high, meant low; | pipes too' }
+    expect(decodeRecord(encodeRecord(extra, demoSeason), demoSeason)).toEqual({ ok: true, record: extra })
+  })
+
+  it('encodes a record without extras exactly as before (old QR codes still match)', () => {
+    expect(encodeRecord(record, demoSeason)).toBe(encodeRecord({ ...record, review: false, mistake: '' }, demoSeason))
+  })
+
   it('is much shorter than JSON', () => {
     expect(encodeRecord(record, demoSeason).length).toBeLessThan(JSON.stringify(record).length / 1.5)
   })

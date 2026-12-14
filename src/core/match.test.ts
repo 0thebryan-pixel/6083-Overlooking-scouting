@@ -219,3 +219,17 @@ describe('toRecord', () => {
     expect(toRecord(s, season).log.map((a) => a.action)).toEqual(['score_low', 'score_low'])
   })
 })
+
+describe('start, review and mistake', () => {
+  it('stores start position and preload, and a no-show drops them', () => {
+    const s = play({ type: 'setStart', start: 'p2', preload: true })
+    expect(toRecord(s, demoSeason)).toMatchObject({ start: 'p2', preload: true })
+    const ns = matchReducer(s, { type: 'setNoShow', noShow: true }, demoSeason)
+    expect(toRecord(ns, demoSeason).start).toBeUndefined()
+  })
+
+  it('keeps the review flag and mistake note, even for a no-show', () => {
+    const s = play({ type: 'setReview', review: true }, { type: 'setMistake', mistake: 'wrong team' }, { type: 'setNoShow', noShow: true })
+    expect(toRecord(s, demoSeason)).toMatchObject({ review: true, mistake: 'wrong team' })
+  })
+})

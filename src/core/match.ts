@@ -37,6 +37,13 @@ export interface MatchState {
   endgame?: string
   tags: Record<string, boolean | number>
   notes: string
+  /** Start position id from the season's start config, and whether the robot held a preload. */
+  start?: string
+  preload?: boolean
+  /** Scout asks strategists to look at this team in this match again. */
+  review?: boolean
+  /** Scout's own note that they made a mistake while recording. */
+  mistake?: string
 }
 
 export type MatchEvent =
@@ -56,6 +63,9 @@ export type MatchEvent =
   | { type: 'setNotes'; notes: string }
   /** Corrects match info (match/team/station/practice) after the fact; not part of undo. */
   | { type: 'setHeader'; header: MatchHeader }
+  | { type: 'setStart'; start?: string; preload?: boolean }
+  | { type: 'setReview'; review: boolean }
+  | { type: 'setMistake'; mistake: string }
 
 export function initialMatch(header: MatchHeader, season: Season): MatchState {
   return { header, phase: season.phases[0].id, log: [], past: [], future: [], incap: [], noShow: false, tags: {}, notes: '' }
@@ -143,6 +153,12 @@ export function matchReducer(s: MatchState, e: MatchEvent, season: Season): Matc
       return { ...s, notes: e.notes }
     case 'setHeader':
       return { ...s, header: e.header }
+    case 'setStart':
+      return { ...s, start: e.start, preload: e.preload }
+    case 'setReview':
+      return { ...s, review: e.review }
+    case 'setMistake':
+      return { ...s, mistake: e.mistake }
   }
 }
 
@@ -197,7 +213,12 @@ export type MatchRecord = Omit<MatchState, 'phase' | 'past' | 'future' | 'holdin
  *  noShowOk (human player); the rest stays in the phone's state so unticking brings it back. */
 export function toRecord(s: MatchState, season: Season): MatchRecord {
   const { header, log, incap, noShow, endgame, tags, notes } = s
-  if (!noShow) return { header, log, incap, noShow, endgame, tags, notes }
+  const extras: Partial<MatchRecord> = {}
+  if (!noShow && s.start !== undefined) extras.start = s.start
+  if (!noShow && s.preload !== undefined) extras.preload = s.preload
+  if (s.review) extras.review = true
+  if (s.mistake) extras.mistake = s.mistake
+  if (!noShow) return { header, log, incap, noShow, endgame, tags, notes, ...extras }
   const keep = new Set(season.actions.filter((a) => a.noShowOk).map((a) => a.id))
-  return { header, log: log.filter((a) => keep.has(a.action)), incap: [], noShow, endgame: undefined, tags: {}, notes }
+  return { header, log: log.filter((a) => keep.has(a.action)), incap: [], noShow, endgame: undefined, tags: {}, notes, ...extras }
 }
