@@ -17,6 +17,10 @@ Status: [x] = Sam confirmed it works · [ ] = still to check. Report problems in
 - [ ] Match in progress survives switching pages and reloading
 - [ ] Past QRs list shows earlier matches again
 - [ ] Language toggle (EN / 繁中) and dark mode
+- [ ] Match number wheel: hold the box, scroll, numbers fade at the edges (12-14)
+- [ ] Start step: tap a start box, Has preload, No-show, Switch orientation stays flipped next match, Proceed starts the timer (12-14)
+- [ ] Finish screen: tags grouped (Driving / Defense / Broken), levels coloured red/yellow/green/purple (12-14)
+- [ ] Finish screen: "Review this match" switch; QR screen: "I made a mistake" note (12-14)
 
 ## Hub laptop
 - [x] TBA download with a real key (Event page)
@@ -31,6 +35,13 @@ Status: [x] = Sam confirmed it works · [ ] = still to check. Report problems in
 - [ ] Matches: predictions and 6-robot preview
 - [ ] Check vs TBA: Refresh from TBA, mismatches flagged
 - [ ] Pick list: weights, drag reorder, picked / DNP
+- [ ] Matches: red/blue blocks, winner outlined, win %, ● ◆ RP icons; "Go to match" from a team page opens it (12-14)
+- [ ] Team page (click any team number): ranks, Avg/Mdn/Max/Min/SD, last-4 toggle, bar chart (add team, One/Split), notes, prev/next arrows (12-14)
+- [ ] Strategy > Tags: filter chips with &/or, sort by tag, tap a count to see matches (12-14)
+- [ ] Strategy > Our matches: partners/opponents, expand a team, Print (12-14)
+- [ ] Strategy > Rankings: Current and Predicted tabs (12-14)
+- [ ] Check: allowed difference % (default 10), sorted by biggest %, Scouts tab, orange mistake notes; "Leave out of stats" (12-14)
+- [ ] Pick list: add a divider ("2nd pick"), Lock order, Alliance selection (tick = red strike-through, Change column), DNP list with Send back (12-14)
 - [ ] Data: backup CSV opens in Excel with Chinese intact; restore from CSV
 
 ## Coach / teammates
@@ -39,5 +50,5 @@ Status: [x] = Sam confirmed it works · [ ] = still to check. Report problems in
 ## Not ready yet (no test needed now)
 - 2027 season config (after Jan 9 kickoff)
 - Field test with scouts (Feb 12–26)
-- Stretch: pit form, team pages, tag filters
+- Stretch: pit form
 - Hub laptop + scanner hardware choice
