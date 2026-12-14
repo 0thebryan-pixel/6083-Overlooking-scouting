@@ -278,6 +278,18 @@ describe('ScoutApp', () => {
     expect(decoded.ok && decoded.record.start).toBe('@18,47') // centre of our half (18,45), nudged down twice
   })
 
+  it('keeps the dragged robot on our alliance half', async () => {
+    await startDemoMatchNoProceed()
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Drag' }))
+    const robot = screen.getByRole('slider', { name: /Robot start spot/ })
+    robot.focus()
+    for (let i = 0; i < 6; i++) await user.keyboard('{Shift>}{ArrowRight}{/Shift}')
+    expect(robot).toHaveAttribute('aria-valuetext', '36, 45') // 50% centre line minus the robot's 14% width
+    for (let i = 0; i < 6; i++) await user.keyboard('{Shift>}{ArrowLeft}{/Shift}')
+    expect(robot).toHaveAttribute('aria-valuetext', '6, 45') // stops at our wall
+  })
+
   it('puts the assigned values back when override is turned off', async () => {
     saveAssignments({ eventKey: '2027demo', scoutName: 'Amy', matches: [{ matchNumber: 2, station: 'blue2', teamNumber: 6083 }] })
     renderWithUi(<ScoutApp season={demoSeason} roster={['Amy']} eventKey="2027demo" />)

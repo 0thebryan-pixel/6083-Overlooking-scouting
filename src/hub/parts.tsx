@@ -41,7 +41,7 @@ export function chipRows<T extends { tag: string; level?: number }>(items: T[], 
 
 export function tagPalette(def: TagDef | undefined, level?: number): string {
   if (level !== undefined) return LEVEL_PALETTE[level] ?? 'gray'
-  return def?.highlight ? 'blue' : 'gray'
+  return def?.highlight ? 'blue' : 'orange'
 }
 
 /** Rounded chip with a coloured fill and border, e.g. "Agility: 7". */

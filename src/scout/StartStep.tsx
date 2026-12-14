@@ -4,7 +4,7 @@
 // Side panel: Has preload, team number in alliance colour, No show, Switch orientation (puts the
 // other alliance's wall on the left to match where the scout sits; remembered per phone), Drag
 // (turns the robot into a box the scout can drag, or nudge with arrow keys, to any spot) and
-// Proceed, which starts the match timer. A dragged spot is saved as "@x,y" (same % coordinates).
+// Proceed, which starts the match timer. The dragged robot can't cross into the other alliance's half. A dragged spot is saved as "@x,y" (same % coordinates).
 import { useRef, useState } from 'react'
 import { Box, Button, chakra, HStack, Stack, Text } from '@chakra-ui/react'
 import { LuArrowLeftRight, LuChevronRight, LuMove } from 'react-icons/lu'
@@ -15,6 +15,8 @@ import { useLang } from '../i18n/LangContext'
 const FLIP_KEY = 'scout.flip'
 /** Size of the draggable robot box, in % of the drawing. */
 const ROBOT = { w: 14, h: 11 }
+/** Width of each alliance wall band, in % of the drawing. */
+const WALL = 6
 
 /** Reads a dragged spot ("@x,y") back into numbers; undefined for a preset box id. */
 export function parseCustomStart(start: string | undefined): { x: number; y: number } | undefined {
@@ -50,8 +52,9 @@ export function StartStep({ config, header, start, preload, noShow, onChange, on
     setFlip(!flip)
   }
 
-  const clamp = (n: number, max: number) => Math.round(Math.max(0, Math.min(max, n)))
-  const setCustom = (x: number, y: number) => onChange(`@${clamp(x, 100 - ROBOT.w)},${clamp(y, 100 - ROBOT.h)}`, preload)
+  const clamp = (n: number, min: number, max: number) => Math.round(Math.max(min, Math.min(max, n)))
+  // The robot stays on our alliance's half: between our wall and the centre line.
+  const setCustom = (x: number, y: number) => onChange(`@${clamp(x, WALL, 50 - ROBOT.w)},${clamp(y, 0, 100 - ROBOT.h)}`, preload)
   /** Robot spot in our-wall-left coordinates: the dragged spot, else the chosen box, else centre of our half. */
   const robotSpot = () => {
     if (custom) return custom

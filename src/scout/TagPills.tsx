@@ -1,11 +1,11 @@
 // Front-end: finish-screen tag inputs in the style of 1678's tag pills. A level tag is a row of
 // four pills (1 Poor .. 4 Great): unpicked pills are grey outlines, the picked one fills solid in
 // its level colour (red, orange, yellow, green) with bold text. A yes/no tag is a single pill that
-// fills grey with a dark outline when on. Built on Chakra RadioGroup / Checkbox so they stay keyboard and screen
-// reader friendly.
+// fills solid when on: orange, or blue for tags the season marks as highlight. Built on Chakra
+// RadioGroup / Checkbox so they stay keyboard and screen reader friendly.
 import { Checkbox, chakra, RadioGroup, Wrap } from '@chakra-ui/react'
 import type { TagDef } from '../core/season'
-import { LEVEL_PALETTE } from '../hub/parts'
+import { LEVEL_PALETTE, tagPalette } from '../hub/parts'
 import type { MessageKey } from '../i18n/i18n'
 import { useLang } from '../i18n/LangContext'
 
@@ -51,9 +51,11 @@ export function LevelPills({ tag, value, onChange }: { tag: TagDef; value?: numb
 }
 
 export function BoolPill({ tag, checked, onChange }: { tag: TagDef; checked: boolean; onChange: (on: boolean) => void }) {
+  const c = tagPalette(tag)
   return (
-    <Checkbox.Root checked={checked} onCheckedChange={(e) => onChange(e.checked === true)} {...pill} {...(checked ? { bg: 'gray.muted', borderColor: 'fg', color: 'fg', fontWeight: 'bold' } : off)} px="4">
+    <Checkbox.Root checked={checked} onCheckedChange={(e) => onChange(e.checked === true)} {...pill} {...(checked ? { bg: `${c}.solid`, borderColor: `${c}.solid`, color: `${c}.contrast`, fontWeight: 'bold' } : off)} px="4">
       <Checkbox.HiddenInput />
+      {!checked && <chakra.span w="2" h="2" rounded="full" bg={`${c}.solid`} flexShrink="0" aria-hidden />}
       <Checkbox.Label fontWeight="inherit" fontSize="inherit">
         {tag.label}
       </Checkbox.Label>
