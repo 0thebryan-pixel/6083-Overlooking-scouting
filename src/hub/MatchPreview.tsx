@@ -1,5 +1,6 @@
 // Front-end: 6-robot match preview. One card per robot with its key averages and tags, red
-// alliance on the left and blue on the right, plus the predicted score.
+// alliance on the left and blue on the right, plus the predicted score, win chance and (when the
+// season records start positions) where each robot usually starts.
 import { Badge, Card, HStack, SimpleGrid, Stack, Text } from '@chakra-ui/react'
 import { FactList, TitleBar } from '@team6083/ui'
 import { STATIONS } from '../core/match'
@@ -22,6 +23,15 @@ export function MatchPreview({ match, prediction, stats, teams, season, ourTeam 
   const { t } = useLang()
   const byTeam = new Map(stats.map((s) => [s.team, s]))
   const names = new Map(teams.map((tm) => [tm.number, tm.name]))
+
+  const startLabel = new Map(season.start?.positions.map((p) => [p.id, p.label]) ?? [])
+  const startText = (starts: Record<string, number>) =>
+    Object.entries(starts)
+      .sort((a, b) => b[1] - a[1])
+      .map(([id, n]) => `${startLabel.get(id) ?? id} ×${n}`)
+      .join(', ')
+  const winPct = Math.round(Math.max(prediction.redWin, 1 - prediction.redWin) * 100)
+  const favourite = prediction.redWin >= 0.5 ? 'red' : 'blue'
 
   const robotCard = (team: number, color: 'red' | 'blue') => {
     const s = byTeam.get(team)
@@ -54,6 +64,9 @@ export function MatchPreview({ match, prediction, stats, teams, season, ourTeam 
                   { label: t('pointsAvg'), value: s.metrics['points.total'].avg },
                   ...season.phases.map((p) => ({ label: p.label, value: s.metrics[`points.${p.id}`].avg })),
                   { label: t('matchesShort'), value: s.noShows ? `${s.matches} (+${s.noShows} ${t('noShow')})` : s.matches },
+                  ...(season.start && Object.keys(s.starts).length
+                    ? [{ label: t('usualStart'), value: startText(s.starts) }]
+                    : []),
                 ]}
               />
               <HStack gap="1" wrap="wrap">
@@ -81,6 +94,11 @@ export function MatchPreview({ match, prediction, stats, teams, season, ourTeam 
             <Text as="span" color="blue.fg">
               {prediction.blue}
             </Text>
+            {!match.played && (
+              <Text as="span" ms="2" fontSize="sm" color={`${favourite}.fg`}>
+                {t('winChance', { p: winPct })}
+              </Text>
+            )}
           </Text>
         }
       />
