@@ -74,6 +74,11 @@ describe('teamStats', () => {
     expect(s.tags.tippy).toBe(0.5)
   })
 
+  it('counts how often a team starts at each position', () => {
+    const s = teamStats([rec(1, 1, 0, { start: 'p2' }), rec(1, 2, 0, { start: 'p2' }), rec(1, 3, 0, { start: 'p4' }), rec(1, 4, 0)], demoSeason)[0]
+    expect(s.starts).toEqual({ p2: 2, p4: 1 })
+  })
+
   it('sorts teams by average total points, best first', () => {
     expect(teamStats(records, demoSeason).map((t) => t.team)).toEqual([254, 6083])
   })

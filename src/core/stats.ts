@@ -42,6 +42,8 @@ export interface TeamStat {
   metrics: Record<string, Summary3>
   /** Level tags: average 1-4. Yes/no tags: share of matches marked yes (0-1). */
   tags: Record<string, number>
+  /** Start position id -> how many scouted matches began there (only when scouts record it). */
+  starts: Record<string, number>
 }
 
 export interface StatOptions {
@@ -136,7 +138,12 @@ export function teamStats(records: MatchRecord[], season: Season, opts: StatOpti
       if (values.length === 0) continue
       tags[tag.id] = round2(values.reduce<number>((s, v) => s + (typeof v === 'boolean' ? (v ? 1 : 0) : v), 0) / values.length)
     }
-    return { team, matches: window.length, noShows: all.filter((m) => m.noShow).length, metrics, tags }
+    const starts: Record<string, number> = {}
+    for (const m of window) {
+      const start = m.records.find((r) => r.start)?.start
+      if (start) starts[start] = (starts[start] ?? 0) + 1
+    }
+    return { team, matches: window.length, noShows: all.filter((m) => m.noShow).length, metrics, tags, starts }
   })
   return stats.sort((a, b) => b.metrics['points.total'].avg - a.metrics['points.total'].avg || a.team - b.team)
 }

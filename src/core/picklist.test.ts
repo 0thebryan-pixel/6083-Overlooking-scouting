@@ -7,6 +7,7 @@ const stat = (team: number, auto: number, teleop: number, skill?: number): TeamS
   team,
   matches: 3,
   noShows: 0,
+  starts: {},
   metrics: {
     'points.auto': { avg: auto, median: auto, max: auto, min: auto, sd: 0 },
     'points.teleop': { avg: teleop, median: teleop, max: teleop, min: teleop, sd: 0 },
