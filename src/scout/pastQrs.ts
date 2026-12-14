@@ -21,3 +21,9 @@ export function savePastQr(qr: Omit<PastQr, 'savedAt'>) {
   list.unshift({ ...qr, savedAt: new Date().toISOString() })
   localStorage.setItem(KEY, JSON.stringify(list))
 }
+
+/** Replaces the saved QR that had `oldPayload` (after the scout corrected its match info). */
+export function replacePastQr(oldPayload: string, qr: Omit<PastQr, 'savedAt'>) {
+  const list = loadPastQrs().map((q) => (q.payload === oldPayload ? { ...q, ...qr } : q))
+  localStorage.setItem(KEY, JSON.stringify(list))
+}
