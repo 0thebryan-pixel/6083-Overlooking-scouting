@@ -1,11 +1,11 @@
 // Front-end: hub "Scan" page (laptop). Scans scout QR codes by webcam or handheld scanner,
-// shows a colored confirmation for each scan, and lists every stored record.
+// shows a colored confirmation for each scan, warns about conflicts, and lists every stored record.
 import { useEffect, useRef, useState } from 'react'
 import { Alert, Badge, Box, Button, Field, Input, Stack } from '@chakra-ui/react'
 import { DataTable, EmptyState, TitleBar } from '@team6083/ui'
 import { LuCamera, LuCameraOff, LuInbox } from 'react-icons/lu'
 import type { MatchRecord } from '../core/match'
-import { recordKey } from '../core/records'
+import { findConflicts, recordKey } from '../core/records'
 import { ScanPipeline, type ScanResult } from '../core/scan'
 import type { Season } from '../core/season'
 import { useLang } from '../i18n/LangContext'
@@ -40,6 +40,7 @@ export function HubApp({ season }: { season: Season }) {
     }
   }
 
+  const conflicts = findConflicts(records).length
   const sorted = [...records].sort(
     (a, b) => a.header.matchNumber - b.header.matchNumber || a.header.station.localeCompare(b.header.station),
   )
@@ -84,6 +85,15 @@ export function HubApp({ season }: { season: Season }) {
         />
       </Field.Root>
       {result && <ScanAlert result={result} />}
+      {conflicts > 0 && (
+        <Alert.Root status="error">
+          <Alert.Indicator />
+          <Alert.Title>{t('conflictsOnScan', { n: conflicts })}</Alert.Title>
+          <Button asChild size="xs" variant="outline" ms="auto">
+            <a href="#/check">{t('openCheck')}</a>
+          </Button>
+        </Alert.Root>
+      )}
       <Stack gap="3">
         <TitleBar title={t('records')} after={<Badge>{records.length}</Badge>} />
         <DataTable
