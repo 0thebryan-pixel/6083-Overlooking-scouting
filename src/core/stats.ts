@@ -1,5 +1,6 @@
 // Core: team stats for the hub. Turns match records into per-team avg / median / max of every
 // metric from summarize(), with options for "last N matches" and including practice records.
+// Also gives one team's per-match series (for the Team page chart) and per-metric ranks.
 import { summarize, type MatchRecord, type Metrics } from './match'
 import type { Season } from './season'
 
@@ -28,6 +29,9 @@ export interface Summary3 {
   avg: number
   median: number
   max: number
+  min: number
+  /** Sample standard deviation (0 with fewer than 2 matches). */
+  sd: number
 }
 
 export interface TeamStat {
@@ -49,11 +53,19 @@ export interface StatOptions {
 const round2 = (n: number) => Math.round(n * 100) / 100
 
 function summary3(values: number[]): Summary3 {
-  if (values.length === 0) return { avg: 0, median: 0, max: 0 }
+  if (values.length === 0) return { avg: 0, median: 0, max: 0, min: 0, sd: 0 }
   const sorted = [...values].sort((a, b) => a - b)
   const mid = Math.floor(sorted.length / 2)
   const median = sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2
-  return { avg: round2(values.reduce((s, v) => s + v, 0) / values.length), median: round2(median), max: sorted[sorted.length - 1] }
+  const mean = values.reduce((s, v) => s + v, 0) / values.length
+  const variance = values.length < 2 ? 0 : values.reduce((s, v) => s + (v - mean) ** 2, 0) / (values.length - 1)
+  return {
+    avg: round2(mean),
+    median: round2(median),
+    max: round2(sorted[sorted.length - 1]),
+    min: round2(sorted[0]),
+    sd: round2(Math.sqrt(variance)),
+  }
 }
 
 /** One averaged metric set per team per match (two scouts on one robot count as one match). */
@@ -70,6 +82,41 @@ function perMatch(records: MatchRecord[], season: Season) {
     for (const m of sums) for (const [k, v] of Object.entries(m)) metrics[k] = (metrics[k] ?? 0) + v / sums.length
     return { team: group[0].header.teamNumber, match: group[0].header.matchNumber, noShow: played.length === 0, metrics, records: played }
   })
+}
+
+export interface TeamMatch {
+  match: number
+  noShow: boolean
+  metrics: Metrics
+  records: MatchRecord[]
+}
+
+/** One team's matches in match order (two scouts averaged), for charts and the outlier check. */
+export function teamMatches(records: MatchRecord[], season: Season, team: number, opts: StatOptions = {}): TeamMatch[] {
+  const used = records.filter((r) => r.header.teamNumber === team && !r.disabled && (opts.includePractice || !r.header.practice))
+  const all = perMatch(used, season)
+    .map((m) => ({ match: m.match, noShow: m.noShow, metrics: m.metrics, records: m.records.length ? m.records : used.filter((r) => r.header.matchNumber === m.match) }))
+    .sort((a, b) => a.match - b.match)
+  return opts.lastN ? all.slice(-opts.lastN) : all
+}
+
+/** Metrics where a smaller number is better (time spent broken). */
+const LOWER_IS_BETTER = new Set(['incap.sec'])
+
+/** Team -> metric key -> rank (1 = best, ties share a rank), over teams with data. */
+export function metricRanks(stats: TeamStat[], season: Season): Map<number, Record<string, number>> {
+  const ranks = new Map<number, Record<string, number>>(stats.map((s) => [s.team, {}]))
+  const withData = stats.filter((s) => s.matches > 0)
+  for (const c of statColumns(season)) {
+    const sign = LOWER_IS_BETTER.has(c.key) ? 1 : -1
+    const sorted = [...withData].sort((a, b) => sign * (a.metrics[c.key].avg - b.metrics[c.key].avg))
+    sorted.forEach((s, i) => {
+      const prev = sorted[i - 1]
+      const rank = prev && prev.metrics[c.key].avg === s.metrics[c.key].avg ? ranks.get(prev.team)![c.key] : i + 1
+      ranks.get(s.team)![c.key] = rank
+    })
+  }
+  return ranks
 }
 
 export function teamStats(records: MatchRecord[], season: Season, opts: StatOptions = {}): TeamStat[] {
