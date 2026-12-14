@@ -2,6 +2,7 @@
 // survive refreshes and restarts, plus the downloaded event schedule. (CSV backup comes in T11.)
 import { get, set } from 'idb-keyval'
 import type { MatchRecord } from '../core/match'
+import type { PickRow } from '../core/picklist'
 import type { EventTeam, ScheduledMatch } from '../core/tba'
 
 const RECORDS_KEY = 'hub.records'
@@ -35,12 +36,14 @@ export async function saveEvent(event: StoredEvent): Promise<void> {
 
 const PICKLIST_KEY = 'hub.picklist'
 
-/** Pick list state the hub user sets: weights, manual order, and picked / do-not-pick marks. */
+/** Pick list state the hub user sets: weights, manual order (team numbers and named divider
+ * rows), picked / do-not-pick marks, and the order as it was when locked before alliance selection. */
 export interface StoredPicklist {
   weights: Record<string, number>
-  order: number[]
+  order: PickRow[]
   picked: number[]
   dnp: number[]
+  locked?: number[]
 }
 
 export async function loadPicklist(): Promise<StoredPicklist | undefined> {
