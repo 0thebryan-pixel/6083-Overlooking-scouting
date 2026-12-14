@@ -183,8 +183,9 @@ describe('ScoutApp', () => {
     fireEvent.click(screen.getByText('Finish & make QR'))
     await user.click(await screen.findByRole('button', { name: 'Edit match info' }))
     const team = screen.getByLabelText('Team number')
-    await user.clear(team)
-    await user.type(team, '254')
+    const slow = userEvent.setup({ delay: 100 }) // human speed; fast keys race the caret in jsdom
+    await slow.clear(team)
+    await slow.type(team, '254')
     await user.click(screen.getByRole('button', { name: 'Save' }))
     const past = loadPastQrs()
     expect(past).toHaveLength(1)

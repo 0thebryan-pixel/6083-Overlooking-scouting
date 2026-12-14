@@ -668,7 +668,7 @@ function FixMatchInfo({ header, onSave }: { header: MatchHeader; onSave: (h: Mat
               <Field.Label>{t('matchNumber')}</Field.Label>
               <NumberInput.Root
                 min={1}
-                value={draft.matchNumber ? String(draft.matchNumber) : ''}
+                defaultValue={String(header.matchNumber)}
                 onValueChange={(e) => setDraft({ ...draft, matchNumber: Number.isNaN(e.valueAsNumber) ? 0 : e.valueAsNumber })}
               >
                 <NumberInput.Input inputMode="numeric" />
@@ -678,7 +678,7 @@ function FixMatchInfo({ header, onSave }: { header: MatchHeader; onSave: (h: Mat
               <Field.Label>{t('teamNumber')}</Field.Label>
               <NumberInput.Root
                 min={1}
-                value={draft.teamNumber ? String(draft.teamNumber) : ''}
+                defaultValue={String(header.teamNumber)}
                 onValueChange={(e) => setDraft({ ...draft, teamNumber: Number.isNaN(e.valueAsNumber) ? 0 : e.valueAsNumber })}
               >
                 <NumberInput.Input inputMode="numeric" />
