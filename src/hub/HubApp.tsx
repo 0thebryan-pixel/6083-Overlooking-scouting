@@ -55,7 +55,11 @@ export function HubApp({ season }: { season: Season }) {
             px={{ base: '0', sm: '3.5' }}
             aria-label={camera ? t('cameraOff') : t('cameraOn')}
             disabled={!ready}
-            onClick={() => setCamera(!camera)}
+            onClick={() => {
+              // A message from the last scan should not linger once the camera is off.
+              if (camera) setResult(null)
+              setCamera(!camera)
+            }}
           >
             {camera ? <LuCameraOff /> : <LuCamera />}
             <Box as="span" hideBelow="sm">

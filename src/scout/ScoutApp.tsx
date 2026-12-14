@@ -233,7 +233,7 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
           title={t('scoutTitle')}
           after={assignments ? <Badge colorPalette="brand">{assignments.scoutName}</Badge> : undefined}
           end={
-            <Button size="sm" variant="outline" px={{ base: '0', sm: '3.5' }} aria-label={t('scanAssignment')} onClick={() => setScanning(!scanning)}>
+            <Button size="sm" variant="outline" px={{ base: '0', sm: '3.5' }} aria-label={t('scanAssignment')} onClick={() => (setScanning(!scanning), setScanMessage(''))}>
               <LuScanLine />
               <Box as="span" hideBelow="sm">
                 {t('scanAssignment')}
