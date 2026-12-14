@@ -1,6 +1,6 @@
 // Tests: UI smoke test. A scout can set up a match, tap actions, finish, and get a QR
 // whose payload decodes back to what they tapped.
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, onTestFinished } from 'vitest'
 import { decodeRecord } from '../core/qr'
@@ -246,6 +246,13 @@ describe('ScoutApp', () => {
     await finishAndConfirm()
     const decoded = decodeRecord(loadPastQrs()[0].payload, demoSeason)
     expect(decoded.ok && decoded.record).toMatchObject({ start: 'p3', preload: true })
+  })
+
+  it('groups tags by category on the finish screen', async () => {
+    await startDemoMatch()
+    await toFinishScreen()
+    expect(within(screen.getByRole('group', { name: 'Broken' })).getByText('Died on field')).toBeInTheDocument()
+    expect(within(screen.getByRole('group', { name: 'Driving' })).getByText('Driver skill')).toBeInTheDocument()
   })
 
   it('puts the assigned values back when override is turned off', async () => {

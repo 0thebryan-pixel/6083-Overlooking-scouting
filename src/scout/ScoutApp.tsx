@@ -49,12 +49,14 @@ import {
 } from '../core/match'
 import { encodeRecord, FrameAssembler } from '../core/qr'
 import type { Season } from '../core/season'
+import type { MessageKey } from '../i18n/i18n'
 import { useLang } from '../i18n/LangContext'
 import { CameraScanner } from '../shared/CameraScanner'
 import { headerFor, loadAssignments, saveAssignments } from './assignmentStore'
 import { loadPastQrs, replacePastQr, savePastQr } from './pastQrs'
 import { loadSession, saveSession } from './session'
 import { StartStep } from './StartStep'
+import { LEVEL_PALETTE } from '../hub/parts'
 import { NumberWheel } from './NumberWheel'
 import { QrLoop } from './QrLoop'
 
@@ -581,46 +583,70 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
             <Field.ErrorText>{t('required')}</Field.ErrorText>
             </Field.Root>
           </Box>
-          <Stack gap="3">
-            <TitleBar title={t('tags')} />
-            {season.tags
-              .filter((tag) => tag.kind === 'level')
-              .map((tag) => (
-                <Box key={tag.id} id={`req-${tag.id}`} scrollMarginTop="24">
-                  <Field.Root invalid={missing.includes(tag.id)} required={tag.required}>
-                  <Field.Label>
-                    {tag.label} {tag.required && <Field.RequiredIndicator />}
-                  </Field.Label>
-                  <SegmentGroup.Root
-                    size="sm"
-                    value={match.tags[tag.id] === undefined ? null : String(match.tags[tag.id])}
-                    onValueChange={(e) => e.value && dispatch({ type: 'setTag', tag: tag.id, value: Number(e.value) })}
-                  >
-                    <SegmentGroup.Indicator />
-                    <SegmentGroup.Items items={['1', '2', '3', '4']} />
-                  </SegmentGroup.Root>
-                  <Field.ErrorText>{t('required')}</Field.ErrorText>
-                  </Field.Root>
-                </Box>
-              ))}
-            <SimpleGrid columns={2} gap="2">
-              {season.tags
-                .filter((tag) => tag.kind === 'bool')
-                .map((tag) => (
-                  <CheckboxCard.Root
-                    key={tag.id}
-                    size="sm"
-                    checked={match.tags[tag.id] === true}
-                    onCheckedChange={(e) => dispatch({ type: 'setTag', tag: tag.id, value: e.checked === true })}
-                  >
-                    <CheckboxCard.HiddenInput />
-                    <CheckboxCard.Control>
-                      <CheckboxCard.Label>{tag.label}</CheckboxCard.Label>
-                      <CheckboxCard.Indicator />
-                    </CheckboxCard.Control>
-                  </CheckboxCard.Root>
-                ))}
-            </SimpleGrid>
+          <Stack gap="5">
+            {tagGroups(season).map(([category, tags]) => (
+              <Stack key={category ?? '-'} gap="3" role="group" aria-label={category ?? t('tags')}>
+                <TitleBar level={3} title={category ?? t('tags')} />
+                {tags
+                  .filter((tag) => tag.kind === 'level')
+                  .map((tag) => {
+                    const value = match.tags[tag.id]
+                    return (
+                      <Box key={tag.id} id={`req-${tag.id}`} scrollMarginTop="24">
+                        <Field.Root invalid={missing.includes(tag.id)} required={tag.required}>
+                          <Field.Label>
+                            {tag.label} {tag.required && <Field.RequiredIndicator />}
+                          </Field.Label>
+                          <SegmentGroup.Root
+                            size="sm"
+                            w="full"
+                            value={value === undefined ? null : String(value)}
+                            onValueChange={(e) => e.value && dispatch({ type: 'setTag', tag: tag.id, value: Number(e.value) })}
+                          >
+                            <SegmentGroup.Indicator bg={typeof value === 'number' ? `${LEVEL_PALETTE[value]}.solid` : undefined} />
+                            {[1, 2, 3, 4].map((n) => (
+                              <SegmentGroup.Item
+                                key={n}
+                                value={String(n)}
+                                flex="1"
+                                justifyContent="center"
+                                bg={`${LEVEL_PALETTE[n]}.subtle`}
+                                _checked={{ color: `${LEVEL_PALETTE[n]}.contrast` }}
+                              >
+                                <SegmentGroup.ItemText>
+                                  {n} {t(`level${n}` as MessageKey)}
+                                </SegmentGroup.ItemText>
+                                <SegmentGroup.ItemHiddenInput />
+                              </SegmentGroup.Item>
+                            ))}
+                          </SegmentGroup.Root>
+                          <Field.ErrorText>{t('required')}</Field.ErrorText>
+                        </Field.Root>
+                      </Box>
+                    )
+                  })}
+                <SimpleGrid columns={2} gap="2">
+                  {tags
+                    .filter((tag) => tag.kind === 'bool')
+                    .map((tag) => (
+                      <CheckboxCard.Root
+                        key={tag.id}
+                        size="sm"
+                        colorPalette={tag.highlight ? 'blue' : 'orange'}
+                        variant={match.tags[tag.id] === true ? 'surface' : 'outline'}
+                        checked={match.tags[tag.id] === true}
+                        onCheckedChange={(e) => dispatch({ type: 'setTag', tag: tag.id, value: e.checked === true })}
+                      >
+                        <CheckboxCard.HiddenInput />
+                        <CheckboxCard.Control>
+                          <CheckboxCard.Label>{tag.label}</CheckboxCard.Label>
+                          <CheckboxCard.Indicator />
+                        </CheckboxCard.Control>
+                      </CheckboxCard.Root>
+                    ))}
+                </SimpleGrid>
+              </Stack>
+            ))}
           </Stack>
           </>
         )}
@@ -741,6 +767,15 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
       </Button>
     </Stack>
   )
+}
+
+/** Tags grouped by their season category, in config order (uncategorised tags last). */
+function tagGroups(season: Season): [string | undefined, Season['tags']][] {
+  const groups = new Map<string | undefined, Season['tags']>()
+  for (const tag of season.tags) groups.set(tag.category, [...(groups.get(tag.category) ?? []), tag])
+  const uncategorised = groups.get(undefined)
+  groups.delete(undefined)
+  return [...groups.entries(), ...(uncategorised ? [[undefined, uncategorised] as [undefined, Season['tags']]] : [])]
 }
 
 /** QR screen: a one-line "I made a mistake" note that rides in the QR and shows on the hub Check page. */
