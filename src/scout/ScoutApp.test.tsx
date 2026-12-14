@@ -49,6 +49,7 @@ describe('ScoutApp', () => {
     await user.type(screen.getByLabelText('Match number'), '7')
     await user.type(screen.getByLabelText('Team number'), '254')
     fireEvent.click(screen.getByText('Start match'))
+    fireEvent.click(screen.getByRole('button', { name: 'Proceed' }))
 
     fireEvent.click(screen.getByRole('button', { name: /Score high/ }))
     fireEvent.click(screen.getByRole('button', { name: /Score high/ }))
@@ -87,6 +88,7 @@ describe('ScoutApp', () => {
     expect(screen.getByRole('radio', { name: 'blue2' })).toBeChecked()
 
     fireEvent.click(screen.getByText('Start match'))
+    fireEvent.click(screen.getByRole('button', { name: 'Proceed' }))
     await toFinishScreen()
     await fillFinish(userEvent.setup())
     await finishAndConfirm()
@@ -109,6 +111,7 @@ describe('ScoutApp', () => {
     saveAssignments({ eventKey: '2027demo', scoutName: 'Amy', matches: [{ matchNumber: 1, station: 'red1', teamNumber: 6083 }] })
     const view = renderWithUi(<ScoutApp season={demoSeason} roster={['Amy']} eventKey="2027demo" />)
     fireEvent.click(screen.getByText('Start match'))
+    fireEvent.click(screen.getByRole('button', { name: 'Proceed' }))
     return view
   }
 
@@ -224,6 +227,25 @@ describe('ScoutApp', () => {
     expect(past).toHaveLength(1)
     const decoded = decodeRecord(past[0].payload, demoSeason)
     expect(decoded.ok && decoded.record).toMatchObject({ review: true, mistake: 'missed 2 highs' })
+  })
+
+  it('records the start position and preload before the match, and can flip the field', async () => {
+    saveAssignments({ eventKey: '2027demo', scoutName: 'Amy', matches: [{ matchNumber: 1, station: 'red1', teamNumber: 6083 }] })
+    renderWithUi(<ScoutApp season={demoSeason} roster={['Amy']} eventKey="2027demo" />)
+    const user = userEvent.setup()
+    fireEvent.click(screen.getByText('Start match'))
+    await user.click(screen.getByRole('radio', { name: 'Start position 3' }))
+    expect(screen.getByRole('radio', { name: 'Start position 3' })).toBeChecked()
+    await user.click(screen.getByRole('button', { name: 'Has preload' }))
+    await user.click(screen.getByRole('button', { name: 'Switch orientation' }))
+    expect(localStorage.getItem('scout.flip')).toBe('1')
+    await user.click(screen.getByRole('button', { name: 'Proceed' }))
+    expect(screen.getByRole('button', { name: /Score high/ })).toBeInTheDocument()
+    await toFinishScreen()
+    await fillFinish(user)
+    await finishAndConfirm()
+    const decoded = decodeRecord(loadPastQrs()[0].payload, demoSeason)
+    expect(decoded.ok && decoded.record).toMatchObject({ start: 'p3', preload: true })
   })
 
   it('puts the assigned values back when override is turned off', async () => {

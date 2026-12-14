@@ -54,10 +54,11 @@ import { CameraScanner } from '../shared/CameraScanner'
 import { headerFor, loadAssignments, saveAssignments } from './assignmentStore'
 import { loadPastQrs, replacePastQr, savePastQr } from './pastQrs'
 import { loadSession, saveSession } from './session'
+import { StartStep } from './StartStep'
 import { NumberWheel } from './NumberWheel'
 import { QrLoop } from './QrLoop'
 
-type Screen = 'setup' | 'match' | 'finish' | 'qr'
+type Screen = 'setup' | 'start' | 'match' | 'finish' | 'qr'
 
 /** A press shorter than this is a tap, not a hold. */
 const QUICK_TAP_MS = 300
@@ -203,11 +204,16 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
     dispatch({ type: 'holdCancel' })
   }
 
-  const start = () => {
-    dispatch({ type: 'reset', header })
+  /** The match timer starts here: after the start step when the season has one. */
+  const beginMatch = () => {
     startedAt.current = Date.now()
     holdPress.current = { downAt: 0, lastQuickTap: 0, latched: false, ignoreUp: false }
     setScreen('match')
+  }
+  const start = () => {
+    dispatch({ type: 'reset', header })
+    if (season.start) setScreen('start')
+    else beginMatch()
   }
 
   const [showMissing, setShowMissing] = useState(false)
@@ -365,6 +371,30 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
           )}
         </Stack>
         <PastQrList onShow={(p) => (setPayload(p), setScreen('qr'))} />
+      </Stack>
+    )
+  }
+
+  if (screen === 'start' && season.start) {
+    return (
+      <Stack gap="3">
+        <TitleBar
+          level={1}
+          title={`${t('matchN', { n: header.matchNumber })} · ${header.teamNumber}`}
+          keepAfterInline
+          after={<Badge colorPalette={header.station.startsWith('red') ? 'red' : 'blue'}>{header.station}</Badge>}
+          description={t('startStepHint')}
+        />
+        <StartStep
+          config={season.start}
+          header={header}
+          start={match.start}
+          preload={match.preload}
+          noShow={match.noShow}
+          onChange={(start, preload) => dispatch({ type: 'setStart', start, preload })}
+          onNoShow={(noShow) => dispatch({ type: 'setNoShow', noShow })}
+          onProceed={beginMatch}
+        />
       </Stack>
     )
   }

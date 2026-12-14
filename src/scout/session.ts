@@ -3,7 +3,7 @@
 import type { MatchHeader, MatchState } from '../core/match'
 
 export interface ScoutSession {
-  screen: 'setup' | 'match' | 'finish' | 'qr'
+  screen: 'setup' | 'start' | 'match' | 'finish' | 'qr'
   header: MatchHeader
   match: MatchState
   /** Date.now() when the match started; the match clock counts from here. */
