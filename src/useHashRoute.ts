@@ -1,27 +1,65 @@
-// Front-end: tiny hash router ("#/scout", "#/hub/scan", "#/hub/teams", "#/hub/rotation", "#/hub/event"). Hash URLs work on
-// GitHub Pages and offline without any server rewrites.
+// Front-end: tiny hash router ("#/scout", "#/hub/scan", "#/hub/team?n=254", ...). Hash URLs work on
+// GitHub Pages and offline without any server rewrites. Query values after "?" are page params.
 import { useEffect, useState } from 'react'
 
-export type Route = '/scout' | '/snapshot' | '/hub/scan' | '/hub/teams' | '/hub/rotation' | '/hub/event' | '/hub/data' | '/hub/check' | '/hub/matches' | '/hub/picklist'
-const ROUTES: Route[] = ['/scout', '/snapshot', '/hub/scan', '/hub/teams', '/hub/rotation', '/hub/event', '/hub/data', '/hub/check', '/hub/matches', '/hub/picklist']
+export type Route =
+  | '/scout'
+  | '/snapshot'
+  | '/hub/scan'
+  | '/hub/teams'
+  | '/hub/team'
+  | '/hub/tags'
+  | '/hub/partners'
+  | '/hub/rankings'
+  | '/hub/rotation'
+  | '/hub/event'
+  | '/hub/data'
+  | '/hub/check'
+  | '/hub/matches'
+  | '/hub/picklist'
+const ROUTES: Route[] = [
+  '/scout',
+  '/snapshot',
+  '/hub/scan',
+  '/hub/teams',
+  '/hub/team',
+  '/hub/tags',
+  '/hub/partners',
+  '/hub/rankings',
+  '/hub/rotation',
+  '/hub/event',
+  '/hub/data',
+  '/hub/check',
+  '/hub/matches',
+  '/hub/picklist',
+]
 const LAST_ROUTE_KEY = 'app.route'
 
-function current(): Route {
-  const hash = window.location.hash.replace(/^#/, '') as Route
-  if (ROUTES.includes(hash)) return hash
-  return (localStorage.getItem(LAST_ROUTE_KEY) as Route) || '/scout'
+function parse(): { route: Route; params: URLSearchParams } {
+  const [path, query = ''] = window.location.hash.replace(/^#/, '').split('?')
+  if (ROUTES.includes(path as Route)) return { route: path as Route, params: new URLSearchParams(query) }
+  const last = (localStorage.getItem(LAST_ROUTE_KEY) as Route) || '/scout'
+  return { route: ROUTES.includes(last) ? last : '/scout', params: new URLSearchParams() }
 }
 
-export function useHashRoute(): Route {
-  const [route, setRoute] = useState<Route>(current)
+/** Current route and its params; re-renders on every hash change. */
+export function useHashLocation() {
+  const [loc, setLoc] = useState(parse)
   useEffect(() => {
     const onChange = () => {
-      const next = current()
-      localStorage.setItem(LAST_ROUTE_KEY, next)
-      setRoute(next)
+      const next = parse()
+      localStorage.setItem(LAST_ROUTE_KEY, next.route)
+      setLoc(next)
     }
     window.addEventListener('hashchange', onChange)
     return () => window.removeEventListener('hashchange', onChange)
   }, [])
-  return route
+  return loc
 }
+
+export function useHashRoute(): Route {
+  return useHashLocation().route
+}
+
+/** Link to a team's page. */
+export const teamHref = (team: number) => `#/hub/team?n=${team}`
