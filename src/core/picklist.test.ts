@@ -1,6 +1,6 @@
 // Tests: pick list scoring with weights, manual order that survives new data, and moving teams.
 import { describe, expect, it } from 'vitest'
-import { mergeOrder, moveTeam, pickScore, rankTeams } from './picklist'
+import { mergeOrder, moveTeam, pickScore, rankTeams, changeSinceLock, mergeWithDividers, moveItem } from './picklist'
 import type { TeamStat } from './stats'
 
 const stat = (team: number, auto: number, teleop: number, skill?: number): TeamStat => ({
@@ -44,5 +44,24 @@ describe('moveTeam', () => {
   it('moves a team to a new position', () => {
     expect(moveTeam([1, 2, 3, 4], 4, 0)).toEqual([4, 1, 2, 3])
     expect(moveTeam([1, 2, 3, 4], 1, 2)).toEqual([2, 3, 1, 4])
+  })
+})
+
+describe('dividers and alliance selection', () => {
+  it('keeps divider rows where they were and adds new teams at the end', () => {
+    expect(mergeWithDividers([1, 'd1', 3], [3, 2, 1])).toEqual([1, 'd1', 3, 2])
+  })
+
+  it('moves a row (team or divider) to a new index', () => {
+    expect(moveItem([1, 'd1', 3, 2], 'd1', 3)).toEqual([1, 3, 2, 'd1'])
+    expect(moveItem([1, 'd1', 3, 2], 2, 0)).toEqual([2, 1, 'd1', 3])
+  })
+
+  it('reports how far each team moved since the order was locked (+ = moved up)', () => {
+    expect(changeSinceLock([3, 1, 2], [1, 2, 3])).toEqual(new Map([[3, 2], [1, -1], [2, -1]]))
+  })
+
+  it('leaves teams not in the locked order out of the change list', () => {
+    expect(changeSinceLock([4, 1], [1]).has(4)).toBe(false)
   })
 })

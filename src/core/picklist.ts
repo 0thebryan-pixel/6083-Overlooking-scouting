@@ -35,3 +35,26 @@ export function moveTeam(order: number[], team: number, toIndex: number): number
   rest.splice(Math.max(0, Math.min(toIndex, rest.length)), 0, team)
   return rest
 }
+
+/** A pick-list row: a team number, or a divider id (named tier like "1st pick"). */
+export type PickRow = number | string
+
+/** Like mergeOrder, but divider rows stay where the user put them. */
+export function mergeWithDividers(saved: PickRow[], ranked: number[]): PickRow[] {
+  const present = new Set(ranked)
+  const kept = saved.filter((r) => typeof r === 'string' || present.has(r))
+  const keptTeams = new Set(kept.filter((r): r is number => typeof r === 'number'))
+  return [...kept, ...ranked.filter((t) => !keptTeams.has(t))]
+}
+
+export function moveItem(rows: PickRow[], item: PickRow, toIndex: number): PickRow[] {
+  const rest = rows.filter((r) => r !== item)
+  rest.splice(Math.max(0, Math.min(toIndex, rest.length)), 0, item)
+  return rest
+}
+
+/** Team -> places moved since the order was locked (positive = moved up the list). */
+export function changeSinceLock(current: number[], locked: number[]): Map<number, number> {
+  const was = new Map(locked.map((t, i) => [t, i]))
+  return new Map(current.filter((t) => was.has(t)).map((t, i) => [t, was.get(t)! - i]))
+}
