@@ -67,20 +67,22 @@ export function TagChip({
       aria-label={label}
       onClick={onClick}
       colorPalette={palette}
-      gap="1.5"
+      gap="2"
       px="3"
       py="1"
       rounded="full"
-      borderWidth="2px"
-      borderColor={dot ? 'transparent' : 'colorPalette.solid'}
-      bg={dot ? 'colorPalette.subtle' : 'colorPalette.muted'}
+      borderWidth="1px"
+      borderColor={dot ? 'transparent' : 'colorPalette.muted'}
+      bg="colorPalette.subtle"
       color="colorPalette.fg"
       fontSize="sm"
       fontVariantNumeric="tabular-nums"
       cursor={onClick ? 'pointer' : undefined}
       whiteSpace="nowrap"
+      transition="background 0.15s"
+      _hover={onClick ? { bg: 'colorPalette.muted' } : undefined}
     >
-      {dot && <Box w="2.5" h="2.5" rounded="full" bg="colorPalette.solid" flexShrink="0" />}
+      <Box w="2" h="2" rounded="full" bg="colorPalette.solid" flexShrink="0" opacity={dot ? 1 : 0.8} />
       {children}
       {end}
     </HStack>
