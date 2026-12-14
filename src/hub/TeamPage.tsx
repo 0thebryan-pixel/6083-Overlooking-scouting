@@ -164,10 +164,10 @@ export function TeamPage({ season, team }: { season: Season; team: number }) {
             <LuArrowLeft />
           )}
         </IconButton>
-        <Button colorPalette="green" variant={l4m ? 'solid' : 'subtle'} size="lg" onClick={() => setL4m(!l4m)} aria-pressed={l4m}>
+        <Button colorPalette="green" variant={l4m ? 'solid' : 'subtle'} size={{ base: 'md', sm: 'lg' }} onClick={() => setL4m(!l4m)} aria-pressed={l4m}>
           {l4m ? t('allMatches') : t('toL4m')}
         </Button>
-        <Heading as="h1" size="5xl" fontVariantNumeric="tabular-nums" lineHeight="1">
+        <Heading as="h1" size={{ base: '4xl', sm: '5xl' }} fontVariantNumeric="tabular-nums" lineHeight="1">
           {team}
         </Heading>
         <IconButton variant="ghost" aria-label={t('nextTeam')} disabled={index < 0 || index >= teams.length - 1} asChild={index >= 0 && index < teams.length - 1}>
