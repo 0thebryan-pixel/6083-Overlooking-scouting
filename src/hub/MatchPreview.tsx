@@ -25,11 +25,18 @@ export function MatchPreview({ match, prediction, stats, teams, season, ourTeam 
   const names = new Map(teams.map((tm) => [tm.number, tm.name]))
 
   const startLabel = new Map(season.start?.positions.map((p) => [p.id, p.label]) ?? [])
-  const startText = (starts: Record<string, number>) =>
-    Object.entries(starts)
+  const startText = (starts: Record<string, number>) => {
+    // Dragged spots ("@x,y") are all counted under one "Custom spot" label.
+    const byLabel = new Map<string, number>()
+    for (const [id, n] of Object.entries(starts)) {
+      const label = id.startsWith('@') ? t('customStart') : (startLabel.get(id) ?? id)
+      byLabel.set(label, (byLabel.get(label) ?? 0) + n)
+    }
+    return [...byLabel.entries()]
       .sort((a, b) => b[1] - a[1])
-      .map(([id, n]) => `${startLabel.get(id) ?? id} ×${n}`)
+      .map(([label, n]) => `${label} ×${n}`)
       .join(', ')
+  }
   const winPct = Math.round(Math.max(prediction.redWin, 1 - prediction.redWin) * 100)
   const favourite = prediction.redWin >= 0.5 ? 'red' : 'blue'
 

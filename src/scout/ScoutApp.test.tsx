@@ -107,6 +107,11 @@ describe('ScoutApp', () => {
     expect(screen.getByText('Break: your next match is 7')).toBeInTheDocument()
   })
 
+  const startDemoMatchNoProceed = () => {
+    saveAssignments({ eventKey: '2027demo', scoutName: 'Amy', matches: [{ matchNumber: 1, station: 'red1', teamNumber: 6083 }] })
+    renderWithUi(<ScoutApp season={demoSeason} roster={['Amy']} eventKey="2027demo" />)
+    fireEvent.click(screen.getByText('Start match'))
+  }
   const startDemoMatch = async () => {
     saveAssignments({ eventKey: '2027demo', scoutName: 'Amy', matches: [{ matchNumber: 1, station: 'red1', teamNumber: 6083 }] })
     const view = renderWithUi(<ScoutApp season={demoSeason} roster={['Amy']} eventKey="2027demo" />)
@@ -237,8 +242,11 @@ describe('ScoutApp', () => {
     await user.click(screen.getByRole('radio', { name: 'Start position 3' }))
     expect(screen.getByRole('radio', { name: 'Start position 3' })).toBeChecked()
     await user.click(screen.getByRole('button', { name: 'Has preload' }))
+    // red1: our (red) wall starts on the left; switching puts blue on the left.
+    expect(screen.getByTestId('left-wall')).toHaveAttribute('data-color', 'red')
     await user.click(screen.getByRole('button', { name: 'Switch orientation' }))
     expect(localStorage.getItem('scout.flip')).toBe('1')
+    expect(screen.getByTestId('left-wall')).toHaveAttribute('data-color', 'blue')
     await user.click(screen.getByRole('button', { name: 'Proceed' }))
     expect(screen.getByRole('button', { name: /Score high/ })).toBeInTheDocument()
     await toFinishScreen()
@@ -253,6 +261,21 @@ describe('ScoutApp', () => {
     await toFinishScreen()
     expect(within(screen.getByRole('group', { name: 'Broken' })).getByText('Died on field')).toBeInTheDocument()
     expect(within(screen.getByRole('group', { name: 'Driving' })).getByText('Driver skill')).toBeInTheDocument()
+  })
+
+  it('drag mode saves a custom start spot', async () => {
+    await startDemoMatchNoProceed()
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Drag' }))
+    const robot = screen.getByRole('slider', { name: /Robot start spot/ })
+    robot.focus()
+    await user.keyboard('{ArrowDown}{ArrowDown}')
+    await user.click(screen.getByRole('button', { name: 'Proceed' }))
+    await toFinishScreen()
+    await fillFinish(user)
+    await finishAndConfirm()
+    const decoded = decodeRecord(loadPastQrs()[0].payload, demoSeason)
+    expect(decoded.ok && decoded.record.start).toBe('@18,47') // centre of our half (18,45), nudged down twice
   })
 
   it('puts the assigned values back when override is turned off', async () => {
