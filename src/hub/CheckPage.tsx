@@ -1,14 +1,16 @@
 // Front-end: hub "Check" page. Lists each match's scouted totals vs TBA's official breakdown,
 // flags mismatches (with the scouts involved) and missing QR codes, and refreshes TBA data.
-// The status badges double as toggles that show or hide those rows.
+// The status badges double as toggles that show or hide those rows. A tolerance (default 10%)
+// decides what counts as a mismatch; rows sort by the biggest % difference. A "Scouts" tab counts
+// flagged alliances per scout (a refresher list). Scout "I made a mistake" notes show in orange.
 // Above that, conflicts (two entries for one team in one match) can be edited or disabled.
 import { useMemo, useState } from 'react'
-import { Badge, Box, Button, HStack, Stack, Text } from '@chakra-ui/react'
+import { Badge, Box, Button, HStack, NumberInput, SegmentGroup, Stack, Text } from '@chakra-ui/react'
 import { DataTable, EmptyState, TitleBar, toaster, type DataColumn } from '@team6083/ui'
 import { LuCircleCheck, LuEye, LuEyeOff, LuRefreshCw } from 'react-icons/lu'
 import type { Season } from '../core/season'
 import { fetchEvent } from '../core/tba'
-import { validateEvent, type AllianceValidation, type MatchValidation } from '../core/validation'
+import { scoutErrorCounts, validateEvent, type AllianceValidation, type MatchValidation } from '../core/validation'
 import type { MessageKey } from '../i18n/i18n'
 import { useLang } from '../i18n/LangContext'
 import type { MatchRecord } from '../core/match'
@@ -46,13 +48,21 @@ export function CheckPage({ season }: { season: Season }) {
       return next
     })
   const [busy, setBusy] = useState(false)
+  const [tolerance, setTolerance] = useState(() => Number(localStorage.getItem('hub.tolerance') ?? 10))
+  const changeTolerance = (n: number) => {
+    const v = Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : 0
+    setTolerance(v)
+    localStorage.setItem('hub.tolerance', String(v))
+  }
+  const [tab, setTab] = useState<'matches' | 'scouts'>('matches')
   const current = event ?? loadedEvent
 
   const results = useMemo(
-    () => (records && current ? validateEvent(records, current.schedule, season) : []),
-    [records, current, season],
+    () => (records && current ? validateEvent(records, current.schedule, season, tolerance) : []),
+    [records, current, season, tolerance],
   )
-  const shown = results.filter((r) => visible.has(r.status))
+  const shown = results.filter((r) => visible.has(r.status)).sort((a, b) => b.maxPct - a.maxPct || a.matchNumber - b.matchNumber)
+  const scoutCounts = useMemo(() => scoutErrorCounts(results), [results])
   const counts = Object.fromEntries((Object.keys(STATUS) as MatchValidation['status'][]).map((s) => [s, results.filter((r) => r.status === s).length]))
 
   const refresh = async () => {
@@ -80,9 +90,19 @@ export function CheckPage({ season }: { season: Season }) {
         .map((c) => (
           <Text key={c.id} fontVariantNumeric="tabular-nums">
             {c.label}: {c.scouted} / {c.official} ({c.diff > 0 ? '+' : ''}
-            {c.diff})
+            {c.diff}, {c.pct}%)
           </Text>
         ))}
+      {a.mistakes.map((m) => (
+        <Badge key={`${m.scout}-${m.team}`} colorPalette="orange" whiteSpace="normal" alignSelf="start">
+          {t('mistakeFrom', { scout: m.scout, team: m.team })}: {m.note}
+        </Badge>
+      ))}
+      {a.reviews.length > 0 && (
+        <Badge colorPalette="purple" alignSelf="start">
+          {t('reviewTeams', { teams: a.reviews.join(', ') })}
+        </Badge>
+      )}
       {a.scouts.length > 0 && (
         <Text color="fg.muted" fontSize="xs">
           {a.scouts.join(', ')}
@@ -118,6 +138,35 @@ export function CheckPage({ season }: { season: Season }) {
         }
       />
       {records && <ConflictPanel season={season} records={records} onChange={changeRecord} />}
+      <HStack gap="4" wrap="wrap" justify="space-between">
+        <SegmentGroup.Root value={tab} onValueChange={(e) => setTab(e.value as 'matches' | 'scouts')} size="sm">
+          <SegmentGroup.Indicator />
+          <SegmentGroup.Items items={[{ value: 'matches', label: t('matchesTab') }, { value: 'scouts', label: t('scoutsTab') }]} />
+        </SegmentGroup.Root>
+        <HStack gap="2">
+          <Text fontSize="sm" id="tol-label">
+            {t('tolerance')}
+          </Text>
+          <NumberInput.Root size="sm" w="20" min={0} max={100} value={String(tolerance)} onValueChange={(e) => changeTolerance(e.valueAsNumber)}>
+            <NumberInput.Input aria-labelledby="tol-label" />
+          </NumberInput.Root>
+          <Text fontSize="sm">%</Text>
+        </HStack>
+      </HStack>
+      {tab === 'scouts' ? (
+        <DataTable
+          aria-label={t('scoutsTab')}
+          rows={scoutCounts}
+          getRowId={(r) => r.scout}
+          columns={[
+            { key: 'scout', header: t('scout'), priority: 'primary', cell: (r) => r.scout },
+            { key: 'flagged', header: t('flaggedCount'), numeric: true, cell: (r) => r.flagged },
+            { key: 'matches', header: t('matchesTab'), cell: (r) => r.matches.join(', ') },
+          ]}
+          empty={<EmptyState icon={<LuCircleCheck />} title={t('allGood')} />}
+        />
+      ) : (
+      <>
       <HStack gap="2" wrap="wrap">
         {(Object.keys(STATUS) as Status[]).map((s) => (
           <Button
@@ -141,6 +190,8 @@ export function CheckPage({ season }: { season: Season }) {
         columns={columns}
         empty={<EmptyState icon={<LuCircleCheck />} title={t('allGood')} description={t('allGoodHint')} />}
       />
+      </>
+      )}
     </Stack>
   )
 }

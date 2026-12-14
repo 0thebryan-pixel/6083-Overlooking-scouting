@@ -29,15 +29,28 @@ describe('CheckPage', () => {
       ],
     })
     renderWithUi(<CheckPage season={demoSeason} />)
-    expect(await screen.findByText('High goals: 3 / 5 (-2)')).toBeInTheDocument()
+    expect(await screen.findByText('High goals: 3 / 5 (-2, 40%)')).toBeInTheDocument()
     // Each status badge toggles its rows on and off.
     const mismatch = screen.getByRole('button', { name: 'Mismatch 1' })
     expect(mismatch).toHaveAttribute('aria-pressed', 'true')
     fireEvent.click(mismatch)
     expect(mismatch).toHaveAttribute('aria-pressed', 'false')
-    expect(screen.queryByText('High goals: 3 / 5 (-2)')).not.toBeInTheDocument()
+    expect(screen.queryByText('High goals: 3 / 5 (-2, 40%)')).not.toBeInTheDocument()
     fireEvent.click(mismatch)
-    expect(screen.getByText('High goals: 3 / 5 (-2)')).toBeInTheDocument()
+    expect(screen.getByText('High goals: 3 / 5 (-2, 40%)')).toBeInTheDocument()
+    // The Scouts tab counts flagged alliances per scout.
+    fireEvent.click(screen.getByText('Scouts'))
+    const table = await screen.findByRole('table', { name: 'Scouts' })
+    expect(within(table).getByText('A')).toBeInTheDocument()
+    expect(within(table).getAllByText('1')).toHaveLength(2) // 1 flagged alliance, in match 1
+    fireEvent.click(screen.getAllByText('Matches')[0])
+    // A wider allowed difference turns the mismatch into OK.
+    const tol = screen.getByLabelText('Allowed difference')
+    const user = userEvent.setup({ delay: 100 })
+    await user.clear(tol)
+    await user.type(tol, '50')
+    await user.tab()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'OK 1' })).toBeInTheDocument())
   })
   const conflictSetup = async () => {
     localStorage.setItem('scout.lang', 'en')
@@ -52,10 +65,10 @@ describe('CheckPage', () => {
 
   it('flags two entries for the same team in one match and can disable one', async () => {
     await conflictSetup()
-    fireEvent.click(within(screen.getByLabelText('B · red2')).getByRole('button', { name: 'Disable' }))
+    fireEvent.click(within(screen.getByLabelText('B · red2')).getByRole('button', { name: 'Leave out of stats' }))
     await waitFor(() => expect(screen.queryByText('Match 1 · 6508')).not.toBeInTheDocument())
     expect((await loadRecords()).find((r) => r.header.scoutName === 'B')?.disabled).toBe(true)
-    expect(screen.getByText('Disabled entries (left out of stats)')).toBeInTheDocument()
+    expect(screen.getByText('Left out of stats')).toBeInTheDocument()
   })
 
   it('lets the lead fix the team number on one conflicting entry', async () => {
