@@ -321,15 +321,7 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
             <>
               <Field.Root readOnly={assigned}>
                 <Field.Label>{t('station')}</Field.Label>
-                <SegmentGroup.Root
-                  size="sm"
-                  value={header.station}
-                  readOnly={assigned}
-                  onValueChange={(e) => e.value && setHeader({ ...header, station: e.value as Station })}
-                >
-                  <SegmentGroup.Indicator />
-                  <SegmentGroup.Items items={STATIONS} />
-                </SegmentGroup.Root>
+                <StationPicker value={header.station} readOnly={assigned} onChange={(station) => setHeader({ ...header, station })} />
               </Field.Root>
               <Field.Root readOnly={assigned}>
                 <Field.Label>{t('teamNumber')}</Field.Label>
@@ -733,6 +725,21 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
   )
 }
 
+/** Six station buttons that share the full width, so they fit on narrow phones (360-390 px). */
+function StationPicker({ value, readOnly, onChange }: { value: Station; readOnly?: boolean; onChange: (s: Station) => void }) {
+  return (
+    <SegmentGroup.Root size="sm" w="full" value={value} readOnly={readOnly} onValueChange={(e) => e.value && onChange(e.value as Station)}>
+      <SegmentGroup.Indicator />
+      {STATIONS.map((s) => (
+        <SegmentGroup.Item key={s} value={s} flex="1" minW="0" px="0" justifyContent="center" color={s.startsWith('red') ? 'red.fg' : 'blue.fg'}>
+          <SegmentGroup.ItemText>{s}</SegmentGroup.ItemText>
+          <SegmentGroup.ItemHiddenInput />
+        </SegmentGroup.Item>
+      ))}
+    </SegmentGroup.Root>
+  )
+}
+
 /** Tags grouped by their season category, in config order (uncategorised tags last). */
 function tagGroups(season: Season): [string | undefined, Season['tags']][] {
   const groups = new Map<string | undefined, Season['tags']>()
@@ -826,10 +833,7 @@ function FixMatchInfo({ header, onSave }: { header: MatchHeader; onSave: (h: Mat
           </HStack>
           <Field.Root>
             <Field.Label>{t('station')}</Field.Label>
-            <SegmentGroup.Root size="sm" value={draft.station} onValueChange={(e) => e.value && setDraft({ ...draft, station: e.value as Station })}>
-              <SegmentGroup.Indicator />
-              <SegmentGroup.Items items={STATIONS} />
-            </SegmentGroup.Root>
+            <StationPicker value={draft.station} onChange={(station) => setDraft({ ...draft, station })} />
           </Field.Root>
           <Switch.Root checked={draft.practice} onCheckedChange={(e) => setDraft({ ...draft, practice: e.checked })}>
             <Switch.HiddenInput />
