@@ -19,6 +19,7 @@ Status: [x] = Sam confirmed it works · [ ] = still to check. Report problems in
 - [ ] Language toggle (EN / 繁中) and dark mode
 - [ ] Match number wheel: hold the box, scroll, numbers fade at the edges (12-14)
 - [ ] Start step: tap a start box, Has preload, No-show, Switch orientation stays flipped next match, Proceed starts the timer (12-14)
+- [ ] Start step: Drag mode, robot can't cross the centre line; walls swap colour with Switch orientation (12-15)
 - [ ] Finish screen: tags grouped (Driving / Defense / Broken), levels coloured red/yellow/green/purple (12-14)
 - [ ] Finish screen: "Review this match" switch; QR screen: "I made a mistake" note (12-14)
 
@@ -42,6 +43,8 @@ Status: [x] = Sam confirmed it works · [ ] = still to check. Report problems in
 - [ ] Strategy > Rankings: Current and Predicted tabs (12-14)
 - [ ] Check: allowed difference % (default 10), sorted by biggest %, Scouts tab, orange mistake notes; "Leave out of stats" (12-14)
 - [ ] Pick list: add a divider ("2nd pick"), Lock order, Alliance selection (tick = red strike-through, Change column), DNP list with Send back (12-14)
+- [ ] Matches: Get Statbotics (or Paste JSON offline) shows the SB column and "winner called right" counts (12-15)
+- [ ] Settings: change number of scouts and names, Save; Rotation uses the new names (12-15)
 - [ ] Data: backup CSV opens in Excel with Chinese intact; restore from CSV
 
 ## Coach / teammates
