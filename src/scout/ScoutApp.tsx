@@ -1,6 +1,8 @@
 // Front-end: scout mode. Walks one scout through a match: setup -> phase screens (action
 // buttons driven by the season config) -> endgame/tags/notes -> looping QR for the hub.
-// With scanned assignments, match/station/team fill in by themselves. Built with @team6083/ui.
+// With scanned assignments, match/station/team fill in by themselves; override lets the scout
+// type them, and turning it off restores the assignment. Endgame and required tags must be
+// filled before the QR; match info can still be corrected on the QR screen. Built with @team6083/ui.
 import { useEffect, useReducer, useRef, useState } from 'react'
 import {
   Alert,
@@ -34,6 +36,7 @@ import {
   initialMatch,
   isIncap,
   matchReducer,
+  missingRequired,
   summarize,
   toRecord,
   type MatchEvent,
@@ -46,7 +49,7 @@ import type { Season } from '../core/season'
 import { useLang } from '../i18n/LangContext'
 import { CameraScanner } from '../shared/CameraScanner'
 import { headerFor, loadAssignments, saveAssignments } from './assignmentStore'
-import { loadPastQrs, savePastQr } from './pastQrs'
+import { loadPastQrs, replacePastQr, savePastQr } from './pastQrs'
 import { loadSession, saveSession } from './session'
 import { QrLoop } from './QrLoop'
 
@@ -83,6 +86,21 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
     const first = nextAssignment(assignments, 1)
     return headerFor({ ...base, eventKey: assignments.eventKey, scoutName: assignments.scoutName }, assignments, first?.matchNumber ?? 1)
   })
+
+  /** Turning override off puts back the assigned scout, station and team for the match. */
+  const overrideFrom = useRef<number>(0)
+  // Bumped to remount the number boxes, which keep showing typed text after a programmatic reset.
+  const [formKey, setFormKey] = useState(0)
+  const setOverride = (on: boolean) => {
+    setManual(on)
+    if (on) overrideFrom.current = header.matchNumber
+    else if (assignments) {
+      setFormKey((k) => k + 1)
+      setHeader(
+        headerFor({ ...header, eventKey: assignments.eventKey, scoutName: assignments.scoutName }, assignments, overrideFrom.current || header.matchNumber),
+      )
+    }
+  }
 
   /** Moves to a match number; with assignments (and not manual) station + team fill in by themselves. */
   const goToMatch = (n: number) =>
@@ -188,7 +206,15 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
     setScreen('match')
   }
 
+  const [showMissing, setShowMissing] = useState(false)
   const finish = () => {
+    const missing = missingRequired(match, season)
+    if (missing.length > 0) {
+      setShowMissing(true)
+      document.getElementById(`req-${missing[0]}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      return
+    }
+    setShowMissing(false)
     const encoded = encodeRecord(toRecord(match), season)
     savePastQr({ label: `${t('matchN', { n: header.matchNumber })} · ${header.teamNumber}`, payload: encoded })
     setPayload(encoded)
@@ -222,6 +248,16 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
           </Stack>
         )}
         <Stack gap="4">
+          {assignments && (
+            <Field.Root>
+              <Switch.Root checked={manual} onCheckedChange={(e) => setOverride(e.checked)}>
+                <Switch.HiddenInput />
+                <Switch.Control />
+                <Switch.Label>{t('override')}</Switch.Label>
+              </Switch.Root>
+              <Field.HelperText>{t('overrideHelp')}</Field.HelperText>
+            </Field.Root>
+          )}
           <Field.Root readOnly={assigned}>
             <Field.Label>{t('pickName')}</Field.Label>
             <Select.Root
@@ -256,6 +292,7 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
           <Field.Root>
             <Field.Label>{t('matchNumber')}</Field.Label>
             <NumberInput.Root
+              key={`match-${formKey}`}
               min={1}
               value={header.matchNumber ? String(header.matchNumber) : ''}
               onValueChange={(e) => goToMatch(Number.isNaN(e.valueAsNumber) ? 0 : e.valueAsNumber)}
@@ -281,6 +318,7 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
               <Field.Root readOnly={assigned}>
                 <Field.Label>{t('teamNumber')}</Field.Label>
                 <NumberInput.Root
+                  key={`team-${formKey}`}
                   min={1}
                   readOnly={assigned}
                   value={header.teamNumber ? String(header.teamNumber) : ''}
@@ -303,23 +341,14 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
               )}
             </Alert.Root>
           )}
-          <Stack gap="3">
-            {assignments && (
-              <Switch.Root checked={manual} onCheckedChange={(e) => setManual(e.checked)}>
-                <Switch.HiddenInput />
-                <Switch.Control />
-                <Switch.Label>{t('override')}</Switch.Label>
-              </Switch.Root>
-            )}
-            <Switch.Root
-              checked={header.practice}
-              onCheckedChange={(e) => setHeader({ ...header, practice: e.checked })}
-            >
+          <Field.Root>
+            <Switch.Root checked={header.practice} onCheckedChange={(e) => setHeader({ ...header, practice: e.checked })}>
               <Switch.HiddenInput />
               <Switch.Control />
               <Switch.Label>{t('practice')}</Switch.Label>
             </Switch.Root>
-          </Stack>
+            <Field.HelperText>{t('practiceHelp')}</Field.HelperText>
+          </Field.Root>
           {ready && (
             <Button size="lg" onClick={start}>
               <LuPlay /> {t('start')}
@@ -470,12 +499,22 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
 
   if (screen === 'finish') {
     const metrics = summarize(match, season)
+    const missing = showMissing ? missingRequired(match, season) : []
     return (
       <Stack gap="6">
+        {missing.length > 0 && (
+          <Alert.Root status="error">
+            <Alert.Indicator />
+            <Alert.Title>{t('fillMissing')}</Alert.Title>
+          </Alert.Root>
+        )}
         <TitleBar level={1} title={`${t('matchN', { n: header.matchNumber })} · ${header.teamNumber}`} />
-        <Stack gap="3">
-          <TitleBar title={t('endgame')} />
+        <Field.Root id="req-endgame" invalid={missing.includes('endgame')} required>
+          <Field.Label>
+            {t('endgame')} <Field.RequiredIndicator />
+          </Field.Label>
           <RadioCard.Root
+            w="full"
             size="sm"
             value={match.endgame ?? null}
             onValueChange={(e) => e.value && dispatch({ type: 'setEndgame', option: e.value })}
@@ -492,14 +531,17 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
               ))}
             </SimpleGrid>
           </RadioCard.Root>
-        </Stack>
+          <Field.ErrorText>{t('required')}</Field.ErrorText>
+        </Field.Root>
         <Stack gap="3">
           <TitleBar title={t('tags')} />
           {season.tags
             .filter((tag) => tag.kind === 'level')
             .map((tag) => (
-              <Field.Root key={tag.id}>
-                <Field.Label>{tag.label}</Field.Label>
+              <Field.Root key={tag.id} id={`req-${tag.id}`} invalid={missing.includes(tag.id)} required={tag.required}>
+                <Field.Label>
+                  {tag.label} {tag.required && <Field.RequiredIndicator />}
+                </Field.Label>
                 <SegmentGroup.Root
                   size="sm"
                   value={match.tags[tag.id] === undefined ? null : String(match.tags[tag.id])}
@@ -508,6 +550,7 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
                   <SegmentGroup.Indicator />
                   <SegmentGroup.Items items={['1', '2', '3', '4']} />
                 </SegmentGroup.Root>
+                <Field.ErrorText>{t('required')}</Field.ErrorText>
               </Field.Root>
             ))}
           <SimpleGrid columns={2} gap="2">
@@ -561,10 +604,25 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
     )
   }
 
+  // The QR on screen is this match's (not an old one re-shown), so its info can still be fixed.
+  const isCurrent = payload !== '' && payload === encodeRecord(toRecord(match), season)
+  const saveFix = (fixed: MatchHeader) => {
+    const record = { ...toRecord(match), header: fixed }
+    const encoded = encodeRecord(record, season)
+    replacePastQr(payload, { label: `${t('matchN', { n: fixed.matchNumber })} · ${fixed.teamNumber}`, payload: encoded })
+    dispatch({ type: 'setHeader', header: fixed })
+    setHeader(fixed)
+    setPayload(encoded)
+  }
   return (
     <Stack gap="4" align="center" textAlign="center">
-      <TitleBar level={1} title={t('showQr')} />
+      <TitleBar
+        level={1}
+        title={t('showQr')}
+        description={isCurrent ? `${t('matchN', { n: match.header.matchNumber })} · ${match.header.teamNumber} · ${match.header.station}${match.header.practice ? ` · ${t('practice')}` : ''}` : undefined}
+      />
       <QrLoop payload={payload} />
+      {isCurrent && <FixMatchInfo header={match.header} onSave={saveFix} />}
       <Button
         size="lg"
         onClick={() => {
@@ -582,6 +640,74 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
         {t('newMatch')}
       </Button>
     </Stack>
+  )
+}
+
+/** QR screen: lets the scout correct match number, team, station or practice before the hub scans. */
+function FixMatchInfo({ header, onSave }: { header: MatchHeader; onSave: (h: MatchHeader) => void }) {
+  const { t } = useLang()
+  const [open, setOpen] = useState(false)
+  const [draft, setDraft] = useState(header)
+  if (!open)
+    return (
+      <Button variant="outline" onClick={() => (setDraft(header), setOpen(true))}>
+        {t('editMatchInfo')}
+      </Button>
+    )
+  const save = () => {
+    if (!(draft.matchNumber > 0 && draft.teamNumber > 0)) return
+    onSave(draft)
+    setOpen(false)
+  }
+  return (
+    <Card.Root size="sm" w="full" textAlign="start">
+      <Card.Body>
+        <Stack gap="4">
+          <HStack gap="3">
+            <Field.Root>
+              <Field.Label>{t('matchNumber')}</Field.Label>
+              <NumberInput.Root
+                min={1}
+                value={draft.matchNumber ? String(draft.matchNumber) : ''}
+                onValueChange={(e) => setDraft({ ...draft, matchNumber: Number.isNaN(e.valueAsNumber) ? 0 : e.valueAsNumber })}
+              >
+                <NumberInput.Input inputMode="numeric" />
+              </NumberInput.Root>
+            </Field.Root>
+            <Field.Root>
+              <Field.Label>{t('teamNumber')}</Field.Label>
+              <NumberInput.Root
+                min={1}
+                value={draft.teamNumber ? String(draft.teamNumber) : ''}
+                onValueChange={(e) => setDraft({ ...draft, teamNumber: Number.isNaN(e.valueAsNumber) ? 0 : e.valueAsNumber })}
+              >
+                <NumberInput.Input inputMode="numeric" />
+              </NumberInput.Root>
+            </Field.Root>
+          </HStack>
+          <Field.Root>
+            <Field.Label>{t('station')}</Field.Label>
+            <SegmentGroup.Root size="sm" value={draft.station} onValueChange={(e) => e.value && setDraft({ ...draft, station: e.value as Station })}>
+              <SegmentGroup.Indicator />
+              <SegmentGroup.Items items={STATIONS} />
+            </SegmentGroup.Root>
+          </Field.Root>
+          <Switch.Root checked={draft.practice} onCheckedChange={(e) => setDraft({ ...draft, practice: e.checked })}>
+            <Switch.HiddenInput />
+            <Switch.Control />
+            <Switch.Label>{t('practice')}</Switch.Label>
+          </Switch.Root>
+          <HStack justify="end">
+            <Button variant="ghost" onClick={() => setOpen(false)}>
+              {t('cancel')}
+            </Button>
+            <Button onClick={save}>
+              <LuCheck /> {t('save')}
+            </Button>
+          </HStack>
+        </Stack>
+      </Card.Body>
+    </Card.Root>
   )
 }
 

@@ -11,6 +11,23 @@ import { loadPastQrs } from './pastQrs'
 import { loadSession } from './session'
 import { ScoutApp } from './ScoutApp'
 
+type User = ReturnType<typeof userEvent.setup>
+/** Answers the required rating questions (driver skill, defense quality). */
+const fillRatings = async (user: User) => {
+  for (const group of screen.getAllByRole('radiogroup').filter((g) => g.querySelector('input[value="3"]'))) {
+    await user.click(group.querySelector('input[value="3"]')!.closest('label')!)
+  }
+}
+const fillFinish = async (user: User) => {
+  await user.click(screen.getByText('Park'))
+  await fillRatings(user)
+}
+const toFinishScreen = async () => {
+  fireEvent.click(screen.getByText('Next'))
+  fireEvent.click(screen.getByText('Next'))
+  fireEvent.click(screen.getByText('Next'))
+}
+
 describe('ScoutApp', () => {
   beforeEach(() => {
     localStorage.clear()
@@ -35,6 +52,7 @@ describe('ScoutApp', () => {
     fireEvent.click(screen.getByText('Next')) // to endgame
     fireEvent.click(screen.getByText('Next')) // to finish screen
     await user.click(screen.getByText('Climb'))
+    await fillRatings(user)
     fireEvent.click(screen.getByText('Finish & make QR'))
 
     expect(await screen.findByText('Code 1 of 1')).toBeInTheDocument()
@@ -63,9 +81,8 @@ describe('ScoutApp', () => {
     expect(screen.getByRole('radio', { name: 'blue2' })).toBeChecked()
 
     fireEvent.click(screen.getByText('Start match'))
-    fireEvent.click(screen.getByText('Next'))
-    fireEvent.click(screen.getByText('Next'))
-    fireEvent.click(screen.getByText('Next'))
+    await toFinishScreen()
+    await fillFinish(userEvent.setup())
     fireEvent.click(screen.getByText('Finish & make QR'))
     fireEvent.click(await screen.findByRole('button', { name: 'Next match' }))
 
@@ -145,5 +162,48 @@ describe('ScoutApp', () => {
     fireEvent.pointerUp(defense)
     expect(loadSession()?.match.log).toEqual([])
     expect(loadSession()?.match.holding).toBeUndefined()
+  })
+  it('will not make the QR until endgame and ratings are filled in', async () => {
+    await startDemoMatch()
+    await toFinishScreen()
+    fireEvent.click(screen.getByText('Finish & make QR'))
+    expect(screen.getByText('Please fill in the highlighted fields first.')).toBeInTheDocument()
+    expect(screen.getAllByText('Required: please fill this in')).toHaveLength(3)
+    expect(screen.queryByText('Code 1 of 1')).not.toBeInTheDocument()
+    await fillFinish(userEvent.setup())
+    fireEvent.click(screen.getByText('Finish & make QR'))
+    expect(await screen.findByText('Code 1 of 1')).toBeInTheDocument()
+  })
+
+  it('lets the scout fix match info on the QR screen and updates the QR', async () => {
+    await startDemoMatch()
+    await toFinishScreen()
+    const user = userEvent.setup()
+    await fillFinish(user)
+    fireEvent.click(screen.getByText('Finish & make QR'))
+    await user.click(await screen.findByRole('button', { name: 'Edit match info' }))
+    const team = screen.getByLabelText('Team number')
+    await user.clear(team)
+    await user.type(team, '254')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    const past = loadPastQrs()
+    expect(past).toHaveLength(1)
+    const decoded = decodeRecord(past[0].payload, demoSeason)
+    expect(decoded.ok && decoded.record.header.teamNumber).toBe(254)
+    expect(loadSession()?.payload).toBe(past[0].payload)
+  })
+
+  it('puts the assigned values back when override is turned off', async () => {
+    saveAssignments({ eventKey: '2027demo', scoutName: 'Amy', matches: [{ matchNumber: 2, station: 'blue2', teamNumber: 6083 }] })
+    renderWithUi(<ScoutApp season={demoSeason} roster={['Amy']} eventKey="2027demo" />)
+    const user = userEvent.setup()
+    await user.click(screen.getByLabelText('Override assignment'))
+    await user.clear(screen.getByLabelText('Team number'))
+    await user.type(screen.getByLabelText('Team number'), '999')
+    await user.clear(screen.getByLabelText('Match number'))
+    await user.type(screen.getByLabelText('Match number'), '9')
+    await user.click(screen.getByLabelText('Override assignment'))
+    expect(screen.getByLabelText('Match number')).toHaveValue('2')
+    expect(screen.getByLabelText('Team number')).toHaveValue('6083')
   })
 })
