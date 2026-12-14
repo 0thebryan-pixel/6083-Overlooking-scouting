@@ -1,6 +1,6 @@
 // Tests: hub record collection. Adding scanned records, spotting re-scans and corrections.
 import { describe, expect, it } from 'vitest'
-import { addRecord, recordKey } from './records'
+import { addRecord, findConflicts, recordKey, updateRecord } from './records'
 import type { MatchRecord } from './match'
 
 const rec = (over: Partial<MatchRecord['header']> = {}, notes = ''): MatchRecord => ({
@@ -43,5 +43,29 @@ describe('addRecord', () => {
 
   it('treats practice and real matches with the same number as different records', () => {
     expect(recordKey(rec().header)).not.toBe(recordKey(rec({ practice: true }).header))
+  })
+})
+
+describe('findConflicts', () => {
+  it('groups records where two scouts entered the same team in the same match', () => {
+    const a = rec({ scoutName: 'Amy' })
+    const b = rec({ scoutName: 'Ben', station: 'red2' })
+    const other = rec({ teamNumber: 1678, station: 'red3', scoutName: 'Cat' })
+    expect(findConflicts([a, b, other])).toEqual([[a, b]])
+  })
+
+  it('ignores disabled records and keeps practice apart', () => {
+    const a = rec({ scoutName: 'Amy' })
+    expect(findConflicts([a, { ...rec({ scoutName: 'Ben' }), disabled: true }])).toEqual([])
+    expect(findConflicts([a, rec({ scoutName: 'Ben', practice: true })])).toEqual([])
+  })
+})
+
+describe('updateRecord', () => {
+  it('replaces one record by its old key', () => {
+    const a = rec({ scoutName: 'Amy' })
+    const b = rec({ scoutName: 'Ben', station: 'red2' })
+    const fixed = { ...b, header: { ...b.header, teamNumber: 1678 } }
+    expect(updateRecord([a, b], b, fixed)).toEqual([a, fixed])
   })
 })
