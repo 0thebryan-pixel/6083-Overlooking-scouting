@@ -29,8 +29,9 @@ describe('predictedRankings', () => {
     const schedule = [m(1, [1, 2, 3], [4, 5, 6], { red: 50, blue: 40 }), m(2, [4, 5, 6], [1, 2, 3])]
     const stats = teamStats([4, 5, 6].map((t) => makeRecord(t, 1, 10)).concat([1, 2, 3].map((t) => makeRecord(t, 1, 0))), demoSeason)
     const rows = predictedRankings(schedule, stats, demoSeason)
-    // team 4: 0 now + 3 (sure win) + 1 bonus (126 >= 90) = 4; team 1: 3 now + 0 = 3
-    expect(rows.find((r) => r.team === 4)).toMatchObject({ predictedRp: 4, predictedRank: 1 })
-    expect(rows.find((r) => r.team === 1)).toMatchObject({ totalRp: 3, predictedRp: 3 })
+    // team 4: 0 now + 0.99 x 3 (win chance is capped at 99%) + 1 bonus (126 >= 90) = 3.97
+    // team 1: 3 now + 0.01 x 3 = 3.03
+    expect(rows.find((r) => r.team === 4)).toMatchObject({ predictedRp: 3.97, predictedRank: 1 })
+    expect(rows.find((r) => r.team === 1)).toMatchObject({ totalRp: 3, predictedRp: 3.03 })
   })
 })

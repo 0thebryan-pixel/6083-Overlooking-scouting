@@ -1,6 +1,8 @@
 // Core: match predictions. Each alliance's predicted score is the sum of its three teams' average
 // total points; win chance treats each alliance score as a normal distribution (team averages and
-// standard deviations added up). Ranking points come from the season's optional ranking rules.
+// standard deviations added up). A team's spread is at least 20% of its average (one or two matches
+// can't show how much a robot really varies), and win chances stay within 1-99%.
+// Ranking points come from the season's optional ranking rules.
 import { STATIONS } from './match'
 import type { Season } from './season'
 import type { TeamStat } from './stats'
@@ -14,6 +16,11 @@ export interface Prediction {
   redWin: number
   unknownTeams: number[]
 }
+
+/** Smallest spread a team gets, as a share of its average. */
+const MIN_SD_SHARE = 0.2
+/** Highest win chance shown: nothing in a robot match is certain. */
+const MAX_WIN = 0.99
 
 const round1 = (n: number) => Math.round(n * 10) / 10
 const round2 = (n: number) => Math.round(n * 100) / 100
@@ -36,7 +43,8 @@ export function predictMatch(match: ScheduledMatch, stats: TeamStat[]): Predicti
       (acc, team) => {
         const m = byTeam.get(team)
         if (!m) unknownTeams.push(team)
-        return { mean: acc.mean + (m?.avg ?? 0), variance: acc.variance + (m?.sd ?? 0) ** 2 }
+        const sd = m ? Math.max(m.sd, MIN_SD_SHARE * m.avg) : 0
+        return { mean: acc.mean + (m?.avg ?? 0), variance: acc.variance + sd ** 2 }
       },
       { mean: 0, variance: 0 },
     )
@@ -44,7 +52,8 @@ export function predictMatch(match: ScheduledMatch, stats: TeamStat[]): Predicti
   const b = side('blue')
   const spread = Math.sqrt(r.variance + b.variance)
   const diff = r.mean - b.mean
-  const redWin = spread === 0 ? (diff > 0 ? 1 : diff < 0 ? 0 : 0.5) : round2(normalCdf(diff / spread))
+  const raw = spread === 0 ? (diff > 0 ? 1 : diff < 0 ? 0 : 0.5) : normalCdf(diff / spread)
+  const redWin = round2(Math.min(MAX_WIN, Math.max(1 - MAX_WIN, raw)))
   const red = round1(r.mean)
   const blue = round1(b.mean)
   return { red, blue, favourite: red > blue ? 'red' : blue > red ? 'blue' : 'even', redWin, unknownTeams }

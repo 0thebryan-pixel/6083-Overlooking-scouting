@@ -46,9 +46,15 @@ describe('predictMatch', () => {
     expect(p.redWin).toBeLessThan(1)
   })
 
-  it('is certain when nobody varies', () => {
+  it('is never fully certain, even after one match each with no spread yet', () => {
     const recs = [makeRecord(100, 1, 5), makeRecord(103, 1, 1)]
-    expect(predictMatch(match, teamStats(recs, demoSeason)).redWin).toBe(1)
+    const p = predictMatch(match, teamStats(recs, demoSeason))
+    expect(p.redWin).toBeGreaterThan(0.9)
+    expect(p.redWin).toBeLessThanOrEqual(0.99)
+  })
+
+  it('still says 50% when it knows nothing', () => {
+    expect(predictMatch(match, []).redWin).toBe(0.5)
   })
 })
 
