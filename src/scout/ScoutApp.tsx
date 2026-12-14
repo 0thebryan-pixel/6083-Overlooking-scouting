@@ -18,6 +18,7 @@ import {
   Field,
   HStack,
   IconButton,
+  Input,
   NumberInput,
   Portal,
   RadioCard,
@@ -30,7 +31,7 @@ import {
   Textarea,
 } from '@chakra-ui/react'
 import { FactList, TitleBar } from '@team6083/ui'
-import { LuArrowLeft, LuArrowRight, LuCheck, LuPlay, LuQrCode, LuRedo2, LuScanLine, LuTimer, LuUndo2 } from 'react-icons/lu'
+import { LuArrowLeft, LuArrowRight, LuCheck, LuPlay, LuQrCode, LuRedo2, LuScanLine, LuTimer, LuTriangleAlert, LuUndo2 } from 'react-icons/lu'
 import { decodeAssignments, nextAssignment, type ScoutAssignments } from '../core/assignments'
 import {
   STATIONS,
@@ -597,6 +598,14 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
           <Field.Label>{t('notes')}</Field.Label>
           <Textarea rows={3} value={match.notes} onChange={(e) => dispatch({ type: 'setNotes', notes: e.target.value })} />
         </Field.Root>
+        <Switch.Root checked={!!match.review} onCheckedChange={(e) => dispatch({ type: 'setReview', review: e.checked })} colorPalette="purple">
+          <Switch.HiddenInput />
+          <Switch.Control />
+          <Switch.Label>{t('reviewThisMatch')}</Switch.Label>
+        </Switch.Root>
+        <Text fontSize="xs" color="fg.muted" mt="-3">
+          {t('reviewThisMatchHint')}
+        </Text>
         <Card.Root size="sm">
           <Card.Header>
             <TitleBar level={3} title={t('summary')} description={t('confirmFinish')} />
@@ -650,6 +659,13 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
 
   // The QR on screen is this match's (not an old one re-shown), so its info can still be fixed.
   const isCurrent = payload !== '' && payload === encodeRecord(toRecord(match, season), season)
+  const saveMistake = (note: string) => {
+    const next = { ...match, mistake: note }
+    const encoded = encodeRecord(toRecord(next, season), season)
+    replacePastQr(payload, { label: `${t('matchN', { n: match.header.matchNumber })} · ${match.header.teamNumber}`, payload: encoded })
+    dispatch({ type: 'setMistake', mistake: note })
+    setPayload(encoded)
+  }
   const saveFix = (fixed: MatchHeader) => {
     const record = { ...toRecord(match, season), header: fixed }
     const encoded = encodeRecord(record, season)
@@ -666,7 +682,17 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
         description={isCurrent ? `${t('matchN', { n: match.header.matchNumber })} · ${match.header.teamNumber} · ${match.header.station}${match.header.practice ? ` · ${t('practice')}` : ''}` : undefined}
       />
       <QrLoop payload={payload} />
-      {isCurrent && <FixMatchInfo header={match.header} onSave={saveFix} />}
+      {isCurrent && match.mistake && (
+        <Badge colorPalette="orange" size="lg" whiteSpace="normal">
+          {t('mistakeNote', { note: match.mistake })}
+        </Badge>
+      )}
+      {isCurrent && (
+        <HStack gap="2" wrap="wrap" justify="center">
+          <FixMatchInfo header={match.header} onSave={saveFix} />
+          <MistakeNote initial={match.mistake ?? ''} onSave={saveMistake} />
+        </HStack>
+      )}
       <Button
         size="lg"
         onClick={() => {
@@ -684,6 +710,46 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
         {t('newMatch')}
       </Button>
     </Stack>
+  )
+}
+
+/** QR screen: a one-line "I made a mistake" note that rides in the QR and shows on the hub Check page. */
+function MistakeNote({ initial, onSave }: { initial: string; onSave: (note: string) => void }) {
+  const { t } = useLang()
+  const [open, setOpen] = useState(false)
+  const [note, setNote] = useState(initial)
+  if (!open)
+    return (
+      <Button variant="outline" colorPalette="orange" onClick={() => (setNote(initial), setOpen(true))}>
+        <LuTriangleAlert /> {t('iMadeMistake')}
+      </Button>
+    )
+  return (
+    <Card.Root size="sm" w="full" textAlign="start">
+      <Card.Body>
+        <Stack gap="3">
+          <Field.Root>
+            <Field.Label>{t('mistakeWhat')}</Field.Label>
+            <Input value={note} maxLength={80} onChange={(e) => setNote(e.target.value)} />
+          </Field.Root>
+          <HStack justify="end">
+            <Button variant="ghost" onClick={() => setOpen(false)}>
+              {t('cancel')}
+            </Button>
+            <Button
+              colorPalette="orange"
+              disabled={!note.trim()}
+              onClick={() => {
+                onSave(note.trim())
+                setOpen(false)
+              }}
+            >
+              {t('addToQr')}
+            </Button>
+          </HStack>
+        </Stack>
+      </Card.Body>
+    </Card.Root>
   )
 }
 

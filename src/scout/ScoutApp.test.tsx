@@ -209,6 +209,23 @@ describe('ScoutApp', () => {
     expect(loadSession()?.payload).toBe(past[0].payload)
   })
 
+  it('flags the match for review and adds a mistake note that rides in the QR', async () => {
+    await startDemoMatch()
+    await toFinishScreen()
+    const user = userEvent.setup()
+    await fillFinish(user)
+    await user.click(screen.getByLabelText('Review this match'))
+    await finishAndConfirm()
+    await user.click(await screen.findByRole('button', { name: 'I made a mistake' }))
+    await user.type(screen.getByLabelText('What was wrong?'), 'missed 2 highs')
+    await user.click(screen.getByRole('button', { name: 'Add to QR' }))
+    expect(screen.getByText('Mistake note: missed 2 highs')).toBeInTheDocument()
+    const past = loadPastQrs()
+    expect(past).toHaveLength(1)
+    const decoded = decodeRecord(past[0].payload, demoSeason)
+    expect(decoded.ok && decoded.record).toMatchObject({ review: true, mistake: 'missed 2 highs' })
+  })
+
   it('puts the assigned values back when override is turned off', async () => {
     saveAssignments({ eventKey: '2027demo', scoutName: 'Amy', matches: [{ matchNumber: 2, station: 'blue2', teamNumber: 6083 }] })
     renderWithUi(<ScoutApp season={demoSeason} roster={['Amy']} eventKey="2027demo" />)
