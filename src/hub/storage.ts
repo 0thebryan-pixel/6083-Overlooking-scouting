@@ -3,6 +3,7 @@
 import { get, set } from 'idb-keyval'
 import type { MatchRecord } from '../core/match'
 import type { PickRow } from '../core/picklist'
+import type { SbPredictions } from '../core/statbotics'
 import type { EventTeam, ScheduledMatch } from '../core/tba'
 
 const RECORDS_KEY = 'hub.records'
@@ -52,6 +53,23 @@ export async function loadPicklist(): Promise<StoredPicklist | undefined> {
 
 export async function savePicklist(p: StoredPicklist): Promise<void> {
   await set(PICKLIST_KEY, p)
+}
+
+const STATBOTICS_KEY = 'hub.statbotics'
+
+/** Statbotics predictions saved on the hub, with when they were fetched or pasted. */
+export interface StoredStatbotics {
+  eventKey: string
+  updatedAt: string
+  matches: SbPredictions
+}
+
+export async function loadStatbotics(): Promise<StoredStatbotics | undefined> {
+  return get<StoredStatbotics>(STATBOTICS_KEY)
+}
+
+export async function saveStatbotics(sb: StoredStatbotics): Promise<void> {
+  await set(STATBOTICS_KEY, sb)
 }
 
 const NOTES_KEY = 'hub.notes'
