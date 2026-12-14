@@ -1,5 +1,6 @@
 // Front-end: hub "Check" page. Lists each match's scouted totals vs TBA's official breakdown,
 // flags mismatches (with the scouts involved) and missing QR codes, and refreshes TBA data.
+// Above that, conflicts (two entries for one team in one match) can be edited or disabled.
 import { useMemo, useState } from 'react'
 import { Badge, Box, Button, HStack, SegmentGroup, Stack, Text } from '@chakra-ui/react'
 import { DataTable, EmptyState, TitleBar, toaster, type DataColumn } from '@team6083/ui'
@@ -9,7 +10,10 @@ import { fetchEvent } from '../core/tba'
 import { validateEvent, type AllianceValidation, type MatchValidation } from '../core/validation'
 import type { MessageKey } from '../i18n/i18n'
 import { useLang } from '../i18n/LangContext'
-import { saveEvent, type StoredEvent } from './storage'
+import type { MatchRecord } from '../core/match'
+import { updateRecord } from '../core/records'
+import { ConflictPanel } from './ConflictPanel'
+import { saveEvent, saveRecords, type StoredEvent } from './storage'
 import { useHubData } from './useHubData'
 
 const STATUS: Record<MatchValidation['status'], { color: string; key: MessageKey }> = {
@@ -21,7 +25,15 @@ const STATUS: Record<MatchValidation['status'], { color: string; key: MessageKey
 
 export function CheckPage({ season }: { season: Season }) {
   const { t } = useLang()
-  const { records, event: loadedEvent, loading } = useHubData()
+  const { records: loadedRecords, event: loadedEvent, loading } = useHubData()
+  const [edited, setEdited] = useState<MatchRecord[]>()
+  const records = edited ?? loadedRecords
+  const changeRecord = (old: MatchRecord, updated: MatchRecord) => {
+    if (!records) return
+    const next = updateRecord(records, old, updated)
+    setEdited(next)
+    void saveRecords(next)
+  }
   const [event, setEvent] = useState<StoredEvent | null>()
   const [filter, setFilter] = useState<'problems' | 'all'>('problems')
   const [busy, setBusy] = useState(false)
@@ -96,6 +108,7 @@ export function CheckPage({ season }: { season: Season }) {
           </Button>
         }
       />
+      {records && <ConflictPanel season={season} records={records} onChange={changeRecord} />}
       <HStack gap="2" wrap="wrap">
         {(Object.keys(STATUS) as MatchValidation['status'][]).map((s) => (
           <Badge key={s} colorPalette={STATUS[s].color} size="lg">

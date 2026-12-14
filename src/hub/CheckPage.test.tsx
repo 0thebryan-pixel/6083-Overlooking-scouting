@@ -1,13 +1,14 @@
 // Tests: UI smoke test. A mismatched match shows up with its difference.
 import 'fake-indexeddb/auto'
-import { screen } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { STATIONS, type Station } from '../core/match'
 import { demoSeason } from '../seasons/demo'
 import { makeRecord } from '../test/fixtures'
 import { renderWithUi } from '../test-utils'
 import { CheckPage } from './CheckPage'
-import { saveEvent, saveRecords } from './storage'
+import { loadRecords, saveEvent, saveRecords } from './storage'
 
 describe('CheckPage', () => {
   it('lists a mismatch against TBA', async () => {
@@ -29,5 +30,37 @@ describe('CheckPage', () => {
     })
     renderWithUi(<CheckPage season={demoSeason} />)
     expect(await screen.findByText('High goals: 3 / 5 (-2)')).toBeInTheDocument()
+  })
+  const conflictSetup = async () => {
+    localStorage.setItem('scout.lang', 'en')
+    const a = makeRecord(6508, 1, 2, 'red1')
+    const b = makeRecord(6508, 1, 4, 'red2', {})
+    b.header = { ...b.header, scoutName: 'B' }
+    await saveRecords([a, b])
+    await saveEvent({ eventKey: '2027demo', source: 'pasted', updatedAt: '', teams: [], schedule: [] })
+    renderWithUi(<CheckPage season={demoSeason} />)
+    expect(await screen.findByText('Match 1 · 6508')).toBeInTheDocument()
+  }
+
+  it('flags two entries for the same team in one match and can disable one', async () => {
+    await conflictSetup()
+    fireEvent.click(within(screen.getByLabelText('B · red2')).getByRole('button', { name: 'Disable' }))
+    await waitFor(() => expect(screen.queryByText('Match 1 · 6508')).not.toBeInTheDocument())
+    expect((await loadRecords()).find((r) => r.header.scoutName === 'B')?.disabled).toBe(true)
+    expect(screen.getByText('Disabled entries (left out of stats)')).toBeInTheDocument()
+  })
+
+  it('lets the lead fix the team number on one conflicting entry', async () => {
+    await conflictSetup()
+    // Type at human speed: back-to-back keys race the number box's caret updates in jsdom.
+    const user = userEvent.setup({ delay: 100 })
+    const row = screen.getByLabelText('B · red2')
+    await user.click(within(row).getByRole('button', { name: 'Edit' }))
+    const team = within(row).getByLabelText('Team number')
+    await user.clear(team)
+    await user.type(team, '1678')
+    await user.click(within(row).getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(screen.queryByText('Match 1 · 6508')).not.toBeInTheDocument())
+    expect((await loadRecords()).find((r) => r.header.scoutName === 'B')?.header.teamNumber).toBe(1678)
   })
 })
