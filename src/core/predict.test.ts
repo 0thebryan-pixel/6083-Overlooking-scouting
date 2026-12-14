@@ -1,6 +1,6 @@
 // Tests: simple match score predictions from each team's average points.
 import { describe, expect, it } from 'vitest'
-import { predictMatch } from './predict'
+import { normalCdf, predictMatch, predictRp } from './predict'
 import { teamStats } from './stats'
 import { STATIONS, type Station } from './match'
 import type { ScheduledMatch } from './tba'
@@ -32,5 +32,42 @@ describe('predictMatch', () => {
 
   it('calls it even when the totals tie', () => {
     expect(predictMatch(match, []).favourite).toBe('even')
+    expect(predictMatch(match, []).redWin).toBe(0.5)
+  })
+
+  it('gives a win chance from averages and spread', () => {
+    // Red teams vary (SD > 0), blue are steady; red is ahead on average.
+    const recs = [
+      ...[100, 101, 102].flatMap((t) => [makeRecord(t, 1, 2), makeRecord(t, 2, 6)]),
+      ...[103, 104, 105].flatMap((t) => [makeRecord(t, 1, 3), makeRecord(t, 2, 3)]),
+    ]
+    const p = predictMatch(match, teamStats(recs, demoSeason))
+    expect(p.redWin).toBeGreaterThan(0.6)
+    expect(p.redWin).toBeLessThan(1)
+  })
+
+  it('is certain when nobody varies', () => {
+    const recs = [makeRecord(100, 1, 5), makeRecord(103, 1, 1)]
+    expect(predictMatch(match, teamStats(recs, demoSeason)).redWin).toBe(1)
+  })
+})
+
+describe('normalCdf', () => {
+  it('matches known values', () => {
+    expect(normalCdf(0)).toBeCloseTo(0.5, 4)
+    expect(normalCdf(1.96)).toBeCloseTo(0.975, 3)
+    expect(normalCdf(-1)).toBeCloseTo(0.1587, 3)
+  })
+})
+
+describe('predictRp', () => {
+  it('predicts a bonus RP when the alliance reaches 90% of the threshold', () => {
+    // demo bonus: 100+ alliance points. Red: 3 x 34 = 102 points; blue: 3 x 6 = 18.
+    const recs = [100, 101, 102].map((t) => makeRecord(t, 1, 8)).concat([103, 104, 105].map((t) => makeRecord(t, 1, 1)))
+    const rp = predictRp(match, teamStats(recs, demoSeason), demoSeason)
+    expect(rp.red.bonus).toEqual(['big_score'])
+    expect(rp.blue.bonus).toEqual([])
+    expect(rp.red.expected).toBeCloseTo(3 + 1, 1)
+    expect(rp.blue.expected).toBeCloseTo(0, 1)
   })
 })

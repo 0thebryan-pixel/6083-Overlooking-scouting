@@ -18,11 +18,11 @@ const allianceTeams = (m: ScheduledMatch, color: 'red' | 'blue') => STATIONS.fil
 export function ourMatches(schedule: ScheduledMatch[], us: number): OurMatch[] {
   return schedule
     .filter((m) => !m.played)
-    .flatMap((m) => {
+    .flatMap((m): OurMatch[] => {
       const red = allianceTeams(m, 'red')
       const blue = allianceTeams(m, 'blue')
-      if (red.includes(us)) return [{ match: m.matchNumber, alliance: 'red' as const, partners: red.filter((t) => t !== us), opponents: blue }]
-      if (blue.includes(us)) return [{ match: m.matchNumber, alliance: 'blue' as const, partners: blue.filter((t) => t !== us), opponents: red }]
+      if (red.includes(us)) return [{ match: m.matchNumber, alliance: 'red', partners: red.filter((t) => t !== us), opponents: blue }]
+      if (blue.includes(us)) return [{ match: m.matchNumber, alliance: 'blue', partners: blue.filter((t) => t !== us), opponents: red }]
       return []
     })
 }
