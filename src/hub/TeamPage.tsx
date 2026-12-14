@@ -75,6 +75,83 @@ export function TeamPage({ season, team }: { season: Season; team: number }) {
   const myTags = counts.get(team) ?? []
   const categories = [...new Set(season.tags.map((tg) => tg.category ?? 'Other'))]
 
+  const chartCard = metric && stat ? (
+        <Stack gap="3" borderWidth="1px" rounded="l3" p="4">
+          <HStack justify="space-between" align="start" wrap="wrap" gap="3">
+            <Stack gap="0">
+              <Heading size="lg">{columns.find((c) => c.key === metric)?.label}</Heading>
+              <Text color="fg.muted" fontSize="lg">
+                {team}
+              </Text>
+            </Stack>
+            <SegmentGroup.Root size="sm" value={split ? 'split' : 'one'} onValueChange={(e) => setSplit(e.value === 'split')}>
+              <SegmentGroup.Indicator />
+              <SegmentGroup.Items
+                items={[
+                  { value: 'one', label: t('one') },
+                  { value: 'split', label: t('split') },
+                ]}
+              />
+            </SegmentGroup.Root>
+          </HStack>
+          <Wrap gap="2" align="center">
+            {series.map((s, i) => (
+              <TagChip
+                key={s.team}
+                dot
+                palette={SERIES_COLORS[i].split('.')[0]}
+                end={
+                  i > 0 ? (
+                    <Box as="button" aria-label={`${t('remove')} ${s.team}`} onClick={() => setExtra(extra.filter((x) => x !== s.team))}>
+                      <LuX />
+                    </Box>
+                  ) : undefined
+                }
+              >
+                {s.team}
+              </TagChip>
+            ))}
+            {series.length < MAX_TEAMS && teamItems.items.length > 0 && (
+              <Select.Root
+                collection={teamItems}
+                size="sm"
+                width="36"
+                value={[]}
+                onValueChange={(e) => e.value[0] && setExtra([...extra, Number(e.value[0])])}
+              >
+                <Select.HiddenSelect />
+                <Select.Control>
+                  <Select.Trigger aria-label={t('addTeam')}>
+                    <Select.ValueText placeholder={`+ ${t('addTeam')}`} />
+                  </Select.Trigger>
+                </Select.Control>
+                <Portal>
+                  <Select.Positioner>
+                    <Select.Content>
+                      {teamItems.items.map((item) => (
+                        <Select.Item key={item.value} item={item}>
+                          {item.label}
+                        </Select.Item>
+                      ))}
+                    </Select.Content>
+                  </Select.Positioner>
+                </Portal>
+              </Select.Root>
+            )}
+          </Wrap>
+          <MatchBars metric={metric} series={series} split={split} selected={selected} onSelect={setSelected} xLabel={t('matchNumberAxis')} />
+          <HStack justify="space-between">
+            <Text color="fg.muted" fontSize="sm">
+              {selected ? `${selected.team} · ${t('matchN', { n: selected.match })}` : t('tapBarHint')}
+            </Text>
+            <Button size="sm" variant="subtle" disabled={!selected} asChild={!!selected}>
+              {selected ? <a href={`#/hub/matches?m=${selected.match}`}>{t('goToMatch')}</a> : <span>{t('goToMatch')}</span>}
+            </Button>
+          </HStack>
+        </Stack>
+  ) : null
+  const pointsSelected = !!metric && pointCols.some((c) => c.key === metric)
+
   return (
     <Stack gap="5">
       <HStack justify="space-between" gap="2">
@@ -170,85 +247,11 @@ export function TeamPage({ season, team }: { season: Season; team: number }) {
           )}
           <SectionHeader>{t('totalsData')}</SectionHeader>
           <DatapointTable rows={rowsFor(pointCols)} selected={metric} onSelect={setMetric} labels={labels} />
+          {pointsSelected && chartCard}
           <SectionHeader>{t('actionData')}</SectionHeader>
           <DatapointTable rows={rowsFor(otherCols)} selected={metric} onSelect={setMetric} labels={labels} />
+          {!pointsSelected && chartCard}
         </>
-      )}
-
-      {metric && stat && (
-        <Stack gap="3" borderWidth="1px" rounded="l3" p="4">
-          <HStack justify="space-between" align="start" wrap="wrap" gap="3">
-            <Stack gap="0">
-              <Heading size="lg">{columns.find((c) => c.key === metric)?.label}</Heading>
-              <Text color="fg.muted" fontSize="lg">
-                {team}
-              </Text>
-            </Stack>
-            <SegmentGroup.Root size="sm" value={split ? 'split' : 'one'} onValueChange={(e) => setSplit(e.value === 'split')}>
-              <SegmentGroup.Indicator />
-              <SegmentGroup.Items
-                items={[
-                  { value: 'one', label: t('one') },
-                  { value: 'split', label: t('split') },
-                ]}
-              />
-            </SegmentGroup.Root>
-          </HStack>
-          <Wrap gap="2" align="center">
-            {series.map((s, i) => (
-              <TagChip
-                key={s.team}
-                dot
-                palette={SERIES_COLORS[i].split('.')[0]}
-                end={
-                  i > 0 ? (
-                    <Box as="button" aria-label={`${t('remove')} ${s.team}`} onClick={() => setExtra(extra.filter((x) => x !== s.team))}>
-                      <LuX />
-                    </Box>
-                  ) : undefined
-                }
-              >
-                {s.team}
-              </TagChip>
-            ))}
-            {series.length < MAX_TEAMS && teamItems.items.length > 0 && (
-              <Select.Root
-                collection={teamItems}
-                size="sm"
-                width="36"
-                value={[]}
-                onValueChange={(e) => e.value[0] && setExtra([...extra, Number(e.value[0])])}
-              >
-                <Select.HiddenSelect />
-                <Select.Control>
-                  <Select.Trigger aria-label={t('addTeam')}>
-                    <Select.ValueText placeholder={`+ ${t('addTeam')}`} />
-                  </Select.Trigger>
-                </Select.Control>
-                <Portal>
-                  <Select.Positioner>
-                    <Select.Content>
-                      {teamItems.items.map((item) => (
-                        <Select.Item key={item.value} item={item}>
-                          {item.label}
-                        </Select.Item>
-                      ))}
-                    </Select.Content>
-                  </Select.Positioner>
-                </Portal>
-              </Select.Root>
-            )}
-          </Wrap>
-          <MatchBars metric={metric} series={series} split={split} selected={selected} onSelect={setSelected} xLabel={t('matchNumberAxis')} />
-          <HStack justify="space-between">
-            <Text color="fg.muted" fontSize="sm">
-              {selected ? `${selected.team} · ${t('matchN', { n: selected.match })}` : t('tapBarHint')}
-            </Text>
-            <Button size="sm" variant="subtle" disabled={!selected} asChild={!!selected}>
-              {selected ? <a href={`#/hub/matches?m=${selected.match}`}>{t('goToMatch')}</a> : <span>{t('goToMatch')}</span>}
-            </Button>
-          </HStack>
-        </Stack>
       )}
 
       {myTags.length > 0 && (

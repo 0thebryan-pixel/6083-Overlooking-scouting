@@ -48,8 +48,8 @@ function OneChart({ metric, series, colors, selected, onSelect, xLabel }: Omit<P
     series: series.map((s, i) => ({ name: `t${s.team}`, label: String(s.team), color: colors[i] })),
   })
   return (
-    <Chart.Root maxH="xs" chart={chart} aria-label={`${metric} chart`}>
-      <BarChart data={chart.data} barGap={0}>
+    <Chart.Root h="72" chart={chart} aria-label={`${metric} chart`}>
+      <BarChart responsive data={chart.data} barGap={0} style={{ width: "100%", height: "100%" }}>
         <CartesianGrid stroke={chart.color('border.muted')} vertical={false} />
         <XAxis dataKey={chart.key('x')} tickLine={false} axisLine={false} label={{ value: xLabel, position: 'insideBottom', offset: -2 }} />
         <YAxis tickLine={false} axisLine={false} width={36} />
@@ -66,7 +66,7 @@ function OneChart({ metric, series, colors, selected, onSelect, xLabel }: Omit<P
                     key={i}
                     cursor="pointer"
                     onClick={() => onSelect({ team, match })}
-                    stroke={isSel ? chart.color('fg') : row[`flag${team}`] ? chart.color('fg.error') : undefined}
+                    stroke={isSel ? chart.color('fg') : row[`flag${team}`] ? chart.color('fg') : undefined}
                     strokeWidth={isSel || row[`flag${team}`] ? 2 : 0}
                     strokeDasharray={row[`flag${team}`] && !isSel ? '4 2' : undefined}
                   />
