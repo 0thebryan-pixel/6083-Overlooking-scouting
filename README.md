@@ -19,6 +19,7 @@ npm run build      # production build into dist/
 ## Docs
 
 - [Build plan and tickets](docs/BUILD_PLAN.md): the ordered plan for building the system.
+- [Hand-test checklist](docs/TEST_CHECKLIST.md)
 - [Glossary](CONTEXT.md): the words we use in code and docs.
 - Guides (English / 繁體中文):
   - Scout guide: [EN](docs/guides/scout-guide.en.md) · [中文](docs/guides/scout-guide.zh-TW.md)
