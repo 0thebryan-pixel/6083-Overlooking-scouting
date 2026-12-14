@@ -1,7 +1,8 @@
 // Front-end: top-level app shell built on the team UI library (@team6083/ui AppShell).
-// Pages: Scout (phones); Scan, Matches, Teams, Pick list, and a Manage group (hub laptop). Language lives in the account menu.
+// Pages: Scout (phones); Scan, Matches, Teams, Pick list, Strategy and Manage groups (hub laptop), Settings (scout roster). Language lives in the account menu.
+import { useState } from 'react'
 import { AccountMenu, AppShell, LanguageMenu, PageColumn, Toaster, UiProvider } from '@team6083/ui'
-import { LuCalendarDays, LuChartColumn, LuClipboardCheck, LuClipboardList, LuDatabase, LuListOrdered, LuSettings, LuSmartphone, LuSwords, LuScanLine, LuUsers, LuLightbulb, LuTags, LuHandshake, LuTrophy } from 'react-icons/lu'
+import { LuCalendarDays, LuChartColumn, LuClipboardCheck, LuClipboardList, LuDatabase, LuListOrdered, LuSettings, LuSmartphone, LuSwords, LuScanLine, LuUsers, LuLightbulb, LuTags, LuHandshake, LuTrophy, LuSlidersHorizontal } from 'react-icons/lu'
 import { EVENT_KEY, ROSTER, SEASON, SHIFT_LENGTH, TEAM_NUMBER } from './config/team'
 import { EventPanel } from './hub/EventPanel'
 import { HubApp } from './hub/HubApp'
@@ -20,6 +21,8 @@ import { TeamPage } from './hub/TeamPage'
 import { TagsPage } from './hub/TagsPage'
 import { PartnersPage } from './hub/PartnersPage'
 import { RankingsPage } from './hub/RankingsPage'
+import { clearRoster, loadRoster, saveRoster } from './settings/roster'
+import { SettingsPage } from './settings/SettingsPage'
 
 const LANGUAGES = [
   { value: 'zh-TW', label: '繁體中文' },
@@ -29,6 +32,7 @@ const LANGUAGES = [
 function Shell() {
   const { t, lang, setLang } = useLang()
   const { route, params } = useHashLocation()
+  const [roster, setRoster] = useState(() => loadRoster(ROSTER))
   return (
     <UiProvider locale={lang}>
       <AppShell
@@ -60,6 +64,7 @@ function Shell() {
               { href: '#/hub/rotation', label: t('tabRotation'), icon: <LuUsers />, active: route === '/hub/rotation' },
               { href: '#/hub/event', label: t('tabEvent'), icon: <LuCalendarDays />, active: route === '/hub/event' },
               { href: '#/hub/data', label: t('tabData'), icon: <LuDatabase />, active: route === '/hub/data' },
+              { href: '#/settings', label: t('tabSettings'), icon: <LuSlidersHorizontal />, active: route === '/settings' },
             ],
           },
         ]}
@@ -71,7 +76,17 @@ function Shell() {
       >
         {route === '/scout' && (
           <PageColumn>
-            <ScoutApp season={SEASON} roster={ROSTER} eventKey={EVENT_KEY} />
+            <ScoutApp season={SEASON} roster={roster} eventKey={EVENT_KEY} />
+          </PageColumn>
+        )}
+        {route === '/settings' && (
+          <PageColumn>
+            <SettingsPage
+              roster={roster}
+              defaultRoster={ROSTER}
+              onSave={(next) => (saveRoster(next), setRoster(next))}
+              onReset={() => (clearRoster(), setRoster(ROSTER))}
+            />
           </PageColumn>
         )}
         {route === '/snapshot' && (
@@ -120,7 +135,7 @@ function Shell() {
             <CheckPage season={SEASON} />
           </PageColumn>
         )}
-        {route === '/hub/rotation' && <RotationPage roster={ROSTER} shiftLength={SHIFT_LENGTH} />}
+        {route === '/hub/rotation' && <RotationPage roster={roster} shiftLength={SHIFT_LENGTH} />}
         {route === '/hub/data' && (
           <PageColumn>
             <DataPage season={SEASON} />
