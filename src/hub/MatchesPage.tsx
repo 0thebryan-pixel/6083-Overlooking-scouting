@@ -104,7 +104,7 @@ export function MatchesPage({ season, ourTeam, initialMatch }: { season: Season;
         borderWidth="3px"
         borderColor={winner === color ? 'fg' : 'transparent'}
         fontWeight={winner === color ? 'bold' : 'normal'}
-        fontSize={{ base: 'md', md: 'lg' }}
+        fontSize={{ base: 'sm', sm: 'md', md: 'lg' }}
         fontVariantNumeric="tabular-nums"
       >
         {STATIONS.filter((s) => s.startsWith(color)).map((s) => (
@@ -132,9 +132,13 @@ export function MatchesPage({ season, ourTeam, initialMatch }: { season: Season;
           setSelected(m.matchNumber)
           window.scrollTo({ top: 0, behavior: 'smooth' })
         }}
-        templateColumns={sbMatches ? '3rem 1fr 4rem 4.5rem 3rem' : '3rem 1fr 4rem 3rem'}
+        templateColumns={
+          sbMatches
+            ? { base: '2rem minmax(0,1fr) 3rem 3.25rem 2.25rem', sm: '3rem minmax(0,1fr) 4rem 4.5rem 3rem' }
+            : { base: '2.25rem minmax(0,1fr) 3.25rem 2.5rem', sm: '3rem minmax(0,1fr) 4rem 3rem' }
+        }
+        columnGap={{ base: '1', sm: '2' }}
         alignItems="center"
-        gap="2"
         py="2"
         px="1"
         w="full"
@@ -142,7 +146,7 @@ export function MatchesPage({ season, ourTeam, initialMatch }: { season: Season;
         borderBottomWidth="1px"
         bg={isOurs(m) ? 'green.subtle' : m.matchNumber === previewMatch?.matchNumber ? 'bg.muted' : undefined}
       >
-        <Stack gap="0.5" align="center" fontSize="lg">
+        <Stack gap="0.5" align="center" fontSize={{ base: 'md', sm: 'lg' }}>
           <Text fontVariantNumeric="tabular-nums">{m.matchNumber}</Text>
           {m.played ? <LuCheck /> : <LuClock />}
         </Stack>
