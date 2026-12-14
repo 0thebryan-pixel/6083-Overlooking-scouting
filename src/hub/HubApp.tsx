@@ -90,7 +90,7 @@ export function HubApp({ season }: { season: Season }) {
           <Alert.Indicator />
           <Alert.Title>{t('conflictsOnScan', { n: conflicts })}</Alert.Title>
           <Button asChild size="xs" variant="outline" ms="auto">
-            <a href="#/check">{t('openCheck')}</a>
+            <a href="#/hub/check">{t('openCheck')}</a>
           </Button>
         </Alert.Root>
       )}

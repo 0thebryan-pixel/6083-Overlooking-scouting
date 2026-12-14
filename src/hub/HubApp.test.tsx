@@ -6,7 +6,8 @@ import { encodeRecord, toFrames } from '../core/qr'
 import { renderWithUi } from '../test-utils'
 import { demoSeason } from '../seasons/demo'
 import { HubApp } from './HubApp'
-import { loadRecords } from './storage'
+import { loadRecords, saveRecords } from './storage'
+import { makeRecord } from '../test/fixtures'
 
 describe('HubApp', () => {
   beforeEach(() => localStorage.setItem('scout.lang', 'en'))
@@ -44,5 +45,12 @@ describe('HubApp', () => {
     expect(await screen.findByText('Not a scouting QR code')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Stop camera' }))
     expect(screen.queryByText('Not a scouting QR code')).not.toBeInTheDocument()
+  })
+  it('links conflicts to the Check page', async () => {
+    const b = makeRecord(6508, 1, 2, 'red2')
+    await saveRecords([makeRecord(6508, 1, 1), { ...b, header: { ...b.header, scoutName: 'B' } }])
+    renderWithUi(<HubApp season={demoSeason} />)
+    const link = await screen.findByRole('link', { name: 'Resolve on Check page' })
+    expect(link).toHaveAttribute('href', '#/hub/check')
   })
 })
