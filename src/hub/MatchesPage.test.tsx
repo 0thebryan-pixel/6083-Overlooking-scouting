@@ -1,6 +1,6 @@
 // Tests: UI smoke test. The schedule shows predictions and previews our next match by default.
 import 'fake-indexeddb/auto'
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { demoSeason } from '../seasons/demo'
 import { makeRecord } from '../test/fixtures'
@@ -24,7 +24,16 @@ describe('MatchesPage', () => {
     renderWithUi(<MatchesPage season={demoSeason} ourTeam={6083} />)
     expect(await screen.findByText('Match 2 preview')).toBeInTheDocument()
     expect(screen.getByText('OVERLOOKING')).toBeInTheDocument()
-    expect(screen.getAllByText('22 – 0').length).toBeGreaterThan(0)
-    expect(screen.getByText('30 – 20')).toBeInTheDocument()
+    const played = screen.getByRole('button', { name: 'match 1' })
+    expect(within(played).getByText('30')).toBeInTheDocument()
+    expect(within(played).getByText('20')).toBeInTheDocument()
+    const next = screen.getByRole('button', { name: 'match 2' })
+    expect(within(next).getByText('22')).toBeInTheDocument()
+    expect(within(next).getByText(/Win \d+%/)).toBeInTheDocument()
+  })
+
+  it('opens the match given in the link', async () => {
+    renderWithUi(<MatchesPage season={demoSeason} ourTeam={6083} initialMatch={1} />)
+    expect(await screen.findByText('Match 1 preview')).toBeInTheDocument()
   })
 })
