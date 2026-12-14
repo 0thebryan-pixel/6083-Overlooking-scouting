@@ -9,6 +9,7 @@ import { QrLoop } from '../scout/QrLoop'
 import type { Season } from '../core/season'
 import { statColumns, teamStats, type Summary3, type TeamStat } from '../core/stats'
 import { useLang } from '../i18n/LangContext'
+import { TeamLink } from './parts'
 import { useHubData } from './useHubData'
 
 type Measure = keyof Summary3
@@ -35,9 +36,7 @@ export function TeamsPage({ season, ourTeam }: { season: Season; ourTeam: number
       sortValue: (s) => s.team,
       cell: (s) => (
         <Stack gap="0">
-          <Text fontWeight="medium" fontVariantNumeric="tabular-nums">
-            {s.team}
-          </Text>
+          <TeamLink team={s.team} />
           {names.get(s.team) ? (
             <Text color="fg.muted" fontSize="xs" truncate maxW="40">
               {names.get(s.team)}

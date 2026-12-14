@@ -50,3 +50,14 @@ export async function loadPicklist(): Promise<StoredPicklist | undefined> {
 export async function savePicklist(p: StoredPicklist): Promise<void> {
   await set(PICKLIST_KEY, p)
 }
+
+const NOTES_KEY = 'hub.notes'
+
+/** Hub notes per team (Team page "Notes" box). */
+export async function loadNotes(): Promise<Record<number, string>> {
+  return (await get<Record<number, string>>(NOTES_KEY)) ?? {}
+}
+
+export async function saveNotes(notes: Record<number, string>): Promise<void> {
+  await set(NOTES_KEY, notes)
+}

@@ -15,7 +15,8 @@ import type { Lang } from './i18n/i18n'
 import { LangProvider, useLang } from './i18n/LangContext'
 import { ScoutApp } from './scout/ScoutApp'
 import { SnapshotPage } from './SnapshotPage'
-import { useHashRoute } from './useHashRoute'
+import { useHashLocation } from './useHashRoute'
+import { TeamPage } from './hub/TeamPage'
 
 const LANGUAGES = [
   { value: 'zh-TW', label: '繁體中文' },
@@ -24,7 +25,7 @@ const LANGUAGES = [
 
 function Shell() {
   const { t, lang, setLang } = useLang()
-  const route = useHashRoute()
+  const { route, params } = useHashLocation()
   return (
     <UiProvider locale={lang}>
       <AppShell
@@ -37,7 +38,7 @@ function Shell() {
           { href: '#/snapshot', label: t('tabSnapshot'), icon: <LuSmartphone />, active: route === '/snapshot' },
           { href: '#/hub/scan', label: t('tabScan'), icon: <LuScanLine />, active: route === '/hub/scan' },
           { href: '#/hub/matches', label: t('tabMatches'), icon: <LuSwords />, active: route === '/hub/matches' },
-          { href: '#/hub/teams', label: t('tabTeams'), icon: <LuChartColumn />, active: route === '/hub/teams' },
+          { href: '#/hub/teams', label: t('tabTeams'), icon: <LuChartColumn />, active: route === '/hub/teams' || route === '/hub/team' },
           { href: '#/hub/picklist', label: t('tabPicklist'), icon: <LuListOrdered />, active: route === '/hub/picklist' },
           {
             label: t('tabManage'),
@@ -77,6 +78,11 @@ function Shell() {
           </PageColumn>
         )}
         {route === '/hub/teams' && <TeamsPage season={SEASON} ourTeam={TEAM_NUMBER} />}
+        {route === '/hub/team' && (
+          <PageColumn>
+            <TeamPage season={SEASON} team={Number(params.get('n') ?? TEAM_NUMBER)} />
+          </PageColumn>
+        )}
         {route === '/hub/picklist' && (
           <PageColumn>
             <PicklistPage season={SEASON} />
