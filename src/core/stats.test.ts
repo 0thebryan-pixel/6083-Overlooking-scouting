@@ -46,6 +46,11 @@ describe('teamStats', () => {
     expect(teamStats(withPractice, demoSeason, { includePractice: true }).find((t) => t.team === 6083)!.matches).toBe(2)
   })
 
+  it('leaves disabled records out', () => {
+    const withDisabled = [...records, rec(6083, 99, 20, { disabled: true })]
+    expect(teamStats(withDisabled, demoSeason).find((t) => t.team === 6083)!.matches).toBe(1)
+  })
+
   it('counts no-shows apart and keeps them out of the averages', () => {
     const s = teamStats([rec(1, 1, 4), rec(1, 2, 0, { noShow: true })], demoSeason)[0]
     expect(s.matches).toBe(1)

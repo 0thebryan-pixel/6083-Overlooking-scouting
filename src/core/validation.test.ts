@@ -45,6 +45,11 @@ describe('validateEvent', () => {
     expect(m.status).toBe('waiting')
   })
 
+  it('ignores disabled records', () => {
+    const records = fullMatch(1, [1, 2, 3, 0, 0, 4]).map((r) => ({ ...r, disabled: true }))
+    expect(validateEvent(records, [played(1, 6, 4)], demoSeason)[0].status).toBe('incomplete')
+  })
+
   it('ignores practice records', () => {
     const records = fullMatch(1, [1, 2, 3, 0, 0, 4]).map((r) => ({ ...r, header: { ...r.header, practice: true } }))
     expect(validateEvent(records, [played(1, 6, 4)], demoSeason)[0].status).toBe('incomplete')

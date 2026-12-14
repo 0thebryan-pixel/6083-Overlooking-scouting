@@ -73,7 +73,7 @@ function perMatch(records: MatchRecord[], season: Season) {
 }
 
 export function teamStats(records: MatchRecord[], season: Season, opts: StatOptions = {}): TeamStat[] {
-  const used = records.filter((r) => opts.includePractice || !r.header.practice)
+  const used = records.filter((r) => !r.disabled && (opts.includePractice || !r.header.practice))
   const byTeam = new Map<number, ReturnType<typeof perMatch>>()
   for (const m of perMatch(used, season)) byTeam.set(m.team, [...(byTeam.get(m.team) ?? []), m])
 

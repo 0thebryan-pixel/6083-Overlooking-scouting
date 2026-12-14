@@ -29,7 +29,7 @@ export interface MatchValidation {
 const round1 = (n: number) => Math.round(n * 10) / 10
 
 export function validateEvent(records: MatchRecord[], schedule: ScheduledMatch[], season: Season, tolerance = 0): MatchValidation[] {
-  const real = records.filter((r) => !r.header.practice)
+  const real = records.filter((r) => !r.disabled && !r.header.practice)
   return schedule.map((m) => {
     const inMatch = real.filter((r) => r.header.matchNumber === m.matchNumber)
     const alliance = (color: 'red' | 'blue'): AllianceValidation => {
