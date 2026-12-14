@@ -278,6 +278,12 @@ describe('ScoutApp', () => {
     expect(decoded.ok && decoded.record.start).toBe('@18,47') // centre of our half (18,45), nudged down twice
   })
 
+  it('goes back from the start step to fix the match info', async () => {
+    await startDemoMatchNoProceed()
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    expect(screen.getByText('Start match')).toBeInTheDocument()
+  })
+
   it('keeps the dragged robot on our alliance half', async () => {
     await startDemoMatchNoProceed()
     const user = userEvent.setup()

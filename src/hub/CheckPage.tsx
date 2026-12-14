@@ -48,7 +48,10 @@ export function CheckPage({ season }: { season: Season }) {
       return next
     })
   const [busy, setBusy] = useState(false)
-  const [tolerance, setTolerance] = useState(() => Number(localStorage.getItem('hub.tolerance') ?? 10))
+  const [tolerance, setTolerance] = useState(() => {
+    const saved = Number(localStorage.getItem('hub.tolerance') ?? 10)
+    return Number.isFinite(saved) ? saved : 10
+  })
   const changeTolerance = (n: number) => {
     const v = Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : 0
     setTolerance(v)

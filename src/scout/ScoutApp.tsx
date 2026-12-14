@@ -79,7 +79,8 @@ interface Props {
 export function ScoutApp({ season, roster, eventKey }: Props) {
   const { t } = useLang()
   const [saved] = useState(loadSession)
-  const [screen, setScreen] = useState<Screen>(saved?.screen ?? 'setup')
+  // A saved "start" screen from a season that no longer has a start step goes straight to the match.
+  const [screen, setScreen] = useState<Screen>(saved?.screen === 'start' && !season.start ? 'match' : (saved?.screen ?? 'setup'))
   const [assignments, setAssignments] = useState<ScoutAssignments | undefined>(loadAssignments)
   const [manual, setManual] = useState(false)
   const [scanning, setScanning] = useState(false)
@@ -377,6 +378,11 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
           keepAfterInline
           after={<Badge colorPalette={header.station.startsWith('red') ? 'red' : 'blue'}>{header.station}</Badge>}
           description={t('startStepHint')}
+          end={
+            <Button size="sm" variant="ghost" onClick={() => setScreen('setup')}>
+              <LuArrowLeft /> {t('back')}
+            </Button>
+          }
         />
         <StartStep
           config={season.start}
