@@ -1,6 +1,6 @@
 // Tests: match action log reducer and derived summary (counts, durations, points).
 import { describe, expect, it } from 'vitest'
-import { initialMatch, matchReducer, missingRequired, summarize, type MatchEvent, type MatchHeader, type MatchState } from './match'
+import { initialMatch, matchReducer, missingRequired, summarize, toRecord, type MatchEvent, type MatchHeader, type MatchState } from './match'
 import { demoSeason } from '../seasons/demo'
 
 const header: MatchHeader = {
@@ -191,5 +191,31 @@ describe('missingRequired', () => {
 
   it('asks for nothing when the robot was a no-show', () => {
     expect(missingRequired(play({ type: 'setNoShow', noShow: true }), demoSeason)).toEqual([])
+  })
+})
+
+describe('toRecord', () => {
+  it('drops all robot data for a no-show but keeps notes, so unticking no-show brings it back', () => {
+    const s = play(
+      { type: 'tap', action: 'score_high', t: 3 },
+      { type: 'incap', t: 5 },
+      { type: 'setEndgame', option: 'climb' },
+      { type: 'setTag', tag: 'driver_skill', value: 3 },
+      { type: 'setNotes', notes: 'never left the queue' },
+      { type: 'setNoShow', noShow: true },
+    )
+    expect(toRecord(s, demoSeason)).toEqual({ header, log: [], incap: [], noShow: true, endgame: undefined, tags: {}, notes: 'never left the queue' })
+    expect(toRecord(matchReducer(s, { type: 'setNoShow', noShow: false }, demoSeason), demoSeason).log).toHaveLength(1)
+  })
+
+  it('keeps actions the season marks as scored without the robot (human player)', () => {
+    const season = { ...demoSeason, actions: demoSeason.actions.map((a) => (a.id === 'score_low' ? { ...a, noShowOk: true } : a)) }
+    const s = [
+      { type: 'tap', action: 'score_low', t: 3 },
+      { type: 'tap', action: 'score_high', t: 4 },
+      { type: 'setNoShow', noShow: true },
+      { type: 'tap', action: 'score_low', t: 6 },
+    ].reduce((st, e) => matchReducer(st, e as MatchEvent, season), initialMatch(header, season))
+    expect(toRecord(s, season).log.map((a) => a.action)).toEqual(['score_low', 'score_low'])
   })
 })

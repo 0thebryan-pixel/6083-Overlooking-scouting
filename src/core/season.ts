@@ -20,6 +20,8 @@ export interface ActionDef {
   phases: string[]
   /** Points per tap (or per second for holds) in each phase; used for predictions. */
   points?: Partial<Record<string, number>>
+  /** Still recorded when the robot is a no-show (e.g. human-player scoring). */
+  noShowOk?: boolean
 }
 
 /** One choice of the endgame question, e.g. "Deep climb". */

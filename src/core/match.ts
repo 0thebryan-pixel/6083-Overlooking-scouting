@@ -66,7 +66,7 @@ export const isIncap = (s: MatchState) => s.incap.length > 0 && s.incap[s.incap.
 /** Can this action button be pressed right now? */
 export function canPress(s: MatchState, action: string, season: Season): boolean {
   const def = season.actions.find((a) => a.id === action)
-  return !!def && def.phases.includes(s.phase) && !isIncap(s) && !s.noShow && !s.holding
+  return !!def && def.phases.includes(s.phase) && !isIncap(s) && (!s.noShow || !!def.noShowOk) && !s.holding
 }
 
 const round1 = (n: number) => Math.round(n * 10) / 10
@@ -193,7 +193,11 @@ export type MatchRecord = Omit<MatchState, 'phase' | 'past' | 'future' | 'holdin
   disabled?: boolean
 }
 
-export function toRecord(s: MatchState): MatchRecord {
+/** The data that goes into the QR. A no-show keeps only notes and actions the season marks
+ *  noShowOk (human player); the rest stays in the phone's state so unticking brings it back. */
+export function toRecord(s: MatchState, season: Season): MatchRecord {
   const { header, log, incap, noShow, endgame, tags, notes } = s
-  return { header, log, incap, noShow, endgame, tags, notes }
+  if (!noShow) return { header, log, incap, noShow, endgame, tags, notes }
+  const keep = new Set(season.actions.filter((a) => a.noShowOk).map((a) => a.id))
+  return { header, log: log.filter((a) => keep.has(a.action)), incap: [], noShow, endgame: undefined, tags: {}, notes }
 }
