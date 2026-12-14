@@ -247,4 +247,17 @@ describe('ScoutApp', () => {
     const decoded = decodeRecord(loadPastQrs()[0].payload, demoSeason)
     expect(decoded.ok && decoded.record).toMatchObject({ noShow: true, log: [], tags: {} })
   })
+  it('opens a number wheel when the match box is held, and scrolling picks a number', async () => {
+    renderWithUi(<ScoutApp season={demoSeason} roster={['Amy']} eventKey="2027demo" />)
+    const box = screen.getByLabelText('Match number')
+    fireEvent.pointerDown(box)
+    await new Promise((r) => setTimeout(r, 500))
+    fireEvent.pointerUp(box)
+    const wheel = await screen.findByRole('listbox', { name: 'wheel' })
+    wheel.scrollTop = 44 * 11 // row 12
+    fireEvent.scroll(wheel)
+    expect(box).toHaveValue('12')
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    expect(screen.queryByRole('listbox', { name: 'wheel' })).not.toBeInTheDocument()
+  })
 })

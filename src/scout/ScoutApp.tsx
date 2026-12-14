@@ -53,6 +53,7 @@ import { CameraScanner } from '../shared/CameraScanner'
 import { headerFor, loadAssignments, saveAssignments } from './assignmentStore'
 import { loadPastQrs, replacePastQr, savePastQr } from './pastQrs'
 import { loadSession, saveSession } from './session'
+import { NumberWheel } from './NumberWheel'
 import { QrLoop } from './QrLoop'
 
 type Screen = 'setup' | 'match' | 'finish' | 'qr'
@@ -300,15 +301,13 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
           </Field.Root>
           <Field.Root>
             <Field.Label>{t('matchNumber')}</Field.Label>
-            <NumberInput.Root
-              key={`match-${formKey}`}
-              min={1}
-              value={header.matchNumber ? String(header.matchNumber) : ''}
-              onValueChange={(e) => goToMatch(Number.isNaN(e.valueAsNumber) ? 0 : e.valueAsNumber)}
-            >
-              <NumberInput.Control />
-              <NumberInput.Input inputMode="numeric" />
-            </NumberInput.Root>
+            <NumberWheel
+              value={header.matchNumber}
+              onChange={goToMatch}
+              max={Math.max(150, ...(assignments?.matches.map((m) => m.matchNumber) ?? []))}
+              doneLabel={t('done')}
+            />
+            <Field.HelperText>{t('wheelHint')}</Field.HelperText>
           </Field.Root>
           {!resting && (
             <>
