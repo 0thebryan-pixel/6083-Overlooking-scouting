@@ -133,7 +133,9 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
       e.type === 'reset' ? initialMatch(e.header, season) : matchReducer(s, e, season),
     saved?.match ?? initialMatch(header, season),
   )
-  const rosterItems = createListCollection({ items: roster.map((name) => ({ label: name, value: name })) })
+  // A name set by an assignment QR is shown in the list even if this phone's roster doesn't have it.
+  const names = header.scoutName && !roster.includes(header.scoutName) ? [header.scoutName, ...roster] : roster
+  const rosterItems = createListCollection({ items: names.map((name) => ({ label: name, value: name })) })
   const startedAt = useRef(saved?.startedAt ?? 0)
   const [payload, setPayload] = useState(saved?.payload ?? '')
   const now = () => (Date.now() - startedAt.current) / 1000
@@ -308,15 +310,16 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
               </Portal>
             </Select.Root>
           </Field.Root>
-          <Field.Root>
+          <Field.Root readOnly={assigned}>
             <Field.Label>{t('matchNumber')}</Field.Label>
             <NumberWheel
+              readOnly={assigned}
               value={header.matchNumber}
               onChange={goToMatch}
               max={Math.max(150, ...(assignments?.matches.map((m) => m.matchNumber) ?? []))}
               doneLabel={t('done')}
             />
-            <Field.HelperText>{t('wheelHint')}</Field.HelperText>
+            <Field.HelperText>{assigned ? t('lockedByQr') : t('wheelHint')}</Field.HelperText>
           </Field.Root>
           {!resting && (
             <>
@@ -707,7 +710,7 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
       )}
       {isCurrent && (
         <HStack gap="2" wrap="wrap" justify="center">
-          <FixMatchInfo header={match.header} onSave={saveFix} />
+          <FixMatchInfo header={match.header} onSave={saveFix} lockedByQr={!!assignments && !manual} />
           <MistakeNote initial={match.mistake ?? ''} onSave={saveMistake} />
         </HStack>
       )}
@@ -795,8 +798,11 @@ function MistakeNote({ initial, onSave }: { initial: string; onSave: (note: stri
   )
 }
 
-/** QR screen: lets the scout correct match number, team, station or practice before the hub scans. */
-function FixMatchInfo({ header, onSave }: { header: MatchHeader; onSave: (h: MatchHeader) => void }) {
+/**
+ * QR screen: lets the scout correct match number, team, station or practice before the hub scans.
+ * With an assignment QR (no override) the match, team and station are locked; only practice changes.
+ */
+function FixMatchInfo({ header, onSave, lockedByQr }: { header: MatchHeader; onSave: (h: MatchHeader) => void; lockedByQr?: boolean }) {
   const { t } = useLang()
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState(header)
@@ -816,20 +822,22 @@ function FixMatchInfo({ header, onSave }: { header: MatchHeader; onSave: (h: Mat
       <Card.Body>
         <Stack gap="4">
           <HStack gap="3">
-            <Field.Root>
+            <Field.Root readOnly={lockedByQr}>
               <Field.Label>{t('matchNumber')}</Field.Label>
               <NumberInput.Root
                 min={1}
+                readOnly={lockedByQr}
                 defaultValue={String(header.matchNumber)}
                 onValueChange={(e) => setDraft({ ...draft, matchNumber: Number.isNaN(e.valueAsNumber) ? 0 : e.valueAsNumber })}
               >
                 <NumberInput.Input inputMode="numeric" />
               </NumberInput.Root>
             </Field.Root>
-            <Field.Root>
+            <Field.Root readOnly={lockedByQr}>
               <Field.Label>{t('teamNumber')}</Field.Label>
               <NumberInput.Root
                 min={1}
+                readOnly={lockedByQr}
                 defaultValue={String(header.teamNumber)}
                 onValueChange={(e) => setDraft({ ...draft, teamNumber: Number.isNaN(e.valueAsNumber) ? 0 : e.valueAsNumber })}
               >
@@ -837,9 +845,10 @@ function FixMatchInfo({ header, onSave }: { header: MatchHeader; onSave: (h: Mat
               </NumberInput.Root>
             </Field.Root>
           </HStack>
-          <Field.Root>
+          <Field.Root readOnly={lockedByQr}>
             <Field.Label>{t('station')}</Field.Label>
-            <StationPicker value={draft.station} onChange={(station) => setDraft({ ...draft, station })} />
+            <StationPicker value={draft.station} readOnly={lockedByQr} onChange={(station) => setDraft({ ...draft, station })} />
+            {lockedByQr && <Field.HelperText>{t('lockedByQr')}</Field.HelperText>}
           </Field.Root>
           <Switch.Root checked={draft.practice} onCheckedChange={(e) => setDraft({ ...draft, practice: e.checked })}>
             <Switch.HiddenInput />

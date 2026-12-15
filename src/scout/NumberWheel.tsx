@@ -1,5 +1,6 @@
 // Front-end: match-number box with a scroll wheel. Tap to type; hold the box to open a wheel of
 // numbers (e.g. 11 12 13 14 15, top to bottom) that snaps to the middle and fades at the edges.
+// Read-only mode just shows the number.
 import { useEffect, useRef, useState } from 'react'
 import { Box, Button, Input, Stack } from '@chakra-ui/react'
 import { LuCheck } from 'react-icons/lu'
@@ -14,9 +15,11 @@ interface Props {
   onChange: (n: number) => void
   max?: number
   doneLabel: string
+  /** Shows the number but can't be typed into or scrolled (e.g. set by an assignment QR). */
+  readOnly?: boolean
 }
 
-export function NumberWheel({ id, value, onChange, max = 150, doneLabel }: Props) {
+export function NumberWheel({ id, value, onChange, max = 150, doneLabel, readOnly }: Props) {
   const [open, setOpen] = useState(false)
   // What the scout is typing; while not typing the box shows the value itself.
   const [typed, setTyped] = useState<string | null>(null)
@@ -44,13 +47,16 @@ export function NumberWheel({ id, value, onChange, max = 150, doneLabel }: Props
         id={id}
         inputMode="numeric"
         value={text}
+        readOnly={readOnly}
         onChange={(e) => {
+          if (readOnly) return
           const digits = e.target.value.replace(/\D/g, '')
           setTyped(digits)
           onChange(digits ? Number(digits) : 0)
         }}
         onBlur={() => setTyped(null)}
         onPointerDown={() => {
+          if (readOnly) return
           hold.current = setTimeout(() => (setTyped(null), setOpen(true)), HOLD_MS)
         }}
         onPointerUp={() => clearTimeout(hold.current)}

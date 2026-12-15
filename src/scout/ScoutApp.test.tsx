@@ -98,13 +98,18 @@ describe('ScoutApp', () => {
     expect(screen.getByLabelText('Team number')).toHaveValue('254')
   })
 
-  it('shows a break message when the typed match is not assigned', async () => {
+  it('with an assignment QR, shows the name in the list and locks match, team and station', async () => {
     saveAssignments({ eventKey: '2027demo', scoutName: 'Amy', matches: [{ matchNumber: 7, station: 'red1', teamNumber: 1 }] })
-    renderWithUi(<ScoutApp season={demoSeason} roster={['Amy']} eventKey="2027demo" />)
-    const user = userEvent.setup()
-    await user.clear(screen.getByLabelText('Match number'))
-    await user.type(screen.getByLabelText('Match number'), '3')
-    expect(screen.getByText('Break: your next match is 7')).toBeInTheDocument()
+    // This phone's roster doesn't list Amy; the scanned name still shows in the box.
+    renderWithUi(<ScoutApp season={demoSeason} roster={['Scout 1', 'Scout 2']} eventKey="2027demo" />)
+    expect(screen.getByRole('combobox', { name: 'Pick your name' })).toHaveTextContent('Amy')
+    expect(screen.getByLabelText('Match number')).toHaveValue('7')
+    expect(screen.getByLabelText('Match number')).toHaveAttribute('readonly')
+    expect(screen.getByLabelText('Team number')).toHaveAttribute('readonly')
+    expect(screen.getByRole('radio', { name: 'blue1' })).toBeDisabled()
+    // Practice stays editable.
+    await userEvent.setup().click(screen.getByText('Practice match'))
+    expect(screen.getByRole('checkbox', { name: 'Practice match' })).toBeChecked()
   })
 
   const startDemoMatchNoProceed = () => {
@@ -198,10 +203,28 @@ describe('ScoutApp', () => {
     expect(await screen.findByText('Code 1 of 1')).toBeInTheDocument()
   })
 
-  it('lets the scout fix match info on the QR screen and updates the QR', async () => {
+  it('with an assignment, the QR screen only lets the scout change practice', async () => {
     await startDemoMatch()
     await toFinishScreen()
     const user = userEvent.setup()
+    await fillFinish(user)
+    await finishAndConfirm()
+    await user.click(await screen.findByRole('button', { name: 'Edit match info' }))
+    expect(screen.getByLabelText('Team number')).toHaveAttribute('readonly')
+    await user.click(screen.getAllByText('Practice match').at(-1)!)
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    const decoded = decodeRecord(loadPastQrs()[0].payload, demoSeason)
+    expect(decoded.ok && decoded.record.header).toMatchObject({ teamNumber: 6083, practice: true })
+  })
+
+  it('lets the scout fix match info on the QR screen and updates the QR', async () => {
+    saveAssignments({ eventKey: '2027demo', scoutName: 'Amy', matches: [{ matchNumber: 1, station: 'red1', teamNumber: 6083 }] })
+    renderWithUi(<ScoutApp season={demoSeason} roster={['Amy']} eventKey="2027demo" />)
+    const user = userEvent.setup()
+    await user.click(screen.getByLabelText('Override assignment'))
+    fireEvent.click(screen.getByText('Start match'))
+    fireEvent.click(screen.getByRole('button', { name: 'Proceed' }))
+    await toFinishScreen()
     await fillFinish(user)
     await finishAndConfirm()
     await user.click(await screen.findByRole('button', { name: 'Edit match info' }))
