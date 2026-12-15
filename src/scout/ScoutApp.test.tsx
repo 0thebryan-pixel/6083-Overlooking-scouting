@@ -22,6 +22,11 @@ const fillFinish = async (user: User) => {
   await user.click(screen.getByText('Park'))
   await fillRatings(user)
 }
+/** Start step: pick start box 1, then Proceed. */
+const proceedFromStart = () => {
+  fireEvent.click(screen.getByRole('radio', { name: 'Start position 1' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Proceed' }))
+}
 const toFinishScreen = async () => {
   fireEvent.click(screen.getByText('Next'))
   fireEvent.click(screen.getByText('Next'))
@@ -49,7 +54,7 @@ describe('ScoutApp', () => {
     await user.type(screen.getByLabelText('Match number'), '7')
     await user.type(screen.getByLabelText('Team number'), '254')
     fireEvent.click(screen.getByText('Start match'))
-    fireEvent.click(screen.getByRole('button', { name: 'Proceed' }))
+    proceedFromStart()
 
     fireEvent.click(screen.getByRole('button', { name: /Score high/ }))
     fireEvent.click(screen.getByRole('button', { name: /Score high/ }))
@@ -88,7 +93,7 @@ describe('ScoutApp', () => {
     expect(screen.getByRole('radio', { name: 'blue2' })).toBeChecked()
 
     fireEvent.click(screen.getByText('Start match'))
-    fireEvent.click(screen.getByRole('button', { name: 'Proceed' }))
+    proceedFromStart()
     await toFinishScreen()
     await fillFinish(userEvent.setup())
     await finishAndConfirm()
@@ -121,7 +126,7 @@ describe('ScoutApp', () => {
     saveAssignments({ eventKey: '2027demo', scoutName: 'Amy', matches: [{ matchNumber: 1, station: 'red1', teamNumber: 6083 }] })
     const view = renderWithUi(<ScoutApp season={demoSeason} roster={['Amy']} eventKey="2027demo" />)
     fireEvent.click(screen.getByText('Start match'))
-    fireEvent.click(screen.getByRole('button', { name: 'Proceed' }))
+    proceedFromStart()
     return view
   }
 
@@ -223,7 +228,7 @@ describe('ScoutApp', () => {
     const user = userEvent.setup()
     await user.click(screen.getByLabelText('Override assignment'))
     fireEvent.click(screen.getByText('Start match'))
-    fireEvent.click(screen.getByRole('button', { name: 'Proceed' }))
+    proceedFromStart()
     await toFinishScreen()
     await fillFinish(user)
     await finishAndConfirm()
@@ -299,6 +304,16 @@ describe('ScoutApp', () => {
     await finishAndConfirm()
     const decoded = decodeRecord(loadPastQrs()[0].payload, demoSeason)
     expect(decoded.ok && decoded.record.start).toBe('@18,47') // centre of our half (18,45), nudged down twice
+  })
+
+  it('needs a start spot or No-show before the match starts', async () => {
+    await startDemoMatchNoProceed()
+    fireEvent.click(screen.getByRole('button', { name: 'Proceed' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Pick where the robot starts')
+    expect(screen.queryByRole('button', { name: /Score high/ })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'No-show' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Proceed' }))
+    expect(screen.getByRole('button', { name: /Score high/ })).toBeInTheDocument()
   })
 
   it('goes back from the start step to fix the match info', async () => {

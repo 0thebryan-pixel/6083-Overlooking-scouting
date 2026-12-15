@@ -1,12 +1,13 @@
 // Front-end: scout "start" step, shown between setup and the match when the season config has a
-// `start` block. A drawing of the field with both alliance walls and tappable start boxes on our
-// alliance's half (positions are in % of the drawing, written as if our wall were on the left).
-// Side panel: Has preload, team number in alliance colour, No show, Switch orientation (puts the
-// other alliance's wall on the left to match where the scout sits; remembered per phone), Drag
-// (turns the robot into a box the scout can drag, or nudge with arrow keys, to any spot) and
-// Proceed, which starts the match timer. The dragged robot can't cross into the other alliance's half. A dragged spot is saved as "@x,y" (same % coordinates).
+// `start` block. A full-width drawing of the field with both alliance walls and tappable start
+// boxes on our alliance's half (positions are in % of the drawing, written as if our wall were on
+// the left). Under it: team number, Has preload, No show, Switch orientation (puts the other
+// alliance's wall on the left to match where the scout sits; remembered per phone), Drag (turns
+// the robot into a box the scout can drag, or nudge with arrow keys, to any spot on our half; saved
+// as "@x,y" in the same % coordinates) and Proceed, which starts the match timer once a start spot
+// or No show is chosen.
 import { useRef, useState } from 'react'
-import { Box, Button, chakra, HStack, Stack, Text } from '@chakra-ui/react'
+import { Box, Button, chakra, HStack, SimpleGrid, Stack, Text } from '@chakra-ui/react'
 import { LuArrowLeftRight, LuChevronRight, LuMove } from 'react-icons/lu'
 import type { MatchHeader } from '../core/match'
 import type { StartConfig } from '../core/season'
@@ -89,17 +90,25 @@ export function StartStep({ config, header, start, preload, noShow, onChange, on
     setCustom(s.x + (ourLeft ? dx : -dx), s.y + dy)
   }
   const spot = robotSpot()
+  // A start spot (a box or a dragged spot) or No-show is needed before the match can start.
+  const [tried, setTried] = useState(false)
+  const missing = tried && !start && !noShow
+  const proceed = () => {
+    if (!start && !noShow) return setTried(true)
+    onProceed()
+  }
 
   return (
-    <HStack align="stretch" gap="3" w="full">
+    <Stack gap="3" w="full" maxW="xl" mx="auto">
       <Box
         ref={field}
         role={drag ? undefined : 'radiogroup'}
         aria-label={t('startPosition')}
         position="relative"
-        flex="1"
-        aspectRatio={3 / 4}
-        maxH="70dvh"
+        w="full"
+        aspectRatio={{ base: 1, md: 4 / 5 }}
+        maxH="60dvh"
+        mx="auto"
         bg="gray.subtle"
         bgImage={config.image ? `url(${import.meta.env.BASE_URL}${config.image})` : undefined}
         bgSize="cover"
@@ -179,10 +188,23 @@ export function StartStep({ config, header, start, preload, noShow, onChange, on
           </Box>
         )}
       </Box>
-      <Stack gap="2" w={{ base: '36', sm: '44' }} flexShrink="0">
+      {missing && (
+        <Text color="fg.error" fontSize="sm" role="alert">
+          {t('startRequired')}
+        </Text>
+      )}
+      <HStack justify="space-between" gap="3">
+        <Text fontSize="2xl" fontWeight="bold" color={`${color}.fg`} fontVariantNumeric="tabular-nums" lineHeight="1">
+          {header.teamNumber}
+        </Text>
+        <Text fontSize="sm" color="fg.muted" textAlign="end">
+          {start ? (custom ? t('customStart') : `${t('startPosition')} ${config.positions.find((p) => p.id === start)?.label ?? ''}`) : noShow ? t('noShow') : ''}
+        </Text>
+      </HStack>
+      <SimpleGrid columns={2} gap="2">
         {config.preload && (
           <Button
-            h="16"
+            h="12"
             aria-pressed={!!preload}
             disabled={noShow}
             colorPalette="orange"
@@ -193,9 +215,6 @@ export function StartStep({ config, header, start, preload, noShow, onChange, on
             {t('hasPreload')}
           </Button>
         )}
-        <Text textAlign="center" fontSize="3xl" fontWeight="bold" color={`${color}.fg`} fontVariantNumeric="tabular-nums">
-          {header.teamNumber}
-        </Text>
         <Button h="12" aria-pressed={noShow} variant={noShow ? 'solid' : 'outline'} colorPalette="gray" onClick={() => onNoShow(!noShow)}>
           {t('noShow')}
         </Button>
@@ -205,11 +224,10 @@ export function StartStep({ config, header, start, preload, noShow, onChange, on
         <Button h="12" aria-pressed={drag} disabled={noShow} variant={drag ? 'solid' : 'outline'} onClick={toggleDrag} whiteSpace="normal">
           <LuMove /> {t('dragRobot')}
         </Button>
-        <Box flex="1" />
-        <Button h="16" colorPalette="cyan" onClick={onProceed} fontSize="lg">
-          {t('proceed')} <LuChevronRight />
-        </Button>
-      </Stack>
-    </HStack>
+      </SimpleGrid>
+      <Button h="14" colorPalette="cyan" onClick={proceed} fontSize="lg">
+        {t('proceed')} <LuChevronRight />
+      </Button>
+    </Stack>
   )
 }
