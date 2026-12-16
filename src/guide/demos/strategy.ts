@@ -46,7 +46,7 @@ export const teamsDemo: Demo = {
         {
           target: { aria: 'showSnapshotQr' },
           do: 'tap',
-          text: tx('{t:showSnapshotQr} puts these numbers on teammates’ phones: they scan it on their Snapshot page.', '「{t:showSnapshotQr}」可以把這些數據傳到隊員手機：他們在「快照」頁掃描。'),
+          text: tx('{t:showSnapshotQr} puts these numbers on teammates’ phones: they scan it on their Snapshot page.', '「{t:showSnapshotQr}」可以把這些數據傳到隊員手機：他們在「數據快照」頁掃描。'),
         },
         {
           target: { label: 'close', within: '[role="dialog"]' },
@@ -141,7 +141,7 @@ export const picklistDemo: Demo = {
   id: 'picklist',
   group: 'strategy',
   routes: ['/hub/picklist'],
-  title: tx('Pick list', '選隊名單'),
+  title: tx('Pick list', '選隊'),
   summary: tx(
     'Ranks teams by a weighted score, lets you set your own order with tiers and a do-not-pick list, and tracks picks during alliance selection.',
     '依加權分數排名隊伍，可自訂順序、分層和不選名單，並在聯盟選擇時追蹤已被選走的隊伍。',

@@ -12,7 +12,7 @@ export const scoutDemo: Demo = {
   id: 'scout',
   group: 'scoutPhone',
   routes: ['/scout'],
-  title: tx('Scout', '偵察'),
+  title: tx('Scout', '偵察員'),
   summary: tx(
     'What scouts use on their phones: log everything one robot does during a match, tag it afterwards, then show a QR code to the hub.',
     '偵察員在手機上用的頁面：記錄一台機器人在比賽中做的每件事，賽後加上標籤，再把 QR 給主控台掃描。',
@@ -27,7 +27,7 @@ export const scoutDemo: Demo = {
         {
           text: tx(
             'This is the Scout page: each scout uses it on their phone to record one robot per match.',
-            '這是「偵察」頁：每位偵察員在手機上用它記錄每場比賽中的一台機器人。',
+            '這是「偵察員」頁：每位偵察員在手機上用它記錄每場比賽中的一台機器人。',
           ),
         },
         {

@@ -89,7 +89,7 @@ export const matchesDemo: Demo = {
   id: 'matches',
   group: 'hubEvent',
   routes: ['/hub/matches'],
-  title: tx('Matches', '賽程'),
+  title: tx('Matches', '場次'),
   summary: tx(
     'The schedule with results and predicted scores, a 6-robot preview of any match, and Statbotics predictions to compare with ours.',
     '賽程表：實際結果與預測分數、任一場的六台機器人預覽，以及可和我們比較的 Statbotics 預測。',
@@ -184,7 +184,7 @@ export const checkDemo: Demo = {
   id: 'check',
   group: 'hubEvent',
   routes: ['/hub/check'],
-  title: tx('Check', '檢查'),
+  title: tx('Check', '核對'),
   summary: tx(
     'Compares the scouts’ counts with TBA’s official numbers, flags mistakes and missing codes, and fixes conflicts and wrong counts.',
     '把偵察員的計數和 TBA 官方數字比對，標出錯誤和缺少的 QR，並修正衝突和計錯的數字。',
@@ -287,7 +287,7 @@ export const rotationDemo: Demo = {
         },
         {
           target: { label: 'assignmentQr' },
-          text: tx('Each scout scans their own assignment QR once, on the Scout page.', '每位偵察員在「偵察」頁掃一次自己的分配 QR。'),
+          text: tx('Each scout scans their own assignment QR once, on the Scout page.', '每位偵察員在「偵察員」頁掃一次自己的分配 QR。'),
         },
         {
           target: 'select',

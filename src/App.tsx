@@ -6,6 +6,7 @@ import { AccountMenu, AppShell, LanguageMenu, Toaster, UiProvider } from '@team6
 import { LuCalendarDays, LuChartColumn, LuClipboardCheck, LuClipboardList, LuDatabase, LuListOrdered, LuSettings, LuSmartphone, LuSwords, LuScanLine, LuUsers, LuLightbulb, LuTags, LuHandshake, LuTrophy, LuSlidersHorizontal, LuGraduationCap } from 'react-icons/lu'
 import { ROSTER } from './config/team'
 import { GuidePage } from './guide/GuidePage'
+import { HelpButton } from './guide/HelpButton'
 import type { Lang } from './i18n/i18n'
 import { LangProvider, useLang } from './i18n/LangContext'
 import { RoutePage } from './routes'
@@ -63,7 +64,14 @@ function Shell() {
           </AccountMenu>
         }
       >
-        {route === '/guide' ? <GuidePage /> : <RoutePage route={route} params={params} roster={roster} setRoster={setRoster} />}
+        {route === '/guide' ? (
+          <GuidePage />
+        ) : (
+          <>
+            <RoutePage route={route} params={params} roster={roster} setRoster={setRoster} />
+            <HelpButton route={route} />
+          </>
+        )}
       </AppShell>
       <Toaster />
     </UiProvider>

@@ -9,7 +9,7 @@ export const snapshotDemo: Demo = {
   id: 'snapshot',
   group: 'scoutPhone',
   routes: ['/snapshot'],
-  title: tx('Snapshot', '快照'),
+  title: tx('Snapshot', '數據快照'),
   summary: tx(
     'Puts the hub’s numbers on any teammate’s phone (drive coach, strategy) by scanning one QR code. No internet needed.',
     '掃一個 QR，就能把主控台的數據放到任何隊員的手機上（駕駛教練、策略組），不需要網路。',
@@ -24,7 +24,7 @@ export const snapshotDemo: Demo = {
         {
           text: tx(
             'Snapshot is a read-only copy of the hub’s data for any phone, for example the drive coach before a match.',
-            '「快照」是主控台數據的唯讀副本，任何手機都能看，例如比賽前的駕駛教練。',
+            '「數據快照」是主控台數據的唯讀副本，任何手機都能看，例如比賽前的駕駛教練。',
           ),
         },
         {
