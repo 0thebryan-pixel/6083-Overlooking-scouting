@@ -25,5 +25,6 @@ npm run build      # production build into dist/
   - Scout guide: [EN](docs/guides/scout-guide.en.md) · [中文](docs/guides/scout-guide.zh-TW.md)
   - Hub guide: [EN](docs/guides/hub-guide.en.md) · [中文](docs/guides/hub-guide.zh-TW.md)
   - Setup and new-season guide: [EN](docs/guides/setup-guide.en.md) · [中文](docs/guides/setup-guide.zh-TW.md)
+  - Cloudflare cloud sync (optional): [EN](docs/guides/cloudflare-guide.en.md) · [中文](docs/guides/cloudflare-guide.zh-TW.md)
 
 Live app: https://0thebryan-pixel.github.io/6083-Overlooking-scouting/
