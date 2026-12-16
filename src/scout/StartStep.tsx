@@ -6,6 +6,7 @@
 // the robot into a box the scout can drag, or nudge with arrow keys, to any spot on our half; saved
 // as "@x,y" in the same % coordinates) and Proceed, which starts the match timer once a start spot
 // or No show is chosen.
+import { local } from '../shared/kv'
 import { useRef, useState } from 'react'
 import { Box, Button, chakra, HStack, SimpleGrid, Stack, Text } from '@chakra-ui/react'
 import { LuArrowLeftRight, LuChevronRight, LuMove } from 'react-icons/lu'
@@ -38,7 +39,7 @@ interface Props {
 
 export function StartStep({ config, header, start, preload, noShow, onChange, onNoShow, onProceed }: Props) {
   const { t } = useLang()
-  const [flip, setFlip] = useState(() => localStorage.getItem(FLIP_KEY) === '1')
+  const [flip, setFlip] = useState(() => local.get(FLIP_KEY) === '1')
   const custom = parseCustomStart(start)
   const [drag, setDrag] = useState(custom !== undefined)
   const field = useRef<HTMLDivElement>(null)
@@ -49,7 +50,7 @@ export function StartStep({ config, header, start, preload, noShow, onChange, on
   const toScreenX = (x: number, w: number) => (ourLeft ? x : 100 - x - w)
   const fromScreenX = (x: number, w: number) => (ourLeft ? x : 100 - x - w)
   const toggleFlip = () => {
-    localStorage.setItem(FLIP_KEY, flip ? '0' : '1')
+    local.set(FLIP_KEY, flip ? '0' : '1')
     setFlip(!flip)
   }
 

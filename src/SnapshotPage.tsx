@@ -1,5 +1,6 @@
 // Front-end: "Snapshot" page for any teammate phone (drive coach, strategy). Scans the hub's
 // snapshot QR and shows team averages and our upcoming matches with predicted scores, read-only.
+import { local } from './shared/kv'
 import { useRef, useState } from 'react'
 import { Badge, Box, Button, Card, HStack, Stack, Text } from '@chakra-ui/react'
 import { DataTable, EmptyState, TitleBar, type DataColumn, type DataSort } from '@team6083/ui'
@@ -16,7 +17,7 @@ const KEY = 'snapshot'
 
 function loadSnapshot(): Snapshot | undefined {
   try {
-    const raw = localStorage.getItem(KEY)
+    const raw = local.get(KEY)
     return raw ? (JSON.parse(raw) as Snapshot) : undefined
   } catch {
     return undefined
@@ -37,7 +38,7 @@ export function SnapshotPage({ season, ourTeam }: { season: Season; ourTeam: num
     if (frame.status === 'partial') return setProgress(t('frameN', { i: frame.have, n: frame.total }))
     const decoded = decodeSnapshot(frame.payload)
     if (!decoded.ok) return setProgress(decoded.error)
-    localStorage.setItem(KEY, JSON.stringify(decoded.snapshot))
+    local.set(KEY, JSON.stringify(decoded.snapshot))
     setSnap(decoded.snapshot)
     setScanning(false)
     setProgress('')

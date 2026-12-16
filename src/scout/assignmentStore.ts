@@ -1,5 +1,6 @@
 // Front-end: keeps this phone's scanned assignments (localStorage) and fills the match header
 // from them, so scouts only type when the schedule changes.
+import { local } from '../shared/kv'
 import type { ScoutAssignments } from '../core/assignments'
 import type { MatchHeader } from '../core/match'
 
@@ -7,7 +8,7 @@ const KEY = 'scout.assignments'
 
 export function loadAssignments(): ScoutAssignments | undefined {
   try {
-    const raw = localStorage.getItem(KEY)
+    const raw = local.get(KEY)
     return raw ? (JSON.parse(raw) as ScoutAssignments) : undefined
   } catch {
     return undefined
@@ -15,7 +16,7 @@ export function loadAssignments(): ScoutAssignments | undefined {
 }
 
 export function saveAssignments(a: ScoutAssignments) {
-  localStorage.setItem(KEY, JSON.stringify(a))
+  local.set(KEY, JSON.stringify(a))
 }
 
 /** Header for a match number: station + team from the assignment if this scout has that match. */

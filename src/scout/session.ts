@@ -1,5 +1,6 @@
 // Front-end: saves the scout's current screen, match in progress and last QR (localStorage),
 // so switching pages, a reload, or a phone killing the browser tab loses nothing.
+import { local } from '../shared/kv'
 import type { MatchHeader, MatchState } from '../core/match'
 
 export interface ScoutSession {
@@ -15,7 +16,7 @@ const KEY = 'scout.session'
 
 export function loadSession(): ScoutSession | undefined {
   try {
-    const raw = localStorage.getItem(KEY)
+    const raw = local.get(KEY)
     const session = raw ? (JSON.parse(raw) as ScoutSession) : undefined
     // A session saved by an older app version (different undo format) is not reused.
     return session && Array.isArray(session.match?.past) ? session : undefined
@@ -25,5 +26,5 @@ export function loadSession(): ScoutSession | undefined {
 }
 
 export function saveSession(s: ScoutSession) {
-  localStorage.setItem(KEY, JSON.stringify(s))
+  local.set(KEY, JSON.stringify(s))
 }

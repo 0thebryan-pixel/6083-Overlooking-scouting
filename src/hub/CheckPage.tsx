@@ -5,6 +5,7 @@
 // flagged alliances per scout (a refresher list). Scout "I made a mistake" notes show in orange.
 // Above that, conflicts (two entries for one team in one match) can be edited or disabled.
 // Each mismatched alliance has a "Fix counts" button to correct the scouts' counts by hand.
+import { local } from '../shared/kv'
 import { useMemo, useState } from 'react'
 import { Badge, Box, Button, HStack, NumberInput, SegmentGroup, Stack, Text } from '@chakra-ui/react'
 import { DataTable, EmptyState, TitleBar, toaster, type DataColumn } from '@team6083/ui'
@@ -58,13 +59,13 @@ export function CheckPage({ season }: { season: Season }) {
     })
   const [busy, setBusy] = useState(false)
   const [tolerance, setTolerance] = useState(() => {
-    const saved = Number(localStorage.getItem('hub.tolerance') ?? 10)
+    const saved = Number(local.get('hub.tolerance') ?? 10)
     return Number.isFinite(saved) ? saved : 10
   })
   const changeTolerance = (n: number) => {
     const v = Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : 0
     setTolerance(v)
-    localStorage.setItem('hub.tolerance', String(v))
+    local.set('hub.tolerance', String(v))
   }
   const [tab, setTab] = useState<'matches' | 'scouts'>('matches')
   const current = event ?? loadedEvent
@@ -80,7 +81,7 @@ export function CheckPage({ season }: { season: Season }) {
   const matchOf = (n: number) => current?.schedule.find((m) => m.matchNumber === n)
 
   const refresh = async () => {
-    const apiKey = localStorage.getItem('hub.tbaKey')
+    const apiKey = local.get('hub.tbaKey')
     if (!apiKey || !current) return toaster.create({ title: t('needKey'), type: 'error' })
     setBusy(true)
     try {

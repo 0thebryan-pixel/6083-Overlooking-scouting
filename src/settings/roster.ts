@@ -1,6 +1,7 @@
 // Core: scout roster settings. The roster (scout names; its length is the number of scouts) is
 // saved per device in localStorage and falls back to ROSTER in config/team.ts. The hub uses it for
 // the rotation; phones use it for the "pick your name" list (an assignment QR also sets the name).
+import { local } from '../shared/kv'
 const KEY = 'app.roster'
 /** Scouts per match: one per robot. The roster needs at least this many. */
 export const MIN_SCOUTS = 6
@@ -8,7 +9,7 @@ export const MAX_SCOUTS = 30
 
 export function loadRoster(fallback: string[]): string[] {
   try {
-    const saved = JSON.parse(localStorage.getItem(KEY) ?? 'null') as unknown
+    const saved = JSON.parse(local.get(KEY) ?? 'null') as unknown
     if (Array.isArray(saved) && saved.every((n) => typeof n === 'string') && saved.length > 0) return saved
   } catch {
     // Broken value: use the default roster.
@@ -17,11 +18,11 @@ export function loadRoster(fallback: string[]): string[] {
 }
 
 export function saveRoster(roster: string[]): void {
-  localStorage.setItem(KEY, JSON.stringify(roster.map((n) => n.trim())))
+  local.set(KEY, JSON.stringify(roster.map((n) => n.trim())))
 }
 
 export function clearRoster(): void {
-  localStorage.removeItem(KEY)
+  local.remove(KEY)
 }
 
 export function resizeRoster(roster: string[], count: number): string[] {

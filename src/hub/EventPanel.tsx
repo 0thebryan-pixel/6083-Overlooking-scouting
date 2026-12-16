@@ -1,5 +1,6 @@
 // Front-end: hub "Event" page. Downloads teams + schedule + score breakdowns from TBA (needs
 // internet, e.g. phone USB tether), or takes a pasted schedule when TBA is unreachable.
+import { local } from '../shared/kv'
 import { useEffect, useState } from 'react'
 import { Alert, Button, Card, Field, Input, Stack, Text, Textarea } from '@chakra-ui/react'
 import { FactList, TitleBar } from '@team6083/ui'
@@ -12,7 +13,7 @@ const API_KEY_STORAGE = 'hub.tbaKey'
 
 export function EventPanel({ defaultEventKey, onChange }: { defaultEventKey: string; onChange?: (e: StoredEvent) => void }) {
   const { t } = useLang()
-  const [apiKey, setApiKey] = useState(() => localStorage.getItem(API_KEY_STORAGE) ?? '')
+  const [apiKey, setApiKey] = useState(() => local.get(API_KEY_STORAGE) ?? '')
   const [eventKey, setEventKey] = useState(defaultEventKey)
   const [pasted, setPasted] = useState('')
   const [event, setEvent] = useState<StoredEvent>()
@@ -36,7 +37,7 @@ export function EventPanel({ defaultEventKey, onChange }: { defaultEventKey: str
   }
 
   const download = async () => {
-    localStorage.setItem(API_KEY_STORAGE, apiKey)
+    local.set(API_KEY_STORAGE, apiKey)
     setBusy(true)
     try {
       const { schedule, teams } = await fetchEvent(eventKey, apiKey)
