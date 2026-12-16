@@ -138,7 +138,7 @@ function Shell() {
         {route === '/hub/rotation' && <RotationPage roster={roster} shiftLength={SHIFT_LENGTH} />}
         {route === '/hub/data' && (
           <PageColumn>
-            <DataPage season={SEASON} />
+            <DataPage season={SEASON} roster={roster} />
           </PageColumn>
         )}
         {route === '/hub/event' && (
