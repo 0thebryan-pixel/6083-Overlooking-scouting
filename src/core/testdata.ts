@@ -2,11 +2,12 @@
 // past event like 2026ausc) so every hub page can be tried before real scouting. Each team gets a
 // hidden strength taken from its real alliance scores, so good teams look good in the stats;
 // records follow the season config, so it keeps working after the season file changes.
-// It also writes the season's TBA check numbers into the schedule (with a few deliberate
-// mismatches), plants a few no-shows, review flags, mistake notes and two conflicts (a duplicate
-// and a typed-wrong team), and can
-// pretend the event stopped early so later matches show predictions.
+// It also writes the season's TBA check numbers into the schedule (then makes a few scouts
+// miscount, so some matches are flagged), plants a few no-shows, review flags, mistake notes
+// and two conflicts (a duplicate and a typed-wrong team), and can pretend the event stopped
+// early so later matches show predictions.
 import { STATIONS, type LoggedAction, type MatchRecord, type Station } from './match'
+import { correctionCells, setActionCount } from './corrections'
 import { buildRotation } from './rotation'
 import type { Season } from './season'
 import type { ScheduledMatch } from './tba'
@@ -205,7 +206,7 @@ export function generateTestData(schedule: ScheduledMatch[], season: Season, opt
       blue2.header = { ...blue2.header, teamNumber: m.teams.blue1 }
     }
 
-    // The season's TBA check numbers, from what the scouts "saw" plus some counting errors.
+    // The season's TBA check numbers come from what really happened (the records as made).
     const breakdown = { red: { ...(m.breakdown?.red ?? {}) }, blue: { ...(m.breakdown?.blue ?? {}) } }
     for (const color of ['red', 'blue'] as const) {
       const alliance = inMatch.filter((r) => r.header.station.startsWith(color))
@@ -213,9 +214,19 @@ export function generateTestData(schedule: ScheduledMatch[], season: Season, opt
         let total = 0
         for (const r of alliance)
           for (const part of check.sum) total += r.log.filter((a) => a.action === part.action && (!part.phase || a.phase === part.phase)).length
-        // About 1 alliance check in 30 is off by 1-3 (roughly 1 match in 5 gets flagged).
-        if (rnd() < 1 / 30) total = Math.max(0, total + (rnd() < 0.5 ? -1 : 1) * (1 + Math.floor(rnd() * 3)))
         breakdown[color][check.tbaKey] = total
+      }
+      // Then, in about 1 alliance in 10, one scout miscounts an action by 1-3, like a real
+      // missed or double tap, so Fix counts can bring every check back in line.
+      const cells = correctionCells(season, season.tbaChecks.map((c) => c.id))
+      const scouted = alliance.filter((r) => !r.noShow)
+      if (cells.length && scouted.length && rnd() < 0.1) {
+        const r = scouted[Math.floor(rnd() * scouted.length)]
+        const cell = cells[Math.floor(rnd() * cells.length)]
+        const now = r.log.filter((a) => a.action === cell.action && a.phase === cell.phase).length
+        const wrong = Math.max(0, now + (rnd() < 0.5 && now > 0 ? -1 : 1) * (1 + Math.floor(rnd() * 3)))
+        const fixed = setActionCount(r, season, cell.action, cell.phase, wrong)
+        r.log = fixed.log
       }
     }
     return { ...m, breakdown }
