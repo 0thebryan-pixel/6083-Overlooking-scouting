@@ -24,6 +24,24 @@ describe('currentRankings', () => {
   })
 })
 
+describe('current rank tiebreakers', () => {
+  it('breaks equal mean RP by average alliance score, then total RP', () => {
+    // Teams 1-3 and 11-13 both average 3 RP; 1-3 scored 80 a match, 11-13 scored 60.
+    const schedule = [
+      m(1, [1, 2, 3], [4, 5, 6], { red: 80, blue: 40 }),
+      m(2, [11, 12, 13], [14, 15, 16], { red: 60, blue: 50 }),
+      m(3, [11, 12, 13], [24, 25, 26], { red: 60, blue: 50 }),
+    ]
+    const rows = currentRankings(schedule, demoSeason)
+    const rank = (team: number) => rows.find((r) => r.team === team)!.rank
+    expect(rank(1)).toBe(1)
+    expect(rank(11)).toBe(4)
+    expect(rows.find((r) => r.team === 1)).toMatchObject({ avgScore: 80, meanRp: 3 })
+    // Teams equal on everything still share a rank.
+    expect([rank(1), rank(2), rank(3)]).toEqual([1, 1, 1])
+  })
+})
+
 describe('predictedRankings', () => {
   it('adds expected RP from unplayed matches and re-ranks', () => {
     const schedule = [m(1, [1, 2, 3], [4, 5, 6], { red: 50, blue: 40 }), m(2, [4, 5, 6], [1, 2, 3])]
