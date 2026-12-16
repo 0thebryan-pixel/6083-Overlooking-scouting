@@ -32,7 +32,7 @@ describe('PicklistPage tiers and alliance selection', () => {
     await user.type(screen.getByLabelText('Divider name'), '2nd pick')
     await user.click(screen.getByRole('button', { name: 'Add divider' }))
     expect(screen.getByTestId('divider-2nd pick')).toBeInTheDocument()
-    expect((await loadPicklist())?.order).toContain('2nd pick')
+    expect((await loadPicklist())?.order[0]).toBe('2nd pick')
 
     await user.click(screen.getByRole('button', { name: 'Lock order' }))
     expect((await loadPicklist())?.locked).toEqual([6083, 118, 254])

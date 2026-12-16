@@ -57,7 +57,8 @@ export function PicklistPage({ season }: { season: Season }) {
   const addDivider = () => {
     const name = dividerName.trim()
     if (!name || rows.includes(name)) return
-    setOrder([...rows, name])
+    // New dividers go to the top, where they're easy to see and drag down.
+    setOrder([name, ...rows])
     setDividerName('')
   }
   const selecting = mode === 'select'
