@@ -1,0 +1,4 @@
+# Local secrets for `npm run dev`. Copy to .dev.vars (git ignores it) and change the values.
+TEAM_KEY=change-me-team
+VIEW_KEY=change-me-view
+TBA_KEY=

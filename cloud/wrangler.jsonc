@@ -1,0 +1,31 @@
+// Cloudflare config: one Worker serves the built app (../dist) as static files and answers /api/*
+// for cloud sync, backed by a D1 database. See docs/guides/cloudflare-guide.en.md for setup.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "overlooking-scouting",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    // The app build (npm run build in the repo root). Only /api/* reaches the Worker code;
+    // every other path is a plain static file, like on GitHub Pages.
+    "directory": "../dist",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "scouting",
+      // Fill in after `npx wrangler d1 create scouting` (step 3 of the guide).
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    // Comma-separated sites allowed to call the API from a browser, or * for any.
+    // Same-site calls (app served by this Worker) never need this.
+    "ALLOWED_ORIGINS": "*"
+  }
+  // Secrets (never in this file): TEAM_KEY (read + write), VIEW_KEY (read only, optional),
+  // TBA_KEY (optional, lets the API fetch The Blue Alliance for phones). Set with
+  // `npx wrangler secret put TEAM_KEY`, or in .dev.vars for local runs.
+}
