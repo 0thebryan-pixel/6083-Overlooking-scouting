@@ -132,7 +132,7 @@ function makeRecord(
       const base = firstLevel ? 1 + form * 3 : 1 + rnd() * 3
       tags[tag.id] = clamp(Math.round(base + (rnd() - 0.5)), 1, 4)
       firstLevel = false
-    } else if (rnd() < (tag.category === 'Broken' ? 0.04 : 0.1)) tags[tag.id] = true
+    } else if (rnd() < (tag.category === 'Broken' ? 0.03 * (1.5 - form) : 0.07)) tags[tag.id] = true
   }
 
   const incap: MatchRecord['incap'] = []
@@ -204,8 +204,8 @@ export function generateTestData(schedule: ScheduledMatch[], season: Season, opt
         let total = 0
         for (const r of alliance)
           for (const part of check.sum) total += r.log.filter((a) => a.action === part.action && (!part.phase || a.phase === part.phase)).length
-        // About 1 alliance check in 8 is off by 1-3, like a real miscount.
-        if (rnd() < 0.125) total = Math.max(0, total + (rnd() < 0.5 ? -1 : 1) * (1 + Math.floor(rnd() * 3)))
+        // About 1 alliance check in 30 is off by 1-3 (roughly 1 match in 5 gets flagged).
+        if (rnd() < 1 / 30) total = Math.max(0, total + (rnd() < 0.5 ? -1 : 1) * (1 + Math.floor(rnd() * 3)))
         breakdown[color][check.tbaKey] = total
       }
     }
