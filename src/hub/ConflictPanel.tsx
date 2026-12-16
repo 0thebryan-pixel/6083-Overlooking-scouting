@@ -92,21 +92,22 @@ function Suggestion({ group, schedule, records, season, onChange }: { group: Mat
             : t('fixDisable', { keep: fix.keep.header.scoutName, keepOff: fix.keepOffBy, scout, off: fix.offBy })
         const button = fix.kind === 'team' ? t('fixTeamButton', { team: fix.header.teamNumber }) : t('fixDisableButton', { scout })
         return (
-          <Alert.Root key={recordKey(fix.record.header)} status="info" size="sm" alignItems="center" flexWrap={{ base: 'wrap', sm: 'nowrap' }}>
+          <Alert.Root key={recordKey(fix.record.header)} status="info" size="sm">
             <Alert.Indicator>
               <LuLightbulb />
             </Alert.Indicator>
-            <Alert.Content>
+            <Alert.Content gap="2">
               <Alert.Title>{t('fixTitle')}</Alert.Title>
               <Alert.Description>{text}</Alert.Description>
+              {/* Under the text so it never squeezes the explanation on a phone. */}
+              <Button
+                size="xs"
+                alignSelf="start"
+                onClick={() => onChange(fix.record, fix.kind === 'team' ? { ...fix.record, header: fix.header } : { ...fix.record, disabled: true })}
+              >
+                <LuCheck /> {button}
+              </Button>
             </Alert.Content>
-            <Button
-              size="xs"
-              flexShrink={0}
-              onClick={() => onChange(fix.record, fix.kind === 'team' ? { ...fix.record, header: fix.header } : { ...fix.record, disabled: true })}
-            >
-              <LuCheck /> {button}
-            </Button>
           </Alert.Root>
         )
       })}
