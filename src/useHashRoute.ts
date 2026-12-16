@@ -18,7 +18,8 @@ export type Route =
   | '/hub/matches'
   | '/hub/picklist'
   | '/settings'
-const ROUTES: Route[] = [
+  | '/guide'
+export const ROUTES: Route[] = [
   '/scout',
   '/snapshot',
   '/hub/scan',
@@ -34,6 +35,7 @@ const ROUTES: Route[] = [
   '/hub/matches',
   '/hub/picklist',
   '/settings',
+  '/guide',
 ]
 const LAST_ROUTE_KEY = 'app.route'
 

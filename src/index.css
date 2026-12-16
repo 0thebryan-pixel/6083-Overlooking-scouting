@@ -5,3 +5,27 @@
 @media print {
   header, footer, nav, .no-print { display: none !important; }
 }
+
+/* Guide demos: pretend QR code slides up into the demo camera. */
+@keyframes demo-qr-in {
+  from { opacity: 0; transform: translate(-50%, 10%) rotate(-6deg); }
+  to { opacity: 1; transform: translate(-50%, -50%) rotate(0); }
+}
+
+/* Guide demos: cursor effects (tap ripple, long-press ring, hold pulse). */
+@keyframes demo-ripple {
+  from { transform: translate(-50%, -50%) scale(0.2); opacity: 0.9; }
+  to { transform: translate(-50%, -50%) scale(1.6); opacity: 0; }
+}
+@keyframes demo-ring {
+  from { stroke-dashoffset: 113; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes demo-pulse {
+  0%, 100% { transform: translate(-50%, -50%) scale(0.9); opacity: 0.9; }
+  50% { transform: translate(-50%, -50%) scale(1.25); opacity: 0.5; }
+}
+@keyframes demo-pop-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}

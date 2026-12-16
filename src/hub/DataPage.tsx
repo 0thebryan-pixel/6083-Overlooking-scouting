@@ -2,6 +2,7 @@
 // CSV and the hub's team notes CSV; restores records (or team notes) from a backup file; and can
 // wipe the hub after an event. A "Test data" card fills the hub with made-up records for the
 // imported event so every page can be tried before real scouting.
+import { inDemo } from '../guide/demoEnv'
 import { useState } from 'react'
 import { Alert, Button, Card, Dialog, Field, FileUpload, NumberInput, Portal, Stack, Text } from '@chakra-ui/react'
 import { TitleBar, toaster } from '@team6083/ui'
@@ -17,6 +18,8 @@ import { useHubData } from './useHubData'
 
 /** Saves text as a file; the BOM makes Excel read Chinese names correctly. */
 function download(name: string, text: string) {
+  // Guide demos only pretend to save: no file reaches the computer.
+  if (inDemo()) return
   const url = URL.createObjectURL(new Blob(['﻿', text], { type: 'text/csv;charset=utf-8' }))
   const a = document.createElement('a')
   a.href = url

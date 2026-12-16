@@ -1,11 +1,18 @@
 // Front-end: reads QR codes from the device camera (hub webcam or scout phone). Grabs video frames
 // and decodes them with jsQR; calls onText for every code it sees (repeats are filtered).
+// Inside a guide demo it shows a pretend camera instead (guide/DemoCamera.tsx), so no real camera opens.
 import { useEffect, useRef, useState } from 'react'
 import jsQR from 'jsqr'
+import { DemoCamera } from '../guide/DemoCamera'
+import { inDemo } from '../guide/demoEnv'
 
 const SAME_CODE_COOLDOWN_MS = 1500
 
 export function CameraScanner({ onText }: { onText: (text: string) => void }) {
+  return inDemo() ? <DemoCamera onText={onText} /> : <RealCamera onText={onText} />
+}
+
+function RealCamera({ onText }: { onText: (text: string) => void }) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const [error, setError] = useState('')
   const onTextRef = useRef(onText)

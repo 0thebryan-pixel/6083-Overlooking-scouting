@@ -1,28 +1,16 @@
 // Front-end: top-level app shell built on the team UI library (@team6083/ui AppShell).
-// Pages: Scout (phones); Scan, Matches, Teams, Pick list, Strategy and Manage groups (hub laptop), Settings (scout roster). Language lives in the account menu.
+// Pages: Scout (phones); Scan, Matches, Teams, Pick list, Strategy and Manage groups (hub laptop), Settings (scout roster),
+// Guide (tutorials with cursor demos). Which page each route shows lives in routes.tsx. Language lives in the account menu.
 import { useState } from 'react'
-import { AccountMenu, AppShell, LanguageMenu, PageColumn, Toaster, UiProvider } from '@team6083/ui'
-import { LuCalendarDays, LuChartColumn, LuClipboardCheck, LuClipboardList, LuDatabase, LuListOrdered, LuSettings, LuSmartphone, LuSwords, LuScanLine, LuUsers, LuLightbulb, LuTags, LuHandshake, LuTrophy, LuSlidersHorizontal } from 'react-icons/lu'
-import { EVENT_KEY, ROSTER, SEASON, SHIFT_LENGTH, TEAM_NUMBER } from './config/team'
-import { EventPanel } from './hub/EventPanel'
-import { HubApp } from './hub/HubApp'
-import { CheckPage } from './hub/CheckPage'
-import { DataPage } from './hub/DataPage'
-import { MatchesPage } from './hub/MatchesPage'
-import { PicklistPage } from './hub/PicklistPage'
-import { RotationPage } from './hub/RotationPage'
-import { TeamsPage } from './hub/TeamsPage'
+import { AccountMenu, AppShell, LanguageMenu, Toaster, UiProvider } from '@team6083/ui'
+import { LuCalendarDays, LuChartColumn, LuClipboardCheck, LuClipboardList, LuDatabase, LuListOrdered, LuSettings, LuSmartphone, LuSwords, LuScanLine, LuUsers, LuLightbulb, LuTags, LuHandshake, LuTrophy, LuSlidersHorizontal, LuGraduationCap } from 'react-icons/lu'
+import { ROSTER } from './config/team'
+import { GuidePage } from './guide/GuidePage'
 import type { Lang } from './i18n/i18n'
 import { LangProvider, useLang } from './i18n/LangContext'
-import { ScoutApp } from './scout/ScoutApp'
-import { SnapshotPage } from './SnapshotPage'
+import { RoutePage } from './routes'
 import { useHashLocation } from './useHashRoute'
-import { TeamPage } from './hub/TeamPage'
-import { TagsPage } from './hub/TagsPage'
-import { PartnersPage } from './hub/PartnersPage'
-import { RankingsPage } from './hub/RankingsPage'
-import { clearRoster, loadRoster, saveRoster } from './settings/roster'
-import { SettingsPage } from './settings/SettingsPage'
+import { loadRoster } from './settings/roster'
 
 const LANGUAGES = [
   { value: 'zh-TW', label: '繁體中文' },
@@ -67,6 +55,7 @@ function Shell() {
               { href: '#/settings', label: t('tabSettings'), icon: <LuSlidersHorizontal />, active: route === '/settings' },
             ],
           },
+          { href: '#/guide', label: t('tabGuide'), icon: <LuGraduationCap />, active: route === '/guide' },
         ]}
         account={
           <AccountMenu name="FRC 6083" detail={t('thisDevice')}>
@@ -74,78 +63,7 @@ function Shell() {
           </AccountMenu>
         }
       >
-        {route === '/scout' && (
-          <PageColumn>
-            <ScoutApp season={SEASON} roster={roster} eventKey={EVENT_KEY} />
-          </PageColumn>
-        )}
-        {route === '/settings' && (
-          <PageColumn>
-            <SettingsPage
-              roster={roster}
-              defaultRoster={ROSTER}
-              onSave={(next) => (saveRoster(next), setRoster(next))}
-              onReset={() => (clearRoster(), setRoster(ROSTER))}
-            />
-          </PageColumn>
-        )}
-        {route === '/snapshot' && (
-          <PageColumn>
-            <SnapshotPage season={SEASON} ourTeam={TEAM_NUMBER} />
-          </PageColumn>
-        )}
-        {route === '/hub/scan' && (
-          <PageColumn>
-            <HubApp season={SEASON} />
-          </PageColumn>
-        )}
-        {route === '/hub/matches' && (
-          <PageColumn>
-            <MatchesPage key={params.get('m') ?? ''} season={SEASON} ourTeam={TEAM_NUMBER} initialMatch={params.get('m') ? Number(params.get('m')) : undefined} />
-          </PageColumn>
-        )}
-        {route === '/hub/teams' && <TeamsPage season={SEASON} ourTeam={TEAM_NUMBER} />}
-        {route === '/hub/partners' && (
-          <PageColumn>
-            <PartnersPage season={SEASON} ourTeam={TEAM_NUMBER} />
-          </PageColumn>
-        )}
-        {route === '/hub/rankings' && (
-          <PageColumn>
-            <RankingsPage season={SEASON} ourTeam={TEAM_NUMBER} />
-          </PageColumn>
-        )}
-        {route === '/hub/tags' && (
-          <PageColumn>
-            <TagsPage season={SEASON} />
-          </PageColumn>
-        )}
-        {route === '/hub/team' && (
-          <PageColumn>
-            <TeamPage season={SEASON} team={Number(params.get('n') ?? TEAM_NUMBER)} />
-          </PageColumn>
-        )}
-        {route === '/hub/picklist' && (
-          <PageColumn>
-            <PicklistPage season={SEASON} />
-          </PageColumn>
-        )}
-        {route === '/hub/check' && (
-          <PageColumn>
-            <CheckPage season={SEASON} />
-          </PageColumn>
-        )}
-        {route === '/hub/rotation' && <RotationPage roster={roster} shiftLength={SHIFT_LENGTH} />}
-        {route === '/hub/data' && (
-          <PageColumn>
-            <DataPage season={SEASON} roster={roster} />
-          </PageColumn>
-        )}
-        {route === '/hub/event' && (
-          <PageColumn>
-            <EventPanel defaultEventKey={EVENT_KEY} />
-          </PageColumn>
-        )}
+        {route === '/guide' ? <GuidePage /> : <RoutePage route={route} params={params} roster={roster} setRoster={setRoster} />}
       </AppShell>
       <Toaster />
     </UiProvider>
