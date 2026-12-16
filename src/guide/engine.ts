@@ -25,6 +25,8 @@ export interface EngineState {
   chapter: number
   /** Steps of this chapter already done. */
   done: number
+  /** Index of the step whose explanation is on screen (-1: none yet). */
+  shown: number
   playing: boolean
   finished: boolean
   speed: number
@@ -79,6 +81,7 @@ export class DemoEngine {
     this.state = {
       chapter: 0,
       done: 0,
+      shown: -1,
       playing: false,
       finished: false,
       speed: 1,
@@ -153,7 +156,6 @@ export class DemoEngine {
         else return
       }
       await this.runStep(this.steps[this.state.done], false, op)
-      this.set({ done: this.state.done + 1 })
     } catch (e) {
       if (!(e instanceof Aborted)) throw e
     }
@@ -164,12 +166,15 @@ export class DemoEngine {
     const op = ++this.op
     this.set({ playing: false, finished: false })
     try {
-      let { chapter, done } = this.state
-      if (done === 0 && chapter > 0) {
-        chapter -= 1
-        done = this.chapters[chapter].steps.length
+      // Show the step before the one on screen again (from the previous chapter's end if needed).
+      let { chapter } = this.state
+      let target = this.state.shown - 1
+      if (target < 0) {
+        if (chapter > 0) {
+          chapter -= 1
+          target = this.chapters[chapter].steps.length - 1
+        } else target = 0
       }
-      const target = Math.max(0, done - 1)
       await this.load(chapter, target, op)
       await this.runStep(this.chapters[chapter].steps[target], false, op)
       this.set({ done: target + 1 })
@@ -232,7 +237,6 @@ export class DemoEngine {
       }
       await this.runStep(this.steps[this.state.done], false, op)
       this.check(op)
-      this.set({ done: this.state.done + 1 })
     }
   }
 
@@ -250,13 +254,10 @@ export class DemoEngine {
     startDemoEnv(seed, this.ctx.data)
     const params = typeof chapter.params === 'function' ? chapter.params(this.ctx) : (chapter.params ?? '')
     const mounted = new Promise<void>((r) => this.stageWaiters.push(r))
-    this.set({ chapter: index, done: 0, route: chapter.route, params, stageKey: this.state.stageKey + 1, stageReady: true, finished: false })
+    this.set({ chapter: index, done: 0, shown: -1, route: chapter.route, params, stageKey: this.state.stageKey + 1, stageReady: true, finished: false })
     await Promise.race([mounted, sleep(3000)])
     await this.realWait(this.opts.instant ? 60 : 250, op)
-    for (let i = 0; i < upTo; i++) {
-      await this.runStep(chapter.steps[i], true, op)
-      this.set({ done: i + 1 })
-    }
+    for (let i = 0; i < upTo; i++) await this.runStep(chapter.steps[i], true, op)
   }
 
   private resolve(step: Step): { target?: Target; text: Text } {
@@ -311,6 +312,9 @@ export class DemoEngine {
     const lang = this.opts.getLang()
     const { target, text } = this.resolve(step)
     const instant = fast || this.opts.instant
+    // The step counts as done once its action happened, so pausing during the pause after it
+    // and pressing Next doesn't do the action twice.
+    const markDone = () => this.set({ done: this.chapters[this.state.chapter].steps.indexOf(step) + 1 })
     let el: HTMLElement | null = null
     if (target) {
       el = await this.find(target, op)
@@ -321,6 +325,7 @@ export class DemoEngine {
           this.set({ popup: { text: { en: 'This step could not run (the page may have changed). Skipping it.', 'zh-TW': '這一步無法執行（頁面可能改過了），略過。' }, x: 0, y: 0, centered: true }, spot: null })
           await this.wait(2000, op)
         }
+        markDone()
         return
       }
       if (!instant) this.set({ popup: null, spot: null })
@@ -330,7 +335,7 @@ export class DemoEngine {
 
     // Point and explain.
     if (!fast) {
-      this.set({ popup: null })
+      this.set({ popup: null, shown: this.chapters[this.state.chapter].steps.indexOf(step) })
       if (el) {
         const r = this.rectOf(el)
         const at = step.do === 'slide' ? pointIn(el, step.from) : { x: r.x + r.w / 2, y: r.y + r.h / 2 }
@@ -352,6 +357,7 @@ export class DemoEngine {
         this.set({ failures: [...this.state.failures, `${this.chapters[this.state.chapter].id}: ${step.do} failed: ${(e as Error).message}`] })
       }
     }
+    markDone()
     if (!fast) {
       await this.wait(SETTLE_MS + (step.pause ?? 0), op)
       // The page may have moved after the action: keep the highlight on the target if it is still there.

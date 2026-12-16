@@ -70,6 +70,15 @@ export const teamsDemo: Demo = {
       summary: tx('Ranks, last-4 view, hub notes, per-match charts, and stepping through teams.', '排名、最近 4 場、主控台備註、每場圖表，以及逐隊瀏覽。'),
       route: '/hub/team',
       params: (ctx) => `n=${ctx.ourTeam}`,
+      // Make sure our team has a couple of scout notes to show at the bottom.
+      prepare: (seed, ctx) => {
+        const notes = ['Fast cycles, smooth driver', 'Slow intake in the first match']
+        let i = 0
+        seed.idb = {
+          ...seed.idb,
+          'hub.records': ctx.data.records.map((r) => (r.header.teamNumber === ctx.ourTeam && i < notes.length ? { ...r, notes: notes[i++] } : r)),
+        }
+      },
       steps: [
         {
           target: { label: 'toL4m' },
@@ -124,13 +133,14 @@ export const teamsDemo: Demo = {
           text: tx('{t:addTeam} puts up to 4 teams side by side on the same chart.', '「{t:addTeam}」可以把最多 4 隊放在同一張圖比較。'),
         },
         {
-          target: { aria: 'nextTeam' },
-          do: 'tap',
-          text: tx('The arrows step to the next team, in team-number order: a quick way to spot odd numbers.', '箭頭會依隊號跳到下一隊：快速找出奇怪數字的好方法。'),
-        },
-        {
           target: { label: 'scoutNotes' },
           text: tx('At the bottom: the scouts’ tags and notes for this team, match by match.', '最下面是偵察員給這隊的標籤和備註，按場次排列。'),
+          pause: 400,
+        },
+        {
+          target: { aria: 'nextTeam' },
+          do: 'tap',
+          text: tx('The arrows at the top step to the next team, in team-number order: a quick way to spot odd numbers.', '上方的箭頭會依隊號跳到下一隊：快速找出奇怪數字的好方法。'),
         },
       ],
     },

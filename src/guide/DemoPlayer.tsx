@@ -25,17 +25,19 @@ interface Props {
   onClose: () => void
   /** Tests: run without cursor travel or reading pauses, and get the engine to watch it. */
   instant?: boolean
+  /** Tests: fixed demo data. */
+  seed?: number
   onEngine?: (engine: DemoEngine) => void
 }
 
-export function DemoPlayer({ demo, startChapter = 0, onClose, instant, onEngine }: Props) {
+export function DemoPlayer({ demo, startChapter = 0, onClose, instant, seed, onEngine }: Props) {
   const { lang } = useLang()
   const langRef = useRef(lang)
   langRef.current = lang
   const [engine, setEngine] = useState<DemoEngine>()
 
   useEffect(() => {
-    const e = new DemoEngine({ demo, season: SEASON, ourTeam: TEAM_NUMBER, getLang: () => langRef.current, instant })
+    const e = new DemoEngine({ demo, season: SEASON, ourTeam: TEAM_NUMBER, getLang: () => langRef.current, instant, seed })
     setEngine(e)
     onEngine?.(e)
     // Development builds expose the running demo so scripted browser checks can follow it.
@@ -110,7 +112,7 @@ function PlayerView({ engine, demo, onClose }: { engine: DemoEngine; demo: Demo;
         <ControlBar engine={engine} s={s} demo={demo} total={total} onClose={onClose} t={t} lang={lang} setLang={setLang} />
 
         {s.cursor.visible && !s.finished && <Cursor s={s} />}
-        {s.popup && !s.finished && <Popup popup={s.popup} lang={lang} step={Math.min(s.done + 1, total)} total={total} t={t} />}
+        {s.popup && !s.finished && <Popup popup={s.popup} lang={lang} step={Math.max(1, s.shown + 1)} total={total} t={t} />}
 
         {s.finished && (
           <Box position="fixed" inset="0" top={`${BAR_H}px`} zIndex={2003} display="flex" alignItems="center" justifyContent="center" bg="blackAlpha.400">
@@ -209,7 +211,7 @@ function ControlBar({
           </Progress.Track>
         </Progress.Root>
         <Text fontSize="xs" color="fg.muted" flexShrink={0} fontVariantNumeric="tabular-nums">
-          {t('demoChapter')} {s.chapter + 1}/{demo.chapters.length} · {t('demoStep', { n: Math.min(s.done + (s.playing ? 1 : 0), total), total })}
+          {t('demoChapter')} {s.chapter + 1}/{demo.chapters.length} · {t('demoStep', { n: Math.max(0, s.shown + 1), total })}
         </Text>
       </HStack>
     </Stack>
