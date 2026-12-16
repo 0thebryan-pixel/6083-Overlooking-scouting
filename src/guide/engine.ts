@@ -393,7 +393,7 @@ export class DemoEngine {
       await this.realWait(60, op)
       if (el && !el.isConnected) {
         this.track(null)
-        this.set({ spot: null })
+        this.set({ spot: null, popup: null })
       }
       await this.wait(SETTLE_MS + (step.pause ?? 0), op)
       // The page may have moved after the action: keep the highlight on the target if it is still there.

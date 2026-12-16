@@ -33,7 +33,9 @@ interface Props {
 export function DemoPlayer({ demo, startChapter = 0, onClose, instant, seed, onEngine }: Props) {
   const { lang } = useLang()
   const langRef = useRef(lang)
-  langRef.current = lang
+  useEffect(() => {
+    langRef.current = lang
+  }, [lang])
   const [engine, setEngine] = useState<DemoEngine>()
 
   useEffect(() => {

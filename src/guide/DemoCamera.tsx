@@ -12,7 +12,9 @@ const SHOW_FOR_MS = 1200
 export function DemoCamera({ onText }: { onText: (text: string) => void }) {
   const [qr, setQr] = useState<string>()
   const onTextRef = useRef(onText)
-  onTextRef.current = onText
+  useEffect(() => {
+    onTextRef.current = onText
+  })
   useEffect(() => {
     const timers: ReturnType<typeof setTimeout>[] = []
     const off = onDemoCamera((text) => {
