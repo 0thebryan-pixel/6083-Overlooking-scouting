@@ -120,7 +120,7 @@ const en = {
   scoutRoster: 'Scouts',
   scoutRosterHint: 'Names in the rotation and the pick-your-name list.',
   scoutCount: 'Number of scouts',
-  scoutCountHint: '{min} scout each match, {rest} resting per shift.',
+  scoutCountHint: '{min} scouts each match, {rest} resting per shift.',
   scoutN: 'Scout {n}',
   rosterTooFew: 'Need at least {min} scouts (one per robot).',
   rosterBlank: 'Every scout needs a name.',
