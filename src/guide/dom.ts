@@ -44,9 +44,13 @@ export function findTarget(stage: HTMLElement, target: Target, lang: Lang): HTML
   }
   const scope = (r: HTMLElement) => ('within' in target && target.within ? Array.from(r.querySelectorAll<HTMLElement>(target.within)) : [r])
   if ('aria' in target) {
-    const want = translate(lang, target.aria)
+    // Exact aria-label, or the label followed by more (e.g. "Move up 254"); {placeholders} use their fixed start.
+    const want = translate(lang, target.aria).split('{')[0].trim()
     const all = roots.flatMap((r) => scope(r).flatMap((s) => Array.from(s.querySelectorAll<HTMLElement>('[aria-label]')))).filter(visible)
-    return all.filter((el) => el.getAttribute('aria-label') === want)[nth] ?? null
+    const label = (el: HTMLElement) => el.getAttribute('aria-label') ?? ''
+    const exactOnes = all.filter((el) => label(el) === want)
+    const list = exactOnes.length ? exactOnes : all.filter((el) => label(el).startsWith(`${want} `) || label(el).startsWith(want))
+    return list.at(nth) ?? null
   }
   const want = 'label' in target ? translate(lang, target.label) : target.text
   const exact = target.exact ?? false

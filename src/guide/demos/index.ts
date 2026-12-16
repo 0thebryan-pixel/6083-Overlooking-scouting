@@ -3,10 +3,11 @@
 import type { Demo, GuideGroup } from '../types'
 import { checkDemo, dataDemo, eventDemo, matchesDemo, rotationDemo, scanDemo } from './hubEvent'
 import { scoutDemo } from './scout'
+import { partnersDemo, picklistDemo, rankingsDemo, tagsDemo, teamsDemo } from './strategy'
 import { settingsDemo } from './settings'
 import { snapshotDemo } from './snapshot'
 
-export const DEMOS: Demo[] = [scoutDemo, snapshotDemo, settingsDemo, scanDemo, matchesDemo, checkDemo, rotationDemo, eventDemo, dataDemo]
+export const DEMOS: Demo[] = [scoutDemo, snapshotDemo, settingsDemo, scanDemo, matchesDemo, checkDemo, rotationDemo, eventDemo, dataDemo, teamsDemo, picklistDemo, partnersDemo, tagsDemo, rankingsDemo]
 
 export const GROUPS: { id: GuideGroup; label: 'groupScoutPhone' | 'groupHubEvent' | 'groupStrategy' }[] = [
   { id: 'scoutPhone', label: 'groupScoutPhone' },
