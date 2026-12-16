@@ -30,6 +30,8 @@ export default defineConfig({
   ],
   test: {
     environment: 'jsdom',
+    // cloud/ has its own tests that run in Cloudflare's runtime (cd cloud && npm test).
+    exclude: ['**/node_modules/**', 'cloud/**'],
     setupFiles: ['./src/test-setup.ts'],
   },
 })
