@@ -99,4 +99,31 @@ describe('CheckPage', () => {
     await waitFor(() => expect(screen.queryByText('Match 1 · 6508')).not.toBeInTheDocument())
     expect((await loadRecords()).find((r) => r.header.scoutName === 'B')?.header.teamNumber).toBe(1678)
   })
+
+  it('fixes a mismatch by correcting one robot count', async () => {
+    localStorage.setItem('hub.tolerance', '0')
+    const teams = Object.fromEntries(STATIONS.map((s, i) => [s, 100 + i])) as Record<Station, number>
+    await saveRecords(STATIONS.map((s) => makeRecord(teams[s], 1, 1, s, { header: { eventKey: '2027demo', matchNumber: 1, teamNumber: teams[s], station: s, scoutName: s, practice: false } })))
+    await saveEvent({
+      eventKey: '2027demo',
+      source: 'tba',
+      updatedAt: '',
+      teams: [],
+      schedule: [{ matchNumber: 1, teams, played: true, breakdown: { red: { highCount: 5, lowCount: 0, autoHighCount: 0 }, blue: { highCount: 3, lowCount: 0, autoHighCount: 0 } } }],
+    })
+    renderWithUi(<CheckPage season={demoSeason} />)
+    await screen.findByText('High goals: 3 / 5 (-2, 40%)')
+    fireEvent.click(screen.getAllByRole('button', { name: 'Fix counts' })[0])
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText('scouts 3 / TBA 5')).toBeInTheDocument()
+    const box = within(dialog).getByLabelText('100 Score high · Teleop')
+    const user = userEvent.setup({ delay: 50 })
+    await user.clear(box)
+    await user.type(box, '3')
+    await user.tab()
+    await waitFor(() => expect(within(dialog).getByText('scouts 5 / TBA 5')).toBeInTheDocument())
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+    await waitFor(async () => expect((await loadRecords()).find((r) => r.header.station === 'red1')?.log).toHaveLength(3))
+    await waitFor(() => expect(screen.queryByText('High goals: 3 / 5 (-2, 40%)')).not.toBeInTheDocument())
+  })
 })

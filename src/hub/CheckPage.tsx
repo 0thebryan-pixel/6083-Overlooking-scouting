@@ -4,6 +4,7 @@
 // decides what counts as a mismatch; rows sort by the biggest % difference. A "Scouts" tab counts
 // flagged alliances per scout (a refresher list). Scout "I made a mistake" notes show in orange.
 // Above that, conflicts (two entries for one team in one match) can be edited or disabled.
+// Each mismatched alliance has a "Fix counts" button to correct the scouts' counts by hand.
 import { useMemo, useState } from 'react'
 import { Badge, Box, Button, HStack, NumberInput, SegmentGroup, Stack, Text } from '@chakra-ui/react'
 import { DataTable, EmptyState, TitleBar, toaster, type DataColumn } from '@team6083/ui'
@@ -16,6 +17,7 @@ import { useLang } from '../i18n/LangContext'
 import type { MatchRecord } from '../core/match'
 import { updateRecord } from '../core/records'
 import { ConflictPanel } from './ConflictPanel'
+import { MismatchFix } from './MismatchFix'
 import { saveEvent, saveRecords, type StoredEvent } from './storage'
 import { useHubData } from './useHubData'
 
@@ -36,6 +38,13 @@ export function CheckPage({ season }: { season: Season }) {
     const next = updateRecord(records, old, updated)
     setEdited(next)
     void saveRecords(next)
+  }
+  const changeRecords = (changes: [MatchRecord, MatchRecord][]) => {
+    if (!records || changes.length === 0) return
+    const next = changes.reduce((list, [old, updated]) => updateRecord(list, old, updated), records)
+    setEdited(next)
+    void saveRecords(next)
+    toaster.create({ title: t('countsFixed'), type: 'success' })
   }
   const [event, setEvent] = useState<StoredEvent | null>()
   type Status = MatchValidation['status']
@@ -68,6 +77,8 @@ export function CheckPage({ season }: { season: Season }) {
   const scoutCounts = useMemo(() => scoutErrorCounts(results), [results])
   const counts = Object.fromEntries((Object.keys(STATUS) as MatchValidation['status'][]).map((s) => [s, results.filter((r) => r.status === s).length]))
 
+  const matchOf = (n: number) => current?.schedule.find((m) => m.matchNumber === n)
+
   const refresh = async () => {
     const apiKey = localStorage.getItem('hub.tbaKey')
     if (!apiKey || !current) return toaster.create({ title: t('needKey'), type: 'error' })
@@ -85,7 +96,7 @@ export function CheckPage({ season }: { season: Season }) {
     }
   }
 
-  const allianceCell = (a: AllianceValidation) => (
+  const allianceCell = (a: AllianceValidation, m: MatchValidation, color: 'red' | 'blue') => (
     <Stack gap="0.5">
       {a.missing.length > 0 && <Text color="orange.fg">{t('missing', { stations: a.missing.join(', ') })}</Text>}
       {a.checks
@@ -96,9 +107,9 @@ export function CheckPage({ season }: { season: Season }) {
             {c.diff}, {c.pct}%)
           </Text>
         ))}
-      {a.mistakes.map((m) => (
-        <Badge key={`${m.scout}-${m.team}`} colorPalette="orange" whiteSpace="normal" alignSelf="start">
-          {t('mistakeFrom', { scout: m.scout, team: m.team })}: {m.note}
+      {a.mistakes.map((n) => (
+        <Badge key={`${n.scout}-${n.team}`} colorPalette="orange" whiteSpace="normal" alignSelf="start">
+          {t('mistakeFrom', { scout: n.scout, team: n.team })}: {n.note}
         </Badge>
       ))}
       {a.reviews.length > 0 && (
@@ -111,6 +122,17 @@ export function CheckPage({ season }: { season: Season }) {
           {a.scouts.join(', ')}
         </Text>
       )}
+      {m.status === 'mismatch' && records && a.checks.some((c) => !c.ok) && matchOf(m.matchNumber) && (
+        <MismatchFix
+          season={season}
+          match={matchOf(m.matchNumber)!}
+          color={color}
+          records={records}
+          tolerance={tolerance}
+          failing={a.checks.filter((c) => !c.ok).map((c) => c.id)}
+          onSave={changeRecords}
+        />
+      )}
     </Stack>
   )
 
@@ -121,8 +143,8 @@ export function CheckPage({ season }: { season: Season }) {
       header: '',
       cell: (r) => <Badge colorPalette={STATUS[r.status].color}>{t(STATUS[r.status].key)}</Badge>,
     },
-    { key: 'red', header: <Text color="red.fg">{t('red')}</Text>, label: t('red'), cell: (r) => (r.status === 'waiting' ? null : allianceCell(r.alliances.red)) },
-    { key: 'blue', header: <Text color="blue.fg">{t('blue')}</Text>, label: t('blue'), cell: (r) => (r.status === 'waiting' ? null : allianceCell(r.alliances.blue)) },
+    { key: 'red', header: <Text color="red.fg">{t('red')}</Text>, label: t('red'), cell: (r) => (r.status === 'waiting' ? null : allianceCell(r.alliances.red, r, 'red')) },
+    { key: 'blue', header: <Text color="blue.fg">{t('blue')}</Text>, label: t('blue'), cell: (r) => (r.status === 'waiting' ? null : allianceCell(r.alliances.blue, r, 'blue')) },
   ]
 
   if (loading) return null
