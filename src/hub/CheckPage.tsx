@@ -140,7 +140,7 @@ export function CheckPage({ season }: { season: Season }) {
           </Button>
         }
       />
-      {records && <ConflictPanel season={season} records={records} onChange={changeRecord} />}
+      {records && <ConflictPanel season={season} records={records} schedule={current?.schedule} onChange={changeRecord} />}
       <HStack gap="4" wrap="wrap" justify="space-between">
         <SegmentGroup.Root value={tab} onValueChange={(e) => setTab(e.value as 'matches' | 'scouts')} size="sm">
           <SegmentGroup.Indicator />

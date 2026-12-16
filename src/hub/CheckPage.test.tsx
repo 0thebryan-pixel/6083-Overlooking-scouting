@@ -1,4 +1,4 @@
-// Tests: UI smoke test. A mismatched match shows up with its difference.
+// Tests: UI smoke test. A mismatched match shows up with its difference; conflicts get a TBA-based fix.
 import 'fake-indexeddb/auto'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -81,6 +81,21 @@ describe('CheckPage', () => {
     await user.clear(team)
     await user.type(team, '1678')
     await user.click(within(row).getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(screen.queryByText('Match 1 · 6508')).not.toBeInTheDocument())
+    expect((await loadRecords()).find((r) => r.header.scoutName === 'B')?.header.teamNumber).toBe(1678)
+  })
+
+  it('with the TBA schedule, suggests the right team and applies it', async () => {
+    localStorage.setItem('scout.lang', 'en')
+    const a = makeRecord(6508, 1, 2, 'red1')
+    const b = makeRecord(6508, 1, 4, 'red2')
+    b.header = { ...b.header, scoutName: 'B' }
+    await saveRecords([a, b])
+    const teams = { red1: 6508, red2: 1678, red3: 254, blue1: 1, blue2: 2, blue3: 3 }
+    await saveEvent({ eventKey: '2027demo', source: 'tba', updatedAt: '', teams: [], schedule: [{ matchNumber: 1, teams, played: false }] })
+    renderWithUi(<CheckPage season={demoSeason} />)
+    expect(await screen.findByText(/B was on red2, where TBA lists team 1678/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Change to 1678' }))
     await waitFor(() => expect(screen.queryByText('Match 1 · 6508')).not.toBeInTheDocument())
     expect((await loadRecords()).find((r) => r.header.scoutName === 'B')?.header.teamNumber).toBe(1678)
   })

@@ -1,23 +1,28 @@
 // Front-end: hub conflict list. When two QR codes claim the same team in the same match
 // (e.g. two scouts both typed 6508 for match 1), each entry is shown with its scout, station
 // and points so the lead can fix one entry's match info or disable it (left out of stats).
+// Once TBA data is downloaded, each conflict also shows a suggested fix with an Apply button.
 import { useState } from 'react'
-import { Badge, Button, Card, Field, HStack, NumberInput, SegmentGroup, Stack, Text } from '@chakra-ui/react'
+import { Alert, Badge, Button, Card, Field, HStack, NumberInput, SegmentGroup, Stack, Text } from '@chakra-ui/react'
 import { TitleBar } from '@team6083/ui'
-import { LuBan, LuCheck, LuPencil, LuRotateCcw } from 'react-icons/lu'
+import { LuBan, LuCheck, LuLightbulb, LuPencil, LuRotateCcw } from 'react-icons/lu'
+import { suggestConflictFix } from '../core/conflicts'
 import { STATIONS, summarize, type MatchHeader, type MatchRecord, type Station } from '../core/match'
 import { findConflicts, recordKey } from '../core/records'
 import type { Season } from '../core/season'
+import type { ScheduledMatch } from '../core/tba'
 import { useLang } from '../i18n/LangContext'
 
 interface Props {
   season: Season
   records: MatchRecord[]
+  /** TBA schedule (with breakdowns), when downloaded: enables suggested fixes. */
+  schedule?: ScheduledMatch[]
   /** Called with the record as it was and its new version (edited header or disabled flag). */
   onChange: (old: MatchRecord, updated: MatchRecord) => void
 }
 
-export function ConflictPanel({ season, records, onChange }: Props) {
+export function ConflictPanel({ season, records, schedule, onChange }: Props) {
   const { t } = useLang()
   const groups = findConflicts(records)
   const disabled = records.filter((r) => r.disabled)
@@ -37,6 +42,7 @@ export function ConflictPanel({ season, records, onChange }: Props) {
                 {group.map((r) => (
                   <EntryRow key={recordKey(r.header)} season={season} record={r} onChange={onChange} />
                 ))}
+                {schedule && <Suggestion group={group} schedule={schedule} records={records} season={season} onChange={onChange} />}
               </Stack>
             </Card.Body>
           </Card.Root>
@@ -56,6 +62,54 @@ export function ConflictPanel({ season, records, onChange }: Props) {
           </Card.Body>
         </Card.Root>
       )}
+    </Stack>
+  )
+}
+
+/** The suggested fix for one conflict, from TBA's schedule and score breakdown. */
+function Suggestion({ group, schedule, records, season, onChange }: { group: MatchRecord[]; schedule: ScheduledMatch[]; records: MatchRecord[]; season: Season; onChange: Props['onChange'] }) {
+  const { t } = useLang()
+  const fixes = suggestConflictFix(group, schedule, records, season)
+  const played = schedule.some((m) => m.matchNumber === group[0].header.matchNumber && m.played)
+  if (fixes.length === 0) {
+    if (!played || group[0].header.practice) return null
+    return (
+      <Alert.Root status="neutral" size="sm">
+        <Alert.Indicator>
+          <LuLightbulb />
+        </Alert.Indicator>
+        <Alert.Title>{t('fixUnknown')}</Alert.Title>
+      </Alert.Root>
+    )
+  }
+  return (
+    <Stack gap="2">
+      {fixes.map((fix) => {
+        const scout = fix.record.header.scoutName
+        const text =
+          fix.kind === 'team'
+            ? t('fixTeam', { scout, station: fix.tbaStation, team: fix.header.teamNumber })
+            : t('fixDisable', { keep: fix.keep.header.scoutName, keepOff: fix.keepOffBy, scout, off: fix.offBy })
+        const button = fix.kind === 'team' ? t('fixTeamButton', { team: fix.header.teamNumber }) : t('fixDisableButton', { scout })
+        return (
+          <Alert.Root key={recordKey(fix.record.header)} status="info" size="sm" alignItems="center" flexWrap={{ base: 'wrap', sm: 'nowrap' }}>
+            <Alert.Indicator>
+              <LuLightbulb />
+            </Alert.Indicator>
+            <Alert.Content>
+              <Alert.Title>{t('fixTitle')}</Alert.Title>
+              <Alert.Description>{text}</Alert.Description>
+            </Alert.Content>
+            <Button
+              size="xs"
+              flexShrink={0}
+              onClick={() => onChange(fix.record, fix.kind === 'team' ? { ...fix.record, header: fix.header } : { ...fix.record, disabled: true })}
+            >
+              <LuCheck /> {button}
+            </Button>
+          </Alert.Root>
+        )
+      })}
     </Stack>
   )
 }
