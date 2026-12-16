@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { demoSeason } from '../seasons/demo'
 import { suggestConflictFix } from './conflicts'
+import { recordsFromCsv, recordsToCsv } from './csv'
 import { encodeRecord, decodeRecord } from './qr'
 import { findConflicts } from './records'
 import { teamStats } from './stats'
@@ -45,10 +46,16 @@ describe('generateTestData', () => {
   })
 
   it('records survive the QR round trip', () => {
-    for (const r of gen().records.slice(0, 30)) {
+    for (const r of gen().records) {
       const back = decodeRecord(encodeRecord(r, demoSeason), demoSeason)
-      expect(back.ok).toBe(true)
+      expect(back.ok && back.record).toEqual(r)
     }
+  })
+
+  it('records survive the backup CSV round trip unchanged', () => {
+    const { records } = gen()
+    const back = recordsFromCsv(recordsToCsv(records, demoSeason), demoSeason)
+    expect(back.ok && back.records).toEqual(records)
   })
 
   it('writes TBA check numbers so most matches pass and a few are flagged', () => {
