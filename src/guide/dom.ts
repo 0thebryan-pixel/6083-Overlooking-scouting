@@ -50,8 +50,11 @@ export function findTarget(stage: HTMLElement, target: Target, lang: Lang): HTML
   }
   const want = 'label' in target ? translate(lang, target.label) : target.text
   const exact = target.exact ?? false
+  // A label with {placeholders} (e.g. "Change to {team}") matches by its fixed parts.
+  const parts = want.includes('{') ? want.split(/\{\w+\}/).map((p) => p.trim()).filter(Boolean) : undefined
   const matches = (el: Element) => {
     const text = ownText(el)
+    if (parts) return parts.length > 0 && parts.every((p) => text.includes(p))
     return exact ? text === want : text === want || text.includes(want)
   }
   // Prefer clickable elements; among plain elements take the smallest that holds the text.

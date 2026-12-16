@@ -1,11 +1,12 @@
 // Guide demos: every demo the Guide page lists, in page order within each group.
 // To add a demo: write a script file next to this one and add it here.
 import type { Demo, GuideGroup } from '../types'
+import { checkDemo, dataDemo, eventDemo, matchesDemo, rotationDemo, scanDemo } from './hubEvent'
 import { scoutDemo } from './scout'
 import { settingsDemo } from './settings'
 import { snapshotDemo } from './snapshot'
 
-export const DEMOS: Demo[] = [scoutDemo, snapshotDemo, settingsDemo]
+export const DEMOS: Demo[] = [scoutDemo, snapshotDemo, settingsDemo, scanDemo, matchesDemo, checkDemo, rotationDemo, eventDemo, dataDemo]
 
 export const GROUPS: { id: GuideGroup; label: 'groupScoutPhone' | 'groupHubEvent' | 'groupStrategy' }[] = [
   { id: 'scoutPhone', label: 'groupScoutPhone' },
