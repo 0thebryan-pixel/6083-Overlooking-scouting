@@ -1,6 +1,7 @@
 // Tests: the fake event data generator used to try the hub before real scouting.
 import { describe, expect, it } from 'vitest'
 import { demoSeason } from '../seasons/demo'
+import { suggestConflictFix } from './conflicts'
 import { encodeRecord, decodeRecord } from './qr'
 import { findConflicts } from './records'
 import { teamStats } from './stats'
@@ -20,10 +21,13 @@ const roster = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']
 const gen = (over = {}) => generateTestData(schedule, demoSeason, { eventKey: '2026test', roster, ...over })
 
 describe('generateTestData', () => {
-  it('makes one record per robot per played match, plus one planted conflict', () => {
+  it('makes one record per robot per played match, plus two planted conflicts that TBA can help fix', () => {
     const { records } = gen()
     expect(records).toHaveLength(20 * 6 + 1)
-    expect(findConflicts(records)).toHaveLength(1)
+    const conflicts = findConflicts(records)
+    expect(conflicts).toHaveLength(2)
+    const kinds = conflicts.map((g) => suggestConflictFix(g, gen().schedule, records, demoSeason)[0]?.kind)
+    expect(kinds.sort()).toEqual(['disable', 'team'])
     expect(records.every((r) => r.header.eventKey === '2026test' && roster.includes(r.header.scoutName))).toBe(true)
   })
 

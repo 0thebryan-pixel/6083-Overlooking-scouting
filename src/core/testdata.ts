@@ -3,7 +3,8 @@
 // hidden strength taken from its real alliance scores, so good teams look good in the stats;
 // records follow the season config, so it keeps working after the season file changes.
 // It also writes the season's TBA check numbers into the schedule (with a few deliberate
-// mismatches), plants a few no-shows, review flags, mistake notes and one conflict, and can
+// mismatches), plants a few no-shows, review flags, mistake notes and two conflicts (a duplicate
+// and a typed-wrong team), and can
 // pretend the event stopped early so later matches show predictions.
 import { STATIONS, type LoggedAction, type MatchRecord, type Station } from './match'
 import { buildRotation } from './rotation'
@@ -162,6 +163,7 @@ export function generateTestData(schedule: ScheduledMatch[], season: Season, opt
 
   const records: MatchRecord[] = []
   let conflictPlanted = false
+  let typoPlanted = false
   const nextSchedule = sorted.map((m) => {
     // Matches after the cut-off become "not played yet" so predictions show for them.
     if (m.matchNumber > lastPlayed || !m.played) {
@@ -194,6 +196,13 @@ export function generateTestData(schedule: ScheduledMatch[], season: Season, opt
       copy.header = { ...copy.header, scoutName: other }
       copy.log = copy.log.slice(0, Math.max(0, copy.log.length - 2))
       records.push(copy)
+    }
+
+    // A second conflict: in the next played match, blue2's scout typed blue1's team number.
+    if (conflictPlanted && !typoPlanted && inMatch.length === 6 && inMatch[0] !== records[0]) {
+      typoPlanted = true
+      const blue2 = inMatch[4]
+      blue2.header = { ...blue2.header, teamNumber: m.teams.blue1 }
     }
 
     // The season's TBA check numbers, from what the scouts "saw" plus some counting errors.
