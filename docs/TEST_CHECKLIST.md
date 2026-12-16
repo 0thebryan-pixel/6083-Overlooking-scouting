@@ -24,6 +24,7 @@ Status: [x] = Sam confirmed it works · [ ] = still to check. Report problems in
 - [ ] Finish screen: "Review this match" switch; QR screen: "I made a mistake" note (12-14)
 
 ## Hub laptop
+- [ ] Test data: import 2026ausc on the Event page, then Data page > Test data > Generate. Try every hub page, then Clear all and re-import the event
 - [x] TBA download with a real key (Event page)
 - [ ] Paste-schedule fallback (Event page)
 - [x] Scan a scout QR with the webcam
