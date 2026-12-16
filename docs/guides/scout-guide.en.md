@@ -2,6 +2,8 @@
 
 For the students scouting matches on their phones.
 
+> **Watch it instead:** the app has a **Guide** tab (https://0thebryan-pixel.github.io/6083-Overlooking-scouting/#/guide) with a short demo of every page: a cursor clicks through the real page on made-up data and explains each step. The **?** button at the bottom right of each page opens that page's demo.
+
 ## Before the event (once)
 
 1. Open https://0thebryan-pixel.github.io/6083-Overlooking-scouting/ on your phone.

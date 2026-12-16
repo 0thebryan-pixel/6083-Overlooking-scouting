@@ -2,6 +2,8 @@
 
 給在看台上用手機偵察比賽的同學。
 
+> **用看的比較快：** App 裡有「教學」分頁（https://0thebryan-pixel.github.io/6083-Overlooking-scouting/#/guide），每一頁都有簡短示範：游標用假資料在真正的頁面上操作，並解說每一步。每頁右下角的 **?** 按鈕會直接打開那一頁的示範。
+
 ## 比賽前（只要一次）
 
 1. 用手機打開 https://0thebryan-pixel.github.io/6083-Overlooking-scouting/

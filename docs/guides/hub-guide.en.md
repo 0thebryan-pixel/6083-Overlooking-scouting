@@ -2,6 +2,8 @@
 
 For the person running the hub laptop at the event (Chrome on a laptop with a webcam).
 
+> **Watch it instead:** the app has a **Guide** tab (https://0thebryan-pixel.github.io/6083-Overlooking-scouting/#/guide) with a short demo of every page: a cursor clicks through the real page on made-up data and explains each step. The **?** button at the bottom right of each page opens that page's demo.
+
 ## Before the event
 
 1. Open the app in Chrome on the laptop and install it (address bar → Install).
