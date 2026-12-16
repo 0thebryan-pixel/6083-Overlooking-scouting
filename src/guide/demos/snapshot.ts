@@ -47,7 +47,7 @@ export const snapshotDemo: Demo = {
           text: tx('Our next matches, with each alliance’s expected points (the sum of its teams’ averages).', '我們接下來的場次，以及每個聯盟的預估得分（三隊平均得分相加）。'),
         },
         {
-          target: 'table',
+          target: 'table thead',
           text: tx('Below is every team’s average for each number the scouts record.', '下面是每一隊在偵察員記錄的各項目的平均。'),
         },
         {

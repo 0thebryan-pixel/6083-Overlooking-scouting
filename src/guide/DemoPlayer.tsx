@@ -38,6 +38,8 @@ export function DemoPlayer({ demo, startChapter = 0, onClose, instant, onEngine 
     const e = new DemoEngine({ demo, season: SEASON, ourTeam: TEAM_NUMBER, getLang: () => langRef.current, instant })
     setEngine(e)
     onEngine?.(e)
+    // Development builds expose the running demo so scripted browser checks can follow it.
+    if (import.meta.env.DEV) (window as unknown as { __demo?: DemoEngine }).__demo = e
     void e.start(startChapter, true)
     // Leaving the guide by the menu or the back button: throw the demo away before the next page loads.
     const onHash = () => {

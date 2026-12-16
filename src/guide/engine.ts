@@ -279,6 +279,18 @@ export class DemoEngine {
     }
   }
 
+  /** Waits until the element stops moving (smooth scrolling, opening animations), at most ~1s. */
+  private async settled(el: HTMLElement, op: number) {
+    let last = ''
+    for (let i = 0; i < 20; i++) {
+      const r = el.getBoundingClientRect()
+      const now = `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)},${Math.round(r.height)}`
+      if (now === last) return
+      last = now
+      await this.realWait(i === 0 ? 120 : 60, op)
+    }
+  }
+
   private rectOf(el: HTMLElement): Rect {
     const r = el.getBoundingClientRect()
     return { x: r.left, y: r.top, w: r.width, h: r.height }
@@ -311,12 +323,14 @@ export class DemoEngine {
         }
         return
       }
+      if (!instant) this.set({ popup: null, spot: null })
       el.scrollIntoView?.({ block: 'center', inline: 'nearest', behavior: instant ? 'instant' : 'smooth' })
-      if (!instant) await this.wait(350, op)
+      if (!instant) await this.settled(el, op)
     }
 
     // Point and explain.
     if (!fast) {
+      this.set({ popup: null })
       if (el) {
         const r = this.rectOf(el)
         const at = step.do === 'slide' ? pointIn(el, step.from) : { x: r.x + r.w / 2, y: r.y + r.h / 2 }
@@ -340,8 +354,9 @@ export class DemoEngine {
     }
     if (!fast) {
       await this.wait(SETTLE_MS + (step.pause ?? 0), op)
-      // The page may have moved after the action: keep the highlight on the target if it still exists.
-      if (el?.isConnected) this.set({ spot: this.rectOf(el) })
+      // The page may have moved after the action: keep the highlight on the target if it is still there.
+      if (el?.isConnected) await this.settled(el, op)
+      this.set({ spot: el?.isConnected ? this.rectOf(el) : null, effect: { ...this.state.effect, kind: 'none' } })
     } else {
       await this.realWait(this.opts.instant ? 40 : 30, op)
     }
