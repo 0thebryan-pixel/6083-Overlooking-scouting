@@ -44,12 +44,15 @@ export function findTarget(stage: HTMLElement, target: Target, lang: Lang): HTML
   }
   const scope = (r: HTMLElement) => ('within' in target && target.within ? Array.from(r.querySelectorAll<HTMLElement>(target.within)) : [r])
   if ('aria' in target) {
-    // Exact aria-label, or the label followed by more (e.g. "Move up 254"); {placeholders} use their fixed start.
-    const want = translate(lang, target.aria).split('{')[0].trim()
+    // Exact aria-label, or the label followed by more (e.g. "Move up 254").
+    // {placeholders} match any text in their place (e.g. "{team} 的選隊名單" matches "254 的選隊名單").
+    const tmpl = translate(lang, target.aria).trim()
+    const esc = (t: string) => t.replace(/[.*+?^$()|[\]\\]/g, '\\$&')
+    const re = tmpl.includes('{') ? new RegExp(`^${tmpl.split(/\{\w+\}/).map(esc).join('.+?')}$`) : null
     const all = roots.flatMap((r) => scope(r).flatMap((s) => Array.from(s.querySelectorAll<HTMLElement>('[aria-label]')))).filter(visible)
     const label = (el: HTMLElement) => el.getAttribute('aria-label') ?? ''
-    const exactOnes = all.filter((el) => label(el) === want)
-    const list = exactOnes.length ? exactOnes : all.filter((el) => label(el).startsWith(`${want} `) || label(el).startsWith(want))
+    const exactOnes = all.filter((el) => (re ? re.test(label(el)) : label(el) === tmpl))
+    const list = exactOnes.length || re ? exactOnes : all.filter((el) => label(el).startsWith(tmpl))
     return list.at(nth) ?? null
   }
   const want = 'label' in target ? translate(lang, target.label) : target.text

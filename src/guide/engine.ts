@@ -71,6 +71,9 @@ export class DemoEngine {
   private stage: HTMLElement | null = null
   private stageWaiters: (() => void)[] = []
   private disposed = false
+  /** The element highlighted right now: the highlight, cursor and pop-up follow it if the page shifts. */
+  private tracked: HTMLElement | null = null
+  private tracker: ReturnType<typeof setInterval> | null = null
   private readonly opts: EngineOptions
 
   constructor(opts: EngineOptions) {
@@ -199,6 +202,7 @@ export class DemoEngine {
   /** Stops everything and throws the demo's data away. */
   dispose() {
     this.disposed = true
+    if (this.tracker) clearInterval(this.tracker)
     ++this.op
     stopDemoEnv()
     this.listeners.clear()
@@ -247,6 +251,7 @@ export class DemoEngine {
     const seed: DemoSeed = baseSeed(this.ctx)
     chapter.prepare?.(seed, this.ctx)
     // Unmount the old page before swapping the data under it.
+    this.track(null)
     this.set({ stageReady: false, popup: null, spot: null })
     await sleep(30)
     this.check(op)
@@ -292,6 +297,27 @@ export class DemoEngine {
     }
   }
 
+  /** Keeps the highlight on `el` while the page moves under it (a message appearing above, a late scroll). */
+  private track(el: HTMLElement | null) {
+    this.tracked = el
+    if (!el || this.opts.instant || this.tracker) return
+    this.tracker = setInterval(() => {
+      const t = this.tracked
+      const spot = this.state.spot
+      if (!t || !spot || !t.isConnected) return
+      const r = this.rectOf(t)
+      const dx = r.x - spot.x
+      const dy = r.y - spot.y
+      if (Math.abs(dx) < 3 && Math.abs(dy) < 3 && Math.abs(r.w - spot.w) < 3 && Math.abs(r.h - spot.h) < 3) return
+      const { cursor, popup } = this.state
+      this.set({
+        spot: r,
+        cursor: { ...cursor, x: cursor.x + dx, y: cursor.y + dy, moveMs: 150 },
+        popup: popup && !popup.centered ? { ...popup, x: popup.x + dx, y: popup.y + dy } : popup,
+      })
+    }, 150)
+  }
+
   private rectOf(el: HTMLElement): Rect {
     const r = el.getBoundingClientRect()
     return { x: r.left, y: r.top, w: r.width, h: r.height }
@@ -315,6 +341,7 @@ export class DemoEngine {
     // The step counts as done once its action happened, so pausing during the pause after it
     // and pressing Next doesn't do the action twice.
     const markDone = () => this.set({ done: this.chapters[this.state.chapter].steps.indexOf(step) + 1 })
+    this.track(null)
     let el: HTMLElement | null = null
     if (target) {
       el = await this.find(target, op)
@@ -340,15 +367,18 @@ export class DemoEngine {
         const r = this.rectOf(el)
         const at = step.do === 'slide' ? pointIn(el, step.from) : { x: r.x + r.w / 2, y: r.y + r.h / 2 }
         this.set({ spot: r })
+        this.track(el)
         await this.moveCursor(at.x, at.y, op, !!this.opts.instant)
-        this.set({ popup: { text, x: at.x, y: at.y, centered: false } })
+        // Where the cursor is now (the page may have shifted it while it travelled).
+        this.set({ popup: { text, x: this.state.cursor.x, y: this.state.cursor.y, centered: false } })
       } else {
         this.set({ spot: null, popup: { text, x: 0, y: 0, centered: true }, cursor: { ...this.state.cursor, visible: this.state.cursor.visible } })
       }
       await this.wait(readMs(text[lang], lang), op)
     }
 
-    // Act.
+    // Act. (The action moves the cursor itself, so stop following the element.)
+    this.track(null)
     if (el && step.do) {
       try {
         await this.act(step, el, fast, op)
@@ -359,6 +389,12 @@ export class DemoEngine {
     }
     markDone()
     if (!fast) {
+      // If the action swapped the page (e.g. Start opens the match form), drop the old highlight at once.
+      await this.realWait(60, op)
+      if (el && !el.isConnected) {
+        this.track(null)
+        this.set({ spot: null })
+      }
       await this.wait(SETTLE_MS + (step.pause ?? 0), op)
       // The page may have moved after the action: keep the highlight on the target if it is still there.
       if (el?.isConnected) await this.settled(el, op)

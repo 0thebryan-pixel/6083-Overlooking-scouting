@@ -82,6 +82,8 @@ function PlayerView({ engine, demo, onClose }: { engine: DemoEngine; demo: Demo;
 
   return (
     <>
+      {/* Dialogs open in a portal outside the stage: keep them below the control bar. */}
+      <style>{`[data-scope="dialog"][data-part="positioner"] { padding-top: ${BAR_H + 8}px; }`}</style>
       {/* The stage: the real page on demo data. */}
       <Box position="fixed" inset="0" zIndex="overlay" bg="bg" overflowY="auto" pt={`${BAR_H + 16}px`} pb="40" px={{ base: '3', md: '6' }} data-guide-stage-scroll>
         {s.stageReady && <Stage key={s.stageKey} route={s.route} params={s.params} setStage={engine.setStage} />}
