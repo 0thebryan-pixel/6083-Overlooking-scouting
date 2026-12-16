@@ -1,12 +1,14 @@
 // Front-end: "Settings" page. Edits the scout roster on this device: the number of scouts (at
 // least 6, one per robot) and each scout's name. Saved names drive the hub rotation and the
-// phone's "pick your name" list. Reset goes back to the roster in config/team.ts.
+// phone's "pick your name" list. Reset goes back to the roster in config/team.ts. Below it, the
+// optional cloud sync settings (CloudCard).
 import { useState } from 'react'
 import { Alert, Button, Card, Field, HStack, Input, NumberInput, SimpleGrid, Stack, Text } from '@chakra-ui/react'
 import { TitleBar, toaster } from '@team6083/ui'
 import { LuCheck, LuRotateCcw } from 'react-icons/lu'
 import type { MessageKey } from '../i18n/i18n'
 import { useLang } from '../i18n/LangContext'
+import { CloudCard } from './CloudCard'
 import { checkRoster, MAX_SCOUTS, MIN_SCOUTS, resizeRoster } from './roster'
 
 const PROBLEM: Record<string, MessageKey> = { tooFew: 'rosterTooFew', blank: 'rosterBlank', duplicate: 'rosterDuplicate' }
@@ -89,6 +91,7 @@ export function SettingsPage({ roster, defaultRoster, onSave, onReset }: Props) 
           </Stack>
         </Card.Body>
       </Card.Root>
+      <CloudCard />
     </Stack>
   )
 }

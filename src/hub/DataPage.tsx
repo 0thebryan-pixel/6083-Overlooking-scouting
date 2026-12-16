@@ -1,7 +1,8 @@
 // Front-end: hub "Data" page. Downloads the backup CSV (all records, restorable), the team stats
 // CSV and the hub's team notes CSV; restores records (or team notes) from a backup file; and can
 // wipe the hub after an event. A "Test data" card fills the hub with made-up records for the
-// imported event so every page can be tried before real scouting.
+// imported event so every page can be tried before real scouting. When cloud sync is set up in
+// Settings, a "Cloud sync" card syncs with the Cloudflare server.
 import { useState } from 'react'
 import { Alert, Button, Card, Dialog, Field, FileUpload, NumberInput, Portal, Stack, Text } from '@chakra-ui/react'
 import { TitleBar, toaster } from '@team6083/ui'
@@ -12,6 +13,7 @@ import type { Season } from '../core/season'
 import { teamStats } from '../core/stats'
 import { generateTestData } from '../core/testdata'
 import { useLang } from '../i18n/LangContext'
+import { CloudSyncCard } from './CloudSyncCard'
 import { loadNotes, loadRecords, saveEvent, saveNotes, saveRecords, type StoredEvent } from './storage'
 import { useHubData } from './useHubData'
 
@@ -108,6 +110,7 @@ export function DataPage({ season, roster }: { season: Season; roster: string[] 
           </Stack>
         </Card.Body>
       </Card.Root>
+      <CloudSyncCard onSynced={setRecords} />
       <TestDataCard season={season} roster={roster} event={event} count={current.length} onDone={setRecords} />
       <Dialog.Root role="alertdialog">
         <Dialog.Trigger asChild>
