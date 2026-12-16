@@ -1,5 +1,6 @@
 // Front-end: hub "Rankings" page, like the whitepaper's rankings view. Current tab: rank by mean
-// RP from played matches. Predicted tab: adds each team's expected RP from unplayed matches
+// RP from played matches, ties broken by average alliance score then total RP (Played and Avg
+// score columns show why). Predicted tab: adds each team's expected RP from unplayed matches
 // (win chance x win RP + predicted bonus RP) and shows the predicted rank. Our team highlighted.
 import { useMemo, useState } from 'react'
 import { SegmentGroup, Stack, Table, Text } from '@chakra-ui/react'
@@ -39,7 +40,9 @@ export function RankingsPage({ season, ourTeam }: { season: Season; ourTeam: num
               <Table.Row>
                 <Table.ColumnHeader>{tab === 'current' ? t('rankShort') : t('predRankShort')}</Table.ColumnHeader>
                 <Table.ColumnHeader>{t('team')}</Table.ColumnHeader>
+                <Table.ColumnHeader textAlign="end">{t('playedShort')}</Table.ColumnHeader>
                 <Table.ColumnHeader textAlign="end">{t('meanRp')}</Table.ColumnHeader>
+                {tab === 'current' && <Table.ColumnHeader textAlign="end">{t('avgScoreCol')}</Table.ColumnHeader>}
                 <Table.ColumnHeader textAlign="end">{t('totalRp')}</Table.ColumnHeader>
                 {tab === 'predicted' && <Table.ColumnHeader textAlign="end">{t('predictedRp')}</Table.ColumnHeader>}
                 {tab === 'predicted' && <Table.ColumnHeader textAlign="end">{t('rankShort')}</Table.ColumnHeader>}
@@ -54,7 +57,9 @@ export function RankingsPage({ season, ourTeam }: { season: Season; ourTeam: num
                   <Table.Cell>
                     <TeamLink team={r.team} />
                   </Table.Cell>
+                  <Table.Cell textAlign="end">{r.played}</Table.Cell>
                   <Table.Cell textAlign="end">{r.meanRp}</Table.Cell>
+                  {tab === 'current' && <Table.Cell textAlign="end">{r.avgScore}</Table.Cell>}
                   <Table.Cell textAlign="end">{r.totalRp}</Table.Cell>
                   {tab === 'predicted' && <Table.Cell textAlign="end">{r.predictedRp}</Table.Cell>}
                   {tab === 'predicted' && (
@@ -67,7 +72,7 @@ export function RankingsPage({ season, ourTeam }: { season: Season; ourTeam: num
             </Table.Body>
           </Table.Root>
           <Text fontSize="xs" color="fg.muted">
-            {t('rpLegend')}
+            {t('rankTieHint')}
           </Text>
         </>
       )}
