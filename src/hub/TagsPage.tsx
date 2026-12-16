@@ -1,7 +1,8 @@
 // Front-end: hub Tags page, modelled on the whitepaper's Tags screens. A collapsible "Filter and
 // search" panel (search box, tag-chip filter box with an & / or switch, sort-by-tag row, Clear
 // options / Done), then one card per team with category boxes of coloured count chips
-// (level 1-4 = red / yellow / green / purple). Tapping a chip lists the matches it came from.
+// (level 1-4 = red / orange / yellow / green). Tapping a chip lists the matches it came from.
+// Each team shows its pick list place, and a menu moves it on the pick list or marks do-not-pick.
 import { useMemo, useState } from 'react'
 import {
   Badge,
@@ -14,6 +15,7 @@ import {
   HStack,
   IconButton,
   Input,
+  Menu,
   InputGroup,
   Portal,
   Select,
@@ -22,12 +24,13 @@ import {
   Wrap,
 } from '@chakra-ui/react'
 import { EmptyState } from '@team6083/ui'
-import { LuCheck, LuChevronDown, LuChevronUp, LuListFilter, LuPlus, LuSearch, LuTags, LuX } from 'react-icons/lu'
+import { LuArrowDownToLine, LuArrowUpToLine, LuBan, LuCheck, LuChevronDown, LuChevronUp, LuCornerDownRight, LuListFilter, LuListOrdered, LuPlus, LuSearch, LuTags, LuUndo2, LuX } from 'react-icons/lu'
 import type { Season } from '../core/season'
 import { countFor, filterTeams, sortByTag, tagCounts, type TagCount, type TagFilter } from '../core/tags'
 import { useLang } from '../i18n/LangContext'
 import { chipRows, TagChip, TeamLink, tagPalette } from './parts'
 import { useHubData } from './useHubData'
+import { usePicklist } from './usePicklist'
 
 const LEVELS = [1, 2, 3, 4]
 const filterKey = (f: TagFilter) => `${f.tag}:${f.level ?? ''}`
@@ -44,6 +47,7 @@ export function TagsPage({ season }: { season: Season }) {
   const [picker, setPicker] = useState(false)
   const [shown, setShown] = useState<string>()
   const [collapsed, setCollapsed] = useState<number[]>([])
+  const pick = usePicklist(records, season)
   const counts = useMemo(() => (records ? tagCounts(records, season) : new Map<number, TagCount[]>()), [records, season])
 
   if (loading) return null
@@ -195,6 +199,7 @@ export function TagsPage({ season }: { season: Season }) {
                 </Stack>
                 <HStack>
                   {sortTag && <Badge size="lg">{countFor(list, { tag: sortTag, level: sortLevel })}</Badge>}
+                  {pick.ready && <PickMenu team={team} pick={pick} />}
                   <IconButton
                     variant="ghost"
                     aria-label={String(team)}
@@ -300,5 +305,42 @@ export function TagsPage({ season }: { season: Season }) {
         </Portal>
       </Dialog.Root>
     </Stack>
+  )
+}
+
+/** Pick list place badge + menu: move the team on the pick list or mark it do-not-pick. */
+function PickMenu({ team, pick }: { team: number; pick: ReturnType<typeof usePicklist> }) {
+  const { t } = useLang()
+  const place = pick.place(team)
+  const dnp = pick.isDnp(team)
+  return (
+    <Menu.Root lazyMount unmountOnExit>
+      <Menu.Trigger asChild>
+        <Button size="sm" variant="outline" colorPalette={dnp ? 'red' : undefined} aria-label={t('pickMenuFor', { team })}>
+          <LuListOrdered /> {dnp ? t('dnp') : place ? `#${place}` : t('picklistTitle')}
+        </Button>
+      </Menu.Trigger>
+      <Portal>
+        <Menu.Positioner>
+          <Menu.Content>
+            <Menu.Item value="top" onSelect={() => pick.moveTo(team, 'top')}>
+              <LuArrowUpToLine /> {t('pickToTop')}
+            </Menu.Item>
+            {pick.dividers.map((d) => (
+              <Menu.Item key={d} value={`below-${d}`} onSelect={() => pick.moveTo(team, { below: d })}>
+                <LuCornerDownRight /> {t('pickBelow', { name: d })}
+              </Menu.Item>
+            ))}
+            <Menu.Item value="bottom" onSelect={() => pick.moveTo(team, 'bottom')}>
+              <LuArrowDownToLine /> {t('pickToBottom')}
+            </Menu.Item>
+            <Menu.Separator />
+            <Menu.Item value="dnp" color={dnp ? undefined : 'fg.error'} onSelect={() => pick.toggleDnp(team)}>
+              {dnp ? <LuUndo2 /> : <LuBan />} {dnp ? t('unmarkDnp') : t('markDnp')}
+            </Menu.Item>
+          </Menu.Content>
+        </Menu.Positioner>
+      </Portal>
+    </Menu.Root>
   )
 }
