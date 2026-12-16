@@ -33,7 +33,9 @@ export function MismatchFix({ season, match, color, records, tolerance, failing,
   const cells = correctionCells(season, failing)
   const draftOf = (r: MatchRecord) => drafts.get(recordKey(r.header)) ?? r
   const withDrafts = records.map((r) => drafts.get(recordKey(r.header)) ?? r)
-  const live = validateEvent(withDrafts, [match], season, tolerance)[0].alliances[color].checks.filter((c) => failing.includes(c.id))
+  // Every check of this alliance, so a fix for one count can't quietly break another (e.g. high
+  // goals vs auto high goals both count "Score high").
+  const live = validateEvent(withDrafts, [match], season, tolerance)[0].alliances[color].checks
   const title = `${t('fixCounts')} · ${t('matchN', { n: match.matchNumber })} · ${t(color)}`
 
   const save = () => {
