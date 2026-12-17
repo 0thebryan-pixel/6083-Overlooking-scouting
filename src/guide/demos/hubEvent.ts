@@ -72,8 +72,14 @@ export const scanDemo: Demo = {
           text: tx('Red warning: two scouts entered the same team in one match. {t:openCheck} takes you to the fix.', '紅色警告：兩位偵察員在同一場填了同一隊。「{t:openCheck}」會帶你去修正。'),
         },
         {
+          on: 'laptop',
           target: 'table thead',
           text: tx('Every stored record is listed below, by match and station.', '所有已儲存的紀錄都列在下面，依場次和站位排序。'),
+        },
+        {
+          on: 'phone',
+          target: 'table tbody tr',
+          text: tx('Every stored record is listed below (one card each), by match and station.', '所有已儲存的紀錄都列在下面（一筆一張卡片），依場次和站位排序。'),
         },
         {
           target: { aria: 'cameraOff' },

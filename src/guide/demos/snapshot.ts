@@ -47,18 +47,40 @@ export const snapshotDemo: Demo = {
           text: tx('Our next matches, with each alliance’s expected points (the sum of its teams’ averages).', '我們接下來的場次，以及每個聯盟的預估得分（三隊平均得分相加）。'),
         },
         {
+          on: 'laptop',
           target: 'table thead',
           text: tx('Below is every team’s average for each number the scouts record.', '下面是每一隊在偵察員記錄的各項目的平均。'),
         },
         {
+          on: 'laptop',
           target: (ctx) => ({ text: statColumns(ctx.season)[1]?.label ?? 'Points', within: 'thead', exact: true }),
           do: 'tap',
           text: tx('Tap a column name to sort by it…', '點欄位名稱可以依它排序…'),
         },
         {
+          on: 'laptop',
           target: (ctx) => ({ text: statColumns(ctx.season)[1]?.label ?? 'Points', within: 'thead', exact: true }),
           do: 'tap',
           text: tx('…tap again to flip the order.', '…再點一次反向排序。'),
+        },
+        // Phone: the table becomes one card per team, sorted with a menu above them.
+        {
+          on: 'phone',
+          target: 'table tbody tr',
+          text: tx('Below, one card per team with its average for each number the scouts record.', '下面每一隊一張卡片，列出偵察員記錄的各項目平均。'),
+        },
+        {
+          on: 'phone',
+          target: '[data-guide-stage] .chakra-native-select__root',
+          do: 'select',
+          value: (ctx) => statColumns(ctx.season)[1]?.key ?? 'points.total',
+          text: tx('Pick a number here to sort the teams by it…', '在這裡選一個項目，隊伍會依它排序…'),
+        },
+        {
+          on: 'phone',
+          target: '[data-guide-stage] .chakra-native-select__root + button',
+          do: 'tap',
+          text: tx('…and tap the arrow to flip the order.', '…點箭頭可以反向排序。'),
         },
         {
           target: 'h1, h2',

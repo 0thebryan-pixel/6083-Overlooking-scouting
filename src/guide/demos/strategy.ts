@@ -21,13 +21,28 @@ export const teamsDemo: Demo = {
       route: '/hub/teams',
       steps: [
         {
+          on: 'laptop',
           target: 'table thead',
           text: tx('One row per team, one column per number the scouts record. Points are worked out from the season’s scoring.', '每隊一列，每個偵察項目一欄。得分是依照本季的計分規則算出來的。'),
         },
         {
+          on: 'laptop',
           target: (ctx) => ({ text: `${secondPhase(ctx.season).label} pts`, within: 'thead', exact: true }),
           do: 'tap',
           text: tx('Tap a column name to sort by it. Tap again to flip.', '點欄位名稱排序，再點一次反向。'),
+        },
+        // Phone: one card per team, sorted with the menu above them.
+        {
+          on: 'phone',
+          target: 'table tbody tr',
+          text: tx('One card per team with each number the scouts record. Points are worked out from the season’s scoring.', '每隊一張卡片，列出每個偵察項目。得分是依照本季的計分規則算出來的。'),
+        },
+        {
+          on: 'phone',
+          target: '[data-guide-stage] .chakra-native-select__root',
+          do: 'select',
+          value: (ctx) => `points.${secondPhase(ctx.season).id}`,
+          text: tx('Pick a number here to sort by it; the arrow next to it flips the order.', '在這裡選一個項目排序，旁邊的箭頭可以反向。'),
         },
         {
           target: { label: 'median', exact: true },
