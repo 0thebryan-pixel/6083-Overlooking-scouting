@@ -3,10 +3,12 @@
 // cursor is using and the explanation box beside it, plus the controls bar: chapters, progress,
 // previous / play-pause / next, restart chapter, speed (0.5x / 1x / 2x), language and close.
 // Keys: Space = play/pause, ← / → = previous / next step, Esc = close.
+// On a phone-size screen (the phone version) there is no cursor: a fingertip circle shows each
+// touch, the text sits in a card at the bottom, and back / play / next are at the bottom too.
 // The viewer can't click the demo page itself; everything on it is done by the script.
 import { useEffect, useRef, useState, useSyncExternalStore, type MouseEvent as ReactMouseEvent } from 'react'
 import { Badge, Box, Button, HStack, IconButton, NativeSelect, Progress, Stack, Text } from '@chakra-ui/react'
-import { LuChevronLeft, LuChevronRight, LuPause, LuPlay, LuRotateCcw, LuX } from 'react-icons/lu'
+import { LuChevronLeft, LuChevronRight, LuKeyboard, LuPause, LuPlay, LuRotateCcw, LuX } from 'react-icons/lu'
 import { ROSTER, SEASON, TEAM_NUMBER } from '../config/team'
 import { useLang } from '../i18n/LangContext'
 import { RoutePage } from '../routes'
@@ -17,6 +19,18 @@ import type { Demo } from './types'
 
 const BAR_H = 104
 const SPEEDS = [0.5, 1, 2]
+/** Phone version: top bar, bottom controls, and room kept for the text card above them. */
+const PHONE_TOP = 52
+const PHONE_BOTTOM = 104
+const PHONE_CARD = 150
+/** Screens narrower than this get the phone version (where tables turn into cards). */
+export const PHONE_MAX_W = 768
+const isPhoneScreen = () => window.innerWidth < PHONE_MAX_W
+
+/** Sizes of the player's bars for this screen. */
+function layout(phone: boolean) {
+  return phone ? { top: PHONE_TOP, bottom: PHONE_BOTTOM } : { top: BAR_H, bottom: 0 }
+}
 
 interface Props {
   demo: Demo
@@ -39,7 +53,17 @@ export function DemoPlayer({ demo, startChapter = 0, onClose, instant, seed, onE
   const [engine, setEngine] = useState<DemoEngine>()
 
   useEffect(() => {
-    const e = new DemoEngine({ demo, season: SEASON, ourTeam: TEAM_NUMBER, getLang: () => langRef.current, instant, seed })
+    const phone = isPhoneScreen()
+    const e = new DemoEngine({
+      demo,
+      season: SEASON,
+      ourTeam: TEAM_NUMBER,
+      getLang: () => langRef.current,
+      instant,
+      seed,
+      touch: phone,
+      bottomPx: phone ? PHONE_BOTTOM + PHONE_CARD : 0,
+    })
     setEngine(e)
     onEngine?.(e)
     // Development builds expose the running demo so scripted browser checks can follow it.
@@ -65,8 +89,10 @@ export function DemoPlayer({ demo, startChapter = 0, onClose, instant, seed, onE
 function PlayerView({ engine, demo, onClose }: { engine: DemoEngine; demo: Demo; onClose: () => void }) {
   const s = useSyncExternalStore(engine.subscribe, engine.getState)
   const { t, lang, setLang } = useLang()
-  const chapter = demo.chapters[s.chapter]
+  const chapter = engine.chapters[s.chapter]
   const total = chapter.steps.length
+  const [phone] = useState(isPhoneScreen)
+  const L = layout(phone)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -84,16 +110,27 @@ function PlayerView({ engine, demo, onClose }: { engine: DemoEngine; demo: Demo;
 
   return (
     <>
-      {/* Dialogs open in a portal outside the stage: keep them below the control bar. */}
-      <style>{`[data-scope="dialog"][data-part="positioner"] { padding-top: ${BAR_H + 8}px; }`}</style>
-      {/* The stage: the real page on demo data. */}
-      <Box position="fixed" inset="0" zIndex="overlay" bg="bg" overflowY="auto" pt={`${BAR_H + 16}px`} pb="40" px={{ base: '3', md: '6' }} data-guide-stage-scroll>
+      {/* Dialogs open in a portal outside the stage: keep them clear of the control bars (and, on phones, the text card). */}
+      <style>{`[data-scope="dialog"][data-part="positioner"] { padding-top: ${L.top + 8}px; padding-bottom: ${phone ? PHONE_BOTTOM + PHONE_CARD : 8}px; }`}</style>
+      {/* The stage: the real page on demo data. On phones, extra room at the bottom so the last
+          items can scroll above the text card. */}
+      <Box
+        position="fixed"
+        inset="0"
+        zIndex="overlay"
+        bg="bg"
+        overflowY="auto"
+        pt={`${L.top + (phone ? 8 : 16)}px`}
+        pb={phone ? `${PHONE_BOTTOM + PHONE_CARD + 40}px` : '40'}
+        px={{ base: '3', md: '6' }}
+        data-guide-stage-scroll
+      >
         {s.stageReady && <Stage key={s.stageKey} route={s.route} params={s.params} setStage={engine.setStage} />}
       </Box>
 
       <Box data-guide-chrome>
         {/* Blocks the viewer's clicks on the demo page (the script does all the clicking). */}
-        <Box position="fixed" inset="0" top={`${BAR_H}px`} zIndex={1998} cursor="default" />
+        <Box position="fixed" inset="0" top={`${L.top}px`} bottom={`${L.bottom}px`} zIndex={1998} cursor="default" />
 
         {/* Highlight around the element in use; dims the rest a little. */}
         {s.spot && !s.finished && (
@@ -117,13 +154,17 @@ function PlayerView({ engine, demo, onClose }: { engine: DemoEngine; demo: Demo;
           />
         )}
 
-        <ControlBar engine={engine} s={s} demo={demo} total={total} onClose={onClose} t={t} lang={lang} setLang={setLang} />
+        {phone ? (
+          <PhoneBars engine={engine} s={s} demo={demo} total={total} onClose={onClose} t={t} lang={lang} setLang={setLang} />
+        ) : (
+          <ControlBar engine={engine} s={s} demo={demo} total={total} onClose={onClose} t={t} lang={lang} setLang={setLang} />
+        )}
 
-        {s.cursor.visible && !s.finished && <Cursor s={s} />}
-        {s.popup && !s.finished && <Popup popup={s.popup} lang={lang} step={Math.max(1, s.shown + 1)} total={total} t={t} />}
+        {s.cursor.visible && !s.finished && (phone ? <Finger s={s} /> : <Cursor s={s} />)}
+        {s.popup && !s.finished && <Popup popup={s.popup} lang={lang} step={Math.max(1, s.shown + 1)} total={total} t={t} phone={phone} />}
 
         {s.finished && (
-          <Box position="fixed" inset="0" top={`${BAR_H}px`} zIndex={2003} display="flex" alignItems="center" justifyContent="center" bg="blackAlpha.400">
+          <Box position="fixed" inset="0" top={`${L.top}px`} bottom={`${L.bottom}px`} zIndex={2003} display="flex" alignItems="center" justifyContent="center" bg="blackAlpha.400">
             <Stack bg="bg.panel" p="6" rounded="xl" shadow="lg" gap="4" align="center" maxW="sm">
               <Text fontWeight="semibold" fontSize="lg">
                 {t('demoFinished')}
@@ -277,6 +318,144 @@ function Cursor({ s }: { s: EngineState }) {
   )
 }
 
+/**
+ * Phone version: a fingertip circle (like a phone's "show taps" setting) where the finger touches.
+ * It appears when the finger goes down and is removed when it lifts; tap, hold and drag effects
+ * play around it, and a small keyboard chip shows while typing.
+ */
+function Finger({ s }: { s: EngineState }) {
+  const { x, y, moveMs, pressed, typing } = s.cursor
+  const e = s.effect
+  return (
+    <>
+      {e.kind === 'drag' && e.from && (
+        <svg style={{ position: 'fixed', inset: 0, width: '100vw', height: '100vh', zIndex: 2002, pointerEvents: 'none' }}>
+          <line x1={e.from.x} y1={e.from.y} x2={x} y2={y} stroke="#f97316" strokeWidth="6" strokeOpacity="0.55" strokeLinecap="round" />
+        </svg>
+      )}
+      <Box
+        position="fixed"
+        left="0"
+        top="0"
+        zIndex={2002}
+        pointerEvents="none"
+        style={{ transform: `translate(${x}px, ${y}px)`, transition: `transform ${moveMs}ms cubic-bezier(.4,0,.2,1)` }}
+        data-testid="demo-finger"
+      >
+        {e.kind !== 'none' && e.kind !== 'drag' && (
+          <Box position="absolute" left="0" top="0" transform="scale(1.4)">
+            <Effect key={e.key} kind={e.kind} ms={e.ms} />
+          </Box>
+        )}
+        <Box
+          position="absolute"
+          left="0"
+          top="0"
+          w="48px"
+          h="48px"
+          rounded="full"
+          borderWidth="3px"
+          // Grey see-through fingertip with a white edge and a dark outline: visible on white
+          // buttons, dark buttons and in dark mode alike.
+          bg="rgba(55, 65, 81, 0.42)"
+          borderColor="white"
+          boxShadow="0 0 0 1.5px rgba(17,24,39,.75), 0 3px 10px rgba(0,0,0,.35)"
+          style={{ transform: `translate(-50%, -50%) scale(${pressed ? 0.85 : 1})`, transition: 'transform 0.12s' }}
+          css={{ animation: 'demo-finger-in .15s ease-out' }}
+        />
+        {typing && (
+          <Box position="absolute" left="18px" top="-46px" bg="gray.900" color="white" rounded="md" px="2" py="1" fontSize="lg" lineHeight="1" shadow="md" _dark={{ bg: 'gray.50', color: 'gray.900' }}>
+            <LuKeyboard />
+          </Box>
+        )}
+      </Box>
+    </>
+  )
+}
+
+/** Phone version: a slim top bar (name, language, close) and the main controls at the bottom, in thumb reach. */
+function PhoneBars({
+  engine,
+  s,
+  demo,
+  total,
+  onClose,
+  t,
+  lang,
+  setLang,
+}: {
+  engine: DemoEngine
+  s: EngineState
+  demo: Demo
+  total: number
+  onClose: () => void
+  t: ReturnType<typeof useLang>['t']
+  lang: ReturnType<typeof useLang>['lang']
+  setLang: ReturnType<typeof useLang>['setLang']
+}) {
+  const nextSpeed = SPEEDS[(SPEEDS.indexOf(s.speed) + 1) % SPEEDS.length]
+  return (
+    <>
+      <HStack position="fixed" top="0" left="0" right="0" h={`${PHONE_TOP}px`} zIndex={2001} bg="bg.panel" borderBottomWidth="1px" px="3" gap="2" shadow="sm" data-guide-chrome>
+        <Stack gap="0" minW="0" flex="1">
+          <Text fontWeight="semibold" truncate lineHeight="1.2">
+            {demo.title[lang]}
+          </Text>
+          <Text fontSize="2xs" color="orange.fg" truncate>
+            {t('demoNotice')}
+          </Text>
+        </Stack>
+        <Button size="sm" variant="ghost" onClick={() => setLang(lang === 'en' ? 'zh-TW' : 'en')} aria-label="Language">
+          {lang === 'en' ? '中文' : 'EN'}
+        </Button>
+        <IconButton size="md" variant="ghost" aria-label={t('demoClose')} onClick={onClose}>
+          <LuX />
+        </IconButton>
+      </HStack>
+      <Stack position="fixed" bottom="0" left="0" right="0" h={`${PHONE_BOTTOM}px`} zIndex={2001} bg="bg.panel" borderTopWidth="1px" px="3" pt="2" pb="3" gap="2" shadow="sm" data-guide-chrome>
+        <HStack gap="2">
+          <Progress.Root value={total ? (100 * s.done) / total : 0} size="xs" flex="1" colorPalette="brand">
+            <Progress.Track>
+              <Progress.Range transition="width 0.3s" />
+            </Progress.Track>
+          </Progress.Root>
+          <Text fontSize="xs" color="fg.muted" flexShrink={0} fontVariantNumeric="tabular-nums">
+            {s.chapter + 1}/{demo.chapters.length} · {t('demoStep', { n: Math.max(0, s.shown + 1), total })}
+          </Text>
+        </HStack>
+        <HStack gap="1.5" justify="space-between">
+          <NativeSelect.Root size="md" flex="1" minW="0">
+            <NativeSelect.Field aria-label={t('demoChapter')} value={s.chapter} onChange={(e) => engine.goToChapter(Number(e.target.value))}>
+              {demo.chapters.map((c, i) => (
+                <option key={c.id} value={i}>
+                  {i + 1}. {c.title[lang]}
+                </option>
+              ))}
+            </NativeSelect.Field>
+            <NativeSelect.Indicator />
+          </NativeSelect.Root>
+          <IconButton size="lg" variant="outline" aria-label={t('demoPrev')} onClick={() => void engine.prev()}>
+            <LuChevronLeft />
+          </IconButton>
+          <IconButton size="lg" aria-label={s.playing ? t('demoPause') : t('demoPlay')} onClick={() => (s.playing ? engine.pause() : engine.play())}>
+            {s.playing ? <LuPause /> : <LuPlay />}
+          </IconButton>
+          <IconButton size="lg" variant="outline" aria-label={t('demoNext')} onClick={() => void engine.next()}>
+            <LuChevronRight />
+          </IconButton>
+          {/* One button cycles 0.5x → 1x → 2x, to save room. */}
+          <Button size="md" variant="ghost" px="1.5" minW="10" aria-label={`${t('demoSpeed')} ${s.speed}×`} onClick={() => engine.setSpeed(nextSpeed)}>
+            {s.speed}×
+          </Button>
+          <IconButton size="md" variant="ghost" aria-label={t('demoRestart')} onClick={() => engine.restartChapter(true)}>
+            <LuRotateCcw />
+          </IconButton>
+        </HStack>
+      </Stack>
+    </>
+  )
+}
+
 function Effect({ kind, ms }: { kind: EngineState['effect']['kind']; ms: number }) {
   const ring = { position: 'absolute' as const, left: 0, top: 0, width: 44, height: 44, borderRadius: '50%' }
   if (kind === 'tap')
@@ -300,7 +479,21 @@ function Effect({ kind, ms }: { kind: EngineState['effect']['kind']; ms: number 
   return null
 }
 
-function Popup({ popup, lang, step, total, t }: { popup: NonNullable<EngineState['popup']>; lang: 'en' | 'zh-TW'; step: number; total: number; t: ReturnType<typeof useLang>['t'] }) {
+function Popup({
+  popup,
+  lang,
+  step,
+  total,
+  t,
+  phone,
+}: {
+  popup: NonNullable<EngineState['popup']>
+  lang: 'en' | 'zh-TW'
+  step: number
+  total: number
+  t: ReturnType<typeof useLang>['t']
+  phone?: boolean
+}) {
   const W = 300
   const vw = window.innerWidth
   const vh = window.innerHeight
@@ -309,15 +502,20 @@ function Popup({ popup, lang, step, total, t }: { popup: NonNullable<EngineState
   let top = popup.y + 22
   if (left + W > vw - 12) left = Math.max(12, popup.x - W - 18)
   if (top + 150 > vh - 12) top = Math.max(BAR_H + 8, popup.y - 150)
-  const pos = popup.centered ? { left: '50%', top: '45%', transform: 'translate(-50%, -50%)' } : { left: `${left}px`, top: `${top}px` }
+  // Phone version: a card across the bottom, just above the controls, so it never covers the target.
+  const pos = phone
+    ? { left: '12px', right: '12px', bottom: `${PHONE_BOTTOM + 10}px` }
+    : popup.centered
+      ? { left: '50%', top: '45%', transform: 'translate(-50%, -50%)' }
+      : { left: `${left}px`, top: `${top}px` }
   return (
     <Box
       key={popup.text.en}
       position="fixed"
       zIndex={2002}
       pointerEvents="none"
-      maxW={`${W}px`}
-      w="max-content"
+      maxW={phone ? undefined : `${W}px`}
+      w={phone ? undefined : 'max-content'}
       // Dark text on light in dark mode (and the reverse in light mode), so it never blends into the page.
       bg={{ base: 'gray.900', _dark: 'gray.50' }}
       color={{ base: 'white', _dark: 'gray.900' }}
@@ -332,7 +530,7 @@ function Popup({ popup, lang, step, total, t }: { popup: NonNullable<EngineState
       aria-live="polite"
       data-testid="demo-popup"
     >
-      <Text fontSize="sm" lineHeight="1.5">
+      <Text fontSize={phone ? 'md' : 'sm'} lineHeight="1.5">
         {popup.text[lang]}
       </Text>
       <Text fontSize="2xs" color={{ base: 'whiteAlpha.700', _dark: 'gray.600' }} mt="1">
