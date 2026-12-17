@@ -106,9 +106,13 @@ function PlayerView({ engine, demo, onClose }: { engine: DemoEngine; demo: Demo;
             w={`${s.spot.w + 12}px`}
             h={`${s.spot.h + 12}px`}
             rounded="lg"
-            borderWidth="2px"
-            borderColor="brand.solid"
-            boxShadow="0 0 0 9999px rgba(15, 23, 42, 0.28)"
+            // Dark mode: a bright ring with a glow and a stronger dim, so the target still stands out.
+            borderWidth={{ base: '2px', _dark: '3px' }}
+            borderColor={{ base: 'brand.solid', _dark: 'yellow.300' }}
+            boxShadow={{
+              base: '0 0 0 9999px rgba(15, 23, 42, 0.28)',
+              _dark: '0 0 0 9999px rgba(0, 0, 0, 0.6), 0 0 14px 2px rgba(253, 224, 71, 0.55)',
+            }}
             transition="all 0.35s ease"
           />
         )}
@@ -263,7 +267,10 @@ function Cursor({ s }: { s: EngineState }) {
       >
         {e.kind !== 'none' && e.kind !== 'drag' && <Effect key={e.key} kind={e.kind} ms={e.ms} />}
         <svg width="28" height="28" viewBox="0 0 24 24" style={{ position: 'absolute', left: -3, top: -2, transform: pressed ? 'scale(0.88)' : 'none', transition: 'transform 0.1s', filter: 'drop-shadow(0 2px 3px rgba(0,0,0,.35))' }}>
-          <path d="M3 2l7.5 19 2.4-7.6L20.5 11z" fill="#111827" stroke="white" strokeWidth="1.6" strokeLinejoin="round" />
+          {/* Black arrow with a white edge in light mode, white with a black edge in dark mode. */}
+          <Box asChild css={{ fill: '#111827', stroke: 'white', _dark: { fill: 'white', stroke: '#111827' } }}>
+            <path d="M3 2l7.5 19 2.4-7.6L20.5 11z" strokeWidth="1.6" strokeLinejoin="round" />
+          </Box>
         </svg>
       </Box>
     </>
@@ -311,8 +318,11 @@ function Popup({ popup, lang, step, total, t }: { popup: NonNullable<EngineState
       pointerEvents="none"
       maxW={`${W}px`}
       w="max-content"
-      bg="gray.900"
-      color="white"
+      // Dark text on light in dark mode (and the reverse in light mode), so it never blends into the page.
+      bg={{ base: 'gray.900', _dark: 'gray.50' }}
+      color={{ base: 'white', _dark: 'gray.900' }}
+      borderWidth={{ base: '0', _dark: '2px' }}
+      borderColor="yellow.300"
       px="3.5"
       py="2.5"
       rounded="lg"
@@ -325,7 +335,7 @@ function Popup({ popup, lang, step, total, t }: { popup: NonNullable<EngineState
       <Text fontSize="sm" lineHeight="1.5">
         {popup.text[lang]}
       </Text>
-      <Text fontSize="2xs" color="whiteAlpha.700" mt="1">
+      <Text fontSize="2xs" color={{ base: 'whiteAlpha.700', _dark: 'gray.600' }} mt="1">
         {t('demoStep', { n: step, total })}
       </Text>
     </Box>
