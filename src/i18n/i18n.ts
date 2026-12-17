@@ -369,6 +369,9 @@ const en = {
   demoNotice: 'Demo · made-up data, nothing is saved',
   demoStepFailed: 'This step could not run on the page (it may have changed). Skipping it.',
   pageHelp: 'How this page works',
+  demoDevice: 'Show demos as',
+  deviceLaptop: 'Laptop',
+  devicePhone: 'Phone',
 }
 
 export type MessageKey = keyof typeof en
@@ -738,6 +741,9 @@ const zhTW: Record<MessageKey, string> = {
   demoNotice: '示範 · 虛構資料，不會儲存任何東西',
   demoStepFailed: '這一步無法在頁面上執行（頁面可能改過了），略過。',
   pageHelp: '這個頁面怎麼用',
+  demoDevice: '示範畫面',
+  deviceLaptop: '筆電',
+  devicePhone: '手機',
 }
 
 export const dictionaries: Record<Lang, Record<MessageKey, string>> = { en, 'zh-TW': zhTW }
