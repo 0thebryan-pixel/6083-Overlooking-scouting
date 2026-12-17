@@ -36,7 +36,8 @@ export interface EngineState {
   stageReady: boolean
   route: Chapter['route']
   params: string
-  cursor: { x: number; y: number; visible: boolean; moveMs: number; pressed: boolean }
+  /** Pretend pointer. On phones (`touch`) it is a fingertip circle, shown only while touching. */
+  cursor: { x: number; y: number; visible: boolean; moveMs: number; pressed: boolean; typing?: boolean }
   /** Current cursor animation; `key` changes so the same effect can replay. */
   effect: { kind: CursorEffect; ms: number; key: number; from?: { x: number; y: number } }
   popup: { text: Text; x: number; y: number; centered: boolean } | null
@@ -60,6 +61,10 @@ export interface EngineOptions {
   getLang: () => Lang
   /** No cursor travel or reading pauses: used by tests to run every script quickly. */
   instant?: boolean
+  /** Phone version: no cursor travels between steps; a touch circle appears only while the finger is down. */
+  touch?: boolean
+  /** Phone version: space at the bottom taken by the controls and text card (a target there gets scrolled up). */
+  bottomPx?: number
   seed?: number
 }
 
@@ -116,8 +121,12 @@ export class DemoEngine {
     if (el) this.stageWaiters.splice(0).forEach((w) => w())
   }
 
+  private shownChapters?: Chapter[]
+  /** The demo's chapters, keeping only the steps for this version (laptop or phone). */
   get chapters() {
-    return this.opts.demo.chapters
+    const device = this.opts.touch ? 'phone' : 'laptop'
+    this.shownChapters ??= this.opts.demo.chapters.map((c) => ({ ...c, steps: c.steps.filter((st) => !st.on || st.on === device) }))
+    return this.shownChapters
   }
   get steps(): Step[] {
     return this.chapters[this.state.chapter].steps
@@ -318,6 +327,27 @@ export class DemoEngine {
     }, 150)
   }
 
+  /**
+   * Phone version: when the next target is off screen, show a finger swiping the page that way
+   * before it scrolls, so viewers see they have to scroll there too.
+   */
+  private async swipeTo(el: HTMLElement, op: number) {
+    const r = el.getBoundingClientRect()
+    const vh = window.innerHeight
+    const bottom = vh - (this.opts.bottomPx ?? 0)
+    const dir = r.top < 60 ? -1 : r.bottom > bottom ? 1 : 0 // 1 = page moves up (target below)
+    if (!dir) return
+    const x = window.innerWidth * 0.62
+    const y0 = dir > 0 ? bottom - 60 : 140
+    const y1 = y0 - dir * Math.min(220, bottom * 0.35)
+    this.set({ cursor: { ...this.state.cursor, x, y: y0, visible: true, moveMs: 0, pressed: true } })
+    this.effect('drag', 700, { x, y: y0 })
+    await this.realWait(80, op)
+    this.set({ cursor: { ...this.state.cursor, x, y: y1, moveMs: 420 } })
+    await this.realWait(460, op)
+    this.set({ cursor: { ...this.state.cursor, visible: false, pressed: false }, effect: { ...this.state.effect, kind: 'none' } })
+  }
+
   private rectOf(el: HTMLElement): Rect {
     const r = el.getBoundingClientRect()
     return { x: r.left, y: r.top, w: r.width, h: r.height }
@@ -356,6 +386,7 @@ export class DemoEngine {
         return
       }
       if (!instant) this.set({ popup: null, spot: null })
+      if (this.opts.touch && !instant) await this.swipeTo(el, op)
       el.scrollIntoView?.({ block: 'center', inline: 'nearest', behavior: instant ? 'instant' : 'smooth' })
       if (!instant) await this.settled(el, op)
     }
@@ -368,7 +399,11 @@ export class DemoEngine {
         const at = step.do === 'slide' ? pointIn(el, step.from) : { x: r.x + r.w / 2, y: r.y + r.h / 2 }
         this.set({ spot: r })
         this.track(el)
-        await this.moveCursor(at.x, at.y, op, !!this.opts.instant)
+        if (this.opts.touch) {
+          // Finger lifted: only the highlight moves; the touch circle waits at the target.
+          this.set({ cursor: { ...this.state.cursor, x: at.x, y: at.y, visible: false, moveMs: 0 } })
+          await this.wait(this.opts.instant ? 0 : 300, op)
+        } else await this.moveCursor(at.x, at.y, op, !!this.opts.instant)
         // Where the cursor is now (the page may have shifted it while it travelled).
         this.set({ popup: { text, x: this.state.cursor.x, y: this.state.cursor.y, centered: false } })
       } else {
@@ -379,6 +414,12 @@ export class DemoEngine {
 
     // Act. (The action moves the cursor itself, so stop following the element.)
     this.track(null)
+    const finger = !!this.opts.touch && !instant && !!el && !!step.do && step.do !== 'showQr' && step.do !== 'scroll' && step.do !== 'key'
+    if (finger) {
+      // Finger down on the target.
+      this.set({ cursor: { ...this.state.cursor, visible: true, moveMs: 0 } })
+      await this.realWait(120, op)
+    }
     if (el && step.do) {
       try {
         await this.act(step, el, fast, op)
@@ -388,6 +429,11 @@ export class DemoEngine {
       }
     }
     markDone()
+    if (finger) {
+      // Finger lifted (the circle fades as the effect ends).
+      await this.realWait(250, op)
+      this.set({ cursor: { ...this.state.cursor, visible: false, pressed: false, typing: false } })
+    }
     if (!fast) {
       // If the action swapped the page (e.g. Start opens the match form), drop the old highlight at once.
       await this.realWait(60, op)
@@ -448,6 +494,7 @@ export class DemoEngine {
         if (!input) break
         const value = typeof step.value === 'function' ? step.value(this.ctx) : step.value
         if (show) this.effect('tap', 450)
+        if (show && this.opts.touch) this.set({ cursor: { ...this.state.cursor, typing: true } })
         input.focus()
         let current = step.keep ? input.value : ''
         if (!step.keep) setValue(input, '')

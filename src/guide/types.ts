@@ -60,6 +60,8 @@ export type Step = {
   text: Text | ((ctx: DemoContext) => Text)
   /** Extra pause after the step, in ms at 1x speed. */
   pause?: number
+  /** Only in the laptop or the phone version (where the page is laid out differently). */
+  on?: 'laptop' | 'phone'
 } & (Action | { do?: undefined })
 
 export interface Chapter {
