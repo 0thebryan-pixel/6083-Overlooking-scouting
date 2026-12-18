@@ -160,7 +160,7 @@ function PlayerView({ engine, demo, onClose }: { engine: DemoEngine; demo: Demo;
           <ControlBar engine={engine} s={s} demo={demo} total={total} onClose={onClose} t={t} lang={lang} setLang={setLang} />
         )}
 
-        {s.cursor.visible && !s.finished && (phone ? <Finger s={s} /> : <Cursor s={s} />)}
+        {s.cursor.visible && !s.finished && (phone ? <Finger s={s} clipBottom={L.bottom} /> : <Cursor s={s} />)}
         {s.popup && !s.finished && <Popup popup={s.popup} lang={lang} step={Math.max(1, s.shown + 1)} total={total} t={t} phone={phone} />}
 
         {s.finished && (
@@ -323,13 +323,13 @@ function Cursor({ s }: { s: EngineState }) {
  * It appears when the finger goes down and is removed when it lifts; tap, hold and drag effects
  * play around it, and a small keyboard chip shows while typing.
  */
-function Finger({ s }: { s: EngineState }) {
+function Finger({ s, clipBottom }: { s: EngineState; clipBottom: number }) {
   const { x, y, moveMs, pressed, typing } = s.cursor
   const e = s.effect
   return (
     <>
       {e.kind === 'drag' && e.from && (
-        <svg style={{ position: 'fixed', inset: 0, width: '100vw', height: '100vh', zIndex: 2002, pointerEvents: 'none' }}>
+        <svg style={{ position: 'fixed', inset: 0, width: '100vw', height: '100vh', zIndex: 2002, pointerEvents: 'none', clipPath: `inset(${PHONE_TOP}px 0 ${clipBottom}px 0)` }}>
           <line x1={e.from.x} y1={e.from.y} x2={x} y2={y} stroke="#f97316" strokeWidth="6" strokeOpacity="0.55" strokeLinecap="round" />
         </svg>
       )}
