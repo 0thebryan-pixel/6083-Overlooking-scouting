@@ -32,7 +32,7 @@ describe('DataPage', () => {
     expect(await loadNotes()).toEqual({ 118: 'keep me', 254: 'fast' })
   })
 
-  it('generates test data for the imported event after a confirm', async () => {
+  it('generates test data for the imported event after a press and hold', async () => {
     await saveRecords([makeRecord(1, 1, 1)])
     const schedule = Array.from({ length: 10 }, (_, i) => ({
       matchNumber: i + 1,
@@ -45,9 +45,13 @@ describe('DataPage', () => {
     const upTo = await screen.findByRole('spinbutton', { name: 'Pretend the event has played up to match' })
     await userEvent.clear(upTo)
     await userEvent.type(upTo, '6')
-    await userEvent.click(screen.getByRole('button', { name: 'Generate test data' }))
-    await screen.findByRole('alertdialog')
-    await userEvent.click(screen.getAllByRole('button', { name: 'Generate test data' }).at(-1)!)
+    // Press and hold to confirm (a quick tap does nothing).
+    const gen = screen.getByRole('button', { name: 'Generate test data' })
+    await userEvent.click(gen)
+    expect(await loadRecords()).toHaveLength(1)
+    await userEvent.pointer({ keys: '[MouseLeft>]', target: gen })
+    await new Promise((r) => setTimeout(r, 80))
+    await userEvent.pointer({ keys: '[/MouseLeft]', target: gen })
     expect(await screen.findByText('Made 37 test records for 2026ausc (matches 1-6).')).toBeInTheDocument()
     expect(await loadRecords()).toHaveLength(37)
     expect((await loadEvent())?.schedule.filter((m) => m.played)).toHaveLength(6)
