@@ -1,6 +1,6 @@
 /* Global styles: only what Chakra does not cover. The QR image fills most of a phone screen. */
 .qr-image svg { width: min(90vw, 420px); height: auto; display: block; margin: 0 auto; }
-.action-button { touch-action: none; user-select: none; -webkit-user-select: none; }
+.action-button { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 /* Printing the shift plan: hide the app frame and on-screen-only parts. */
 @media print {
   header, footer, nav, .no-print { display: none !important; }
@@ -44,7 +44,7 @@ html { overflow-anchor: none; }
 @keyframes count-pop { from { transform: scale(.45); } to { transform: scale(1); } }
 
 /* Hold to confirm: a fill grows while held and drains back if let go early. */
-.hold-button { position: relative; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+.hold-button { position: relative; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .hold-button .hold-fill { position: absolute; inset: 0; background: currentColor; opacity: .22; transform-origin: left; transform: scaleX(0); transition: transform .3s var(--ease-out); }
 .hold-button[data-holding] .hold-fill { transform: scaleX(1); transition: transform var(--hold-ms, 1.2s) linear; }
 
