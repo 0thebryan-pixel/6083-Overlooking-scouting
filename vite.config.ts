@@ -10,8 +10,9 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
-      // Registered in main.tsx so a new version reloads the page by itself (the scout session survives reloads).
+      registerType: 'prompt',
+      // Registered in main.tsx: a new version waits and is applied only when no match is being scouted,
+      // so a deploy never reloads a scout's phone in the middle of a match.
       injectRegister: false,
       includeAssets: ['icon.svg'],
       manifest: {
@@ -24,8 +25,8 @@ export default defineConfig({
         start_url: './',
         icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
       },
-      // skipWaiting + clientsClaim: a new version takes over at once instead of waiting for every tab to close.
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,json}'], skipWaiting: true, clientsClaim: true },
+      // clientsClaim: once applied, the new version controls open pages without closing every tab.
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,json}'], clientsClaim: true },
     }),
   ],
   test: {
