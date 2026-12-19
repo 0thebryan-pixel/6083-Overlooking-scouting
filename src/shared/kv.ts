@@ -43,7 +43,14 @@ export const local = {
   },
   set(key: string, value: string): void {
     if (sandbox) sandbox.local.set(key, value)
-    else if (!quarantined()) localStorage.setItem(key, value)
+    else if (!quarantined()) {
+      // A full storage must not crash the page; the caller's data stays in memory.
+      try {
+        localStorage.setItem(key, value)
+      } catch (e) {
+        console.error('Could not save', key, e)
+      }
+    }
   },
   remove(key: string): void {
     if (sandbox) sandbox.local.delete(key)
