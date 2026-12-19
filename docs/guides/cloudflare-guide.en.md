@@ -82,8 +82,12 @@ npm test                              # 19 server tests in Cloudflare's runtime
 
 ## Good to know
 
-- Free tier: 100,000 requests and 100,000 database writes a day. One full event is about 500
-  records, so this is far more than we need.
+- Free tier: 100,000 API requests, 5 million database rows read and 100,000 rows written a
+  day (reset 08:00 Taipei time); loading the app itself is free and unlimited. A full event is
+  about 500 records. Each sync uploads only new or edited records, 25 per request, so each
+  request stays inside the free plan's 10 ms CPU limit. Syncing after every match uses
+  well under 1% of the free tier. If a limit is ever hit, sync fails until the reset;
+  stored data is safe, and QR codes keep working.
 - Records are matched the same way as QR scans (event + match + station + scout). A newer copy
   replaces the old one; a "disabled" mark set on the hub syncs too.
 - If the hub changes a record's match number or station, the old copy stays on the server
