@@ -1,5 +1,6 @@
 // Front-end: hub "Event" page. Downloads teams + schedule + score breakdowns from TBA (needs
 // internet, e.g. phone USB tether), or takes a pasted schedule when TBA is unreachable.
+import { ProgressButton } from '../shared/motion'
 import { local } from '../shared/kv'
 import { useEffect, useState } from 'react'
 import { Alert, Button, Card, Field, Input, Stack, Text, Textarea } from '@chakra-ui/react'
@@ -92,9 +93,9 @@ export function EventPanel({ defaultEventKey, onChange }: { defaultEventKey: str
           <Field.Label>{t('tbaKey')}</Field.Label>
           <Input type="password" value={apiKey} onChange={(e) => setApiKey(e.target.value.trim())} />
         </Field.Root>
-        <Button alignSelf="start" loading={busy} disabled={!apiKey || !eventKey} onClick={download}>
+        <ProgressButton alignSelf="start" busy={busy} disabled={!apiKey || !eventKey} onClick={download}>
           <LuDownload /> {t('download')}
-        </Button>
+        </ProgressButton>
       </Stack>
       <Stack gap="3">
         <Field.Root>

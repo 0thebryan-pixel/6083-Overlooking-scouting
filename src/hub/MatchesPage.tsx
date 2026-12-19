@@ -4,6 +4,7 @@
 // match (or arriving with ?m=) opens the 6-robot preview above the list. Statbotics predictions
 // can be fetched (or pasted when offline) and shown in an extra "SB" column, with a count of how
 // many played matches each source called right.
+import { HubSkeleton, ProgressButton } from '../shared/motion'
 import { useEffect, useMemo, useState } from 'react'
 import { Badge, Box, Button, Card, Grid, HStack, Link, Stack, Switch, Text, Textarea } from '@chakra-ui/react'
 import { EmptyState, TitleBar, toaster } from '@team6083/ui'
@@ -33,7 +34,7 @@ export function MatchesPage({ season, ourTeam, initialMatch }: { season: Season;
     void loadStatbotics().then(setSb)
   }, [])
 
-  if (loading) return null
+  if (loading) return <HubSkeleton />
   if (!event || event.schedule.length === 0) {
     return (
       <Stack gap="6">
@@ -208,9 +209,9 @@ export function MatchesPage({ season, ourTeam, initialMatch }: { season: Season;
             <HStack justify="space-between" wrap="wrap" gap="2">
               <Text fontWeight="semibold">{t('sbTitle')}</Text>
               <HStack gap="2">
-                <Button size="sm" variant="outline" loading={busy} onClick={() => void getSb()}>
+                <ProgressButton size="sm" variant="outline" busy={busy} onClick={() => void getSb()}>
                   <LuDownload /> {t('sbFetch')}
-                </Button>
+                </ProgressButton>
                 <Button size="sm" variant="ghost" onClick={() => setPasting(!pasting)}>
                   <LuClipboardPaste /> {t('sbPaste')}
                 </Button>
