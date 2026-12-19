@@ -3,7 +3,7 @@
 // is tested against this same client in cloud/test/api.test.ts.)
 import { describe, expect, it, vi } from 'vitest'
 import { makeRecord } from '../test/fixtures'
-import { apiUrl, cloudClient, CloudError, PUSH_CHUNK, sameRecord, syncRecords } from './cloud'
+import { apiUrl, cloudClient, CloudError, fingerprint, PUSH_CHUNK, sameRecord, syncRecords } from './cloud'
 
 const ok = (body: unknown) => new Response(JSON.stringify(body), { status: 200 })
 
@@ -76,6 +76,16 @@ describe('syncRecords', () => {
     expect(fetchFn).toHaveBeenCalledTimes(1)
     expect(res.pushed).toBeUndefined()
     expect(res.records).toHaveLength(1)
+  })
+})
+
+describe('fingerprint', () => {
+  it('matches for equal records and changes with content', () => {
+    const a = makeRecord(1, 1, 2)
+    const reordered = Object.fromEntries(Object.entries(a).reverse()) as typeof a
+    expect(fingerprint(reordered)).toBe(fingerprint({ ...a, disabled: false }))
+    expect(fingerprint({ ...a, notes: 'x' })).not.toBe(fingerprint(a))
+    expect(fingerprint({ ...a, disabled: true })).not.toBe(fingerprint(a))
   })
 })
 

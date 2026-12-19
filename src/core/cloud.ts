@@ -31,8 +31,9 @@ export class CloudError extends Error {
   }
 }
 
-/** Records sent per request; the server takes at most 600. */
-export const PUSH_CHUNK = 400
+/** Records sent per request (the server takes at most 100). Small chunks keep each request
+ * well inside the free plan's 10 ms CPU limit per request. */
+export const PUSH_CHUNK = 25
 
 /** Builds the full API address. A blank url means the API on the site that serves the app. */
 export function apiUrl(cfg: CloudConfig, path: string, base = (globalThis as { location?: { href: string } }).location?.href ?? 'http://localhost/'): string {
@@ -95,17 +96,31 @@ export interface SyncResult {
   pulled: { added: number; replaced: number; duplicate: number }
   /** Pass as `since` next time. */
   time: number
+  /** Fingerprint of each record as the server has it; pass back next time. */
+  sent: Record<string, string>
 }
 
-/** Hub sync: push every local record (a read-only key skips this), then pull what changed since
- * `since` and merge it. Pushing first means the hub's own edits are on the server before the pull. */
-export async function syncRecords(local: MatchRecord[], client: CloudClient, since: number, canWrite: boolean): Promise<SyncResult> {
+/** Hub sync: push the local records the server doesn't have yet in this exact form (a read-only
+ * key skips this), then pull what changed since `since` and merge it. Pushing first means the
+ * hub's own edits are on the server before the pull. `sent` remembers what is already up there,
+ * so a sync during an event uploads only new or edited records, not the whole event again. */
+export async function syncRecords(
+  local: MatchRecord[],
+  client: CloudClient,
+  since: number,
+  canWrite: boolean,
+  sent: Record<string, string> = {},
+): Promise<SyncResult> {
+  const known = { ...sent }
+  const changed = canWrite ? local.filter((r) => known[recordKey(r.header)] !== fingerprint(r)) : []
   // A hub push always says whether a record is disabled, so the server can clear the mark too.
-  const pushed = canWrite && local.length ? await client.pushRecords(local.map((r) => ({ ...r, disabled: !!r.disabled }))) : undefined
+  const pushed = changed.length ? await client.pushRecords(changed.map((r) => ({ ...r, disabled: !!r.disabled }))) : undefined
+  for (const r of changed) known[recordKey(r.header)] = fingerprint(r)
   const pull = await client.pullRecords(since)
   let records = local
   const pulled = { added: 0, replaced: 0, duplicate: 0 }
   for (const r of pull.records) {
+    known[recordKey(r.header)] = fingerprint(r)
     const mine = records.find((x) => recordKey(x.header) === recordKey(r.header))
     if (mine && sameRecord(mine, r)) {
       pulled.duplicate++
@@ -115,7 +130,18 @@ export async function syncRecords(local: MatchRecord[], client: CloudClient, sin
     records = result.records
     pulled[result.status]++
   }
-  return { records, pushed, pulled, time: pull.time }
+  return { records, pushed, pulled, time: pull.time, sent: known }
+}
+
+/** Short hash of a record's content (FNV-1a), equal for records that sameRecord calls equal. */
+export function fingerprint(r: MatchRecord): string {
+  const text = stable({ ...r, disabled: !!r.disabled })
+  let h = 0x811c9dc5
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i)
+    h = Math.imul(h, 0x01000193)
+  }
+  return (h >>> 0).toString(16)
 }
 
 /** Same record, ignoring key order and treating a missing `disabled` as false. */

@@ -21,8 +21,9 @@ export interface Env {
 
 type Role = 'write' | 'read'
 
-/** Most records one POST may carry (a full event is about 6 x 80 = 480). */
-export const MAX_BATCH = 600
+/** Most records one POST may carry. Kept small so one request stays inside the free plan's
+ * 10 ms CPU limit; the app sends 25 at a time. */
+export const MAX_BATCH = 100
 export const STATE_NAMES = ['event', 'picklist', 'notes', 'statbotics'] as const
 const TBA_BASE = 'https://www.thebluealliance.com/api/v3'
 const STATIONS = ['red1', 'red2', 'red3', 'blue1', 'blue2', 'blue3']

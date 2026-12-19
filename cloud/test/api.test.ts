@@ -105,10 +105,12 @@ describe('records', () => {
     expect((await post(Array.from({ length: MAX_BATCH + 1 }, (_, i) => rec(i + 1)))).status).toBe(413)
   })
 
-  it('takes a whole event in one go (480 records)', async () => {
+  it('takes a whole event (480 records) in batches', async () => {
     const stations: Station[] = ['red1', 'red2', 'red3', 'blue1', 'blue2', 'blue3']
     const all = Array.from({ length: 80 }, (_, m) => stations.map((s) => rec(m + 1, s, `Scout ${s}`))).flat()
-    expect(await (await post(all)).json()).toMatchObject({ added: 480 })
+    let added = 0
+    for (let i = 0; i < all.length; i += MAX_BATCH) added += ((await (await post(all.slice(i, i + MAX_BATCH))).json()) as { added: number }).added
+    expect(added).toBe(480)
     expect((await pull()).records).toHaveLength(480)
   })
 })
@@ -188,6 +190,23 @@ describe('app sync client against the real Worker', () => {
     const viewer = await syncRecords([], cloudClient({ url: BASE, key: 'view-secret' }, fetchFn), 0, false)
     expect(viewer.pushed).toBeUndefined()
     expect(viewer.records[0].disabled).toBe(true)
+  })
+
+  it('a repeat sync uploads only new or edited records', async () => {
+    const hub = cloudClient({ url: BASE, key: 'team-secret' }, fetchFn)
+    const local = Array.from({ length: 30 }, (_, i) => rec(i + 1))
+    const first = await syncRecords(local, hub, 0, true)
+    expect(first.pushed).toMatchObject({ added: 30 })
+    const again = await syncRecords(first.records, hub, first.time, true, first.sent)
+    expect(again.pushed).toBeUndefined()
+    const edited = again.records.map((r, i) => (i === 4 ? { ...r, notes: 'fixed' } : r))
+    const third = await syncRecords([...edited, rec(31)], hub, again.time, true, again.sent)
+    expect(third.pushed).toMatchObject({ added: 1, replaced: 1, duplicate: 0 })
+    // What another device uploaded is not sent back up after it is pulled.
+    await syncRecords([rec(40, 'blue1', 'Zed')], cloudClient({ url: BASE, key: 'team-secret' }, fetchFn), 0, true)
+    const fourth = await syncRecords(third.records, hub, third.time, true, third.sent)
+    expect(fourth.pulled).toMatchObject({ added: 1 })
+    expect((await syncRecords(fourth.records, hub, fourth.time, true, fourth.sent)).pushed).toBeUndefined()
   })
 
   it('reports a wrong key clearly', async () => {

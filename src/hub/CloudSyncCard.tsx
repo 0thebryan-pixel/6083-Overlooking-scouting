@@ -1,5 +1,5 @@
 // Front-end: hub Data page "Cloud sync" card, shown only when a key is saved in Settings.
-// One button: push this laptop's records, pull what other devices added, save the merged list.
+// One button: push this laptop's new or edited records, pull what other devices added, save the merged list.
 // Also shares the imported event: uploads it, or downloads it when this laptop has none.
 import { useState } from 'react'
 import { Alert, Button, Card, Stack, Text } from '@chakra-ui/react'
@@ -7,7 +7,7 @@ import { LuRefreshCw } from 'react-icons/lu'
 import { CloudError, cloudClient, syncRecords } from '../core/cloud'
 import type { MatchRecord } from '../core/match'
 import { useLang } from '../i18n/LangContext'
-import { cloudEnabled, loadCloudConfig, loadCloudSince, saveCloudSince } from '../settings/cloudConfig'
+import { cloudEnabled, loadCloudConfig, loadCloudSent, loadCloudSince, saveCloudSent, saveCloudSince } from '../settings/cloudConfig'
 import { loadEvent, loadRecords, saveEvent, saveRecords, type StoredEvent } from './storage'
 
 export function CloudSyncCard({ onSynced, fetchFn }: { onSynced: (records: MatchRecord[]) => void; fetchFn?: typeof fetch }) {
@@ -25,7 +25,7 @@ export function CloudSyncCard({ onSynced, fetchFn }: { onSynced: (records: Match
       const { role } = await client.health()
       if (role === 'none') throw new CloudError(t('cloudBadKey'), 401)
       const canWrite = role === 'write'
-      const res = await syncRecords(await loadRecords(), client, loadCloudSince(), canWrite)
+      const res = await syncRecords(await loadRecords(), client, loadCloudSince(), canWrite, loadCloudSent())
       await saveRecords(res.records)
       const event = await loadEvent()
       if (event && canWrite) await client.putState('event', event)
@@ -34,6 +34,7 @@ export function CloudSyncCard({ onSynced, fetchFn }: { onSynced: (records: Match
         if (remote.data) await saveEvent(remote.data)
       }
       saveCloudSince(res.time)
+      saveCloudSent(res.sent)
       setLast(res.time)
       onSynced(res.records)
       const sent = res.pushed ? res.pushed.added + res.pushed.replaced : 0
