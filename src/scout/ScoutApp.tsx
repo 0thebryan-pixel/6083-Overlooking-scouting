@@ -183,7 +183,9 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
   const holdPress = useRef({ downAt: 0, lastQuickTap: 0, latched: false, ignoreUp: false })
   const onHoldDown = (action: string) => {
     const h = holdPress.current
-    if (h.latched) {
+    // A hold that is still running (locked on, or left over after a reload or an interrupted
+    // touch) is stopped and saved by this press instead of being thrown away.
+    if (h.latched || match.holding) {
       h.latched = false
       h.ignoreUp = true
       dispatch({ type: 'holdEnd', t: now() })
@@ -481,6 +483,7 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
                   onPointerDown={() => onTapDown(a.id, count)}
                   onPointerUp={onTapUp}
                   onPointerLeave={onTapUp}
+                  onPointerCancel={onTapUp}
                   onContextMenu={(e) => e.preventDefault()}
                   onClick={(e) => onTapClick(a.id, e.currentTarget)}
                 >
@@ -493,6 +496,9 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
                   onPointerDown={() => onHoldDown(a.id)}
                   onPointerUp={onHoldUp}
                   onPointerLeave={() => holding && !holdPress.current.latched && dispatch({ type: 'holdEnd', t: now() })}
+                  // The phone took the touch away (system gesture, call, screen lock): save the hold so far.
+                  onPointerCancel={() => holding && !holdPress.current.latched && dispatch({ type: 'holdEnd', t: now() })}
+                  onContextMenu={(e) => e.preventDefault()}
                 >
                   {content}
                 </Button>
