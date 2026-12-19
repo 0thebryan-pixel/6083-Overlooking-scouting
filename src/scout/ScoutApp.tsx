@@ -218,6 +218,17 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
     holdPress.current = { downAt: 0, lastQuickTap: 0, latched: false, ignoreUp: false }
     setScreen('match')
   }
+  /** Leaves the match for the finish screen. A hold or incap still running ends now, so its time
+   *  is kept (e.g. defense locked on until the buzzer) instead of being dropped from the QR. */
+  const endRunningHold = () => {
+    holdPress.current.latched = false
+    if (match.holding) dispatch({ type: 'holdEnd', t: now() })
+  }
+  const goFinish = () => {
+    endRunningHold()
+    if (isIncap(match)) dispatch({ type: 'incap', t: now() })
+    setScreen('finish')
+  }
   const start = () => {
     dispatch({ type: 'reset', header })
     if (season.start) setScreen('start')
@@ -432,7 +443,9 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
             current={phaseIndex}
             ariaLabel={t('phaseTabs')}
             onPick={(j) => {
-              if (j === season.phases.length) return setScreen('finish')
+              if (j === season.phases.length) return goFinish()
+              // Changing phase saves a running hold first (a phase change is blocked while holding).
+              if (j !== phaseIndex) endRunningHold()
               for (let k = phaseIndex; k < j; k++) dispatch({ type: 'nextPhase' })
               for (let k = phaseIndex; k > j; k--) dispatch({ type: 'prevPhase' })
             }}
@@ -540,7 +553,7 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
           <Button variant="ghost" onClick={() => dispatch({ type: 'prevPhase' })} disabled={phaseIndex === 0}>
             <LuArrowLeft /> {t('back')}
           </Button>
-          <Button size="lg" onClick={() => (isLast ? setScreen('finish') : dispatch({ type: 'nextPhase' }))}>
+          <Button size="lg" onClick={() => (isLast ? goFinish() : (endRunningHold(), dispatch({ type: 'nextPhase' })))}>
             {t('next')} <LuArrowRight />
           </Button>
         </HStack>

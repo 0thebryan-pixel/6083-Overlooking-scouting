@@ -203,6 +203,32 @@ describe('ScoutApp', () => {
     expect(loadSession()?.match.log.map((a) => a.action)).toEqual(['defense'])
   })
 
+  it('saves a running hold when the scout jumps to Finish', async () => {
+    await startDemoMatch()
+    fireEvent.click(screen.getByText('Next'))
+    fireEvent.pointerDown(screen.getByRole('button', { name: /Playing defense/ }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Finish' }))
+    expect(loadSession()?.match.holding).toBeUndefined()
+    expect(loadSession()?.match.log.map((a) => a.action)).toEqual(['defense'])
+  })
+
+  it('saves a running hold and moves on when the scout taps Next', async () => {
+    await startDemoMatch()
+    fireEvent.click(screen.getByText('Next'))
+    fireEvent.pointerDown(screen.getByRole('button', { name: /Playing defense/ }))
+    fireEvent.click(screen.getByText('Next'))
+    expect(loadSession()?.match.holding).toBeUndefined()
+    expect(loadSession()?.match.phase).not.toBe('teleop')
+    expect(loadSession()?.match.log.map((a) => a.action)).toEqual(['defense'])
+  })
+
+  it('ends a running incap when the scout jumps to Finish', async () => {
+    await startDemoMatch()
+    fireEvent.click(screen.getByRole('button', { name: 'Incap' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Finish' }))
+    expect(loadSession()?.match.incap[0]?.end).toBeDefined()
+  })
+
   it('ignores a single quick tap on a hold button', async () => {
     await startDemoMatch()
     fireEvent.click(screen.getByText('Next'))
