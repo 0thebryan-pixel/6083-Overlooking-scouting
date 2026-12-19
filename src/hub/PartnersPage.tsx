@@ -2,6 +2,7 @@
 // "Matches with": each of our upcoming matches with partner (green) and opponent (red) chips.
 // "Team list": one expandable row per team in those matches with broken tags, no-shows, incap,
 // endgame per match and green/red "Matches together" chips. Printable for pit visits.
+import { HubSkeleton } from '../shared/motion'
 import { useMemo, useState } from 'react'
 import { Box, Button, Heading, HStack, Stack, Text, Wrap } from '@chakra-ui/react'
 import { EmptyState, TitleBar } from '@team6083/ui'
@@ -18,7 +19,7 @@ export function PartnersPage({ season, ourTeam }: { season: Season; ourTeam: num
   const [open, setOpen] = useState<number[]>([])
   const upcoming = useMemo(() => (event ? ourMatches(event.schedule, ourTeam) : []), [event, ourTeam])
 
-  if (loading || !records) return null
+  if (loading || !records) return <HubSkeleton />
   const names = new Map(event?.teams.map((tm) => [tm.number, tm.name]) ?? [])
   const teams = [...new Set(upcoming.flatMap((m) => [...m.partners, ...m.opponents]))].sort((a, b) => a - b)
   const allOpen = open.length === teams.length && teams.length > 0

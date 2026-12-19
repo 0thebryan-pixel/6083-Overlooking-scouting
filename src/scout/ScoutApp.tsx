@@ -16,7 +16,6 @@ import {
   createListCollection,
   Field,
   HStack,
-  IconButton,
   Input,
   NumberInput,
   Portal,
@@ -58,6 +57,8 @@ import { StartStep } from './StartStep'
 import { BoolPill, LevelPills } from './TagPills'
 import { NumberWheel } from './NumberWheel'
 import { QrLoop } from './QrLoop'
+import { FixCountSheet, PhaseTabs } from './MotionParts'
+import { flashTap, StickyShrink } from '../shared/motion'
 
 type Screen = 'setup' | 'start' | 'match' | 'finish' | 'qr'
 
@@ -151,8 +152,9 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
     }, LONG_PRESS_MS)
   }
   const onTapUp = () => clearTimeout(longPress.current.timer)
-  const onTapClick = (action: string) => {
+  const onTapClick = (action: string, el?: HTMLElement) => {
     if (longPress.current.fired) return
+    flashTap(el ?? null)
     dispatch({ type: 'tap', action, t: now() })
   }
   const saveEdit = () => {
@@ -410,23 +412,30 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
     const incapTotal = match.incap.reduce((sum, i) => sum + ((i.end ?? elapsed) - i.start), 0)
     return (
       <Stack gap="4">
-        <TitleBar
-          level={1}
-          size="xl"
-          title={`${t('matchN', { n: header.matchNumber })} · ${header.teamNumber}`}
-          keepAfterInline
-          after={<Badge colorPalette={header.station.startsWith('red') ? 'red' : 'blue'}>{header.station}</Badge>}
-          description={
-            <HStack as="span" gap="1" fontVariantNumeric="tabular-nums">
-              <LuTimer /> {seconds(elapsed)}
-            </HStack>
-          }
-          end={
-            <Badge colorPalette="brand" size="lg">
-              {season.phases[phaseIndex].label}
-            </Badge>
-          }
-        />
+        <StickyShrink>
+          <TitleBar
+            level={1}
+            size="xl"
+            title={`${t('matchN', { n: header.matchNumber })} · ${header.teamNumber}`}
+            keepAfterInline
+            after={<Badge colorPalette={header.station.startsWith('red') ? 'red' : 'blue'}>{header.station}</Badge>}
+            end={
+              <HStack as="span" gap="1" fontVariantNumeric="tabular-nums" color="fg.muted">
+                <LuTimer /> {seconds(elapsed)}
+              </HStack>
+            }
+          />
+          <PhaseTabs
+            labels={[...season.phases.map((p) => p.label), t('phaseEnd')]}
+            current={phaseIndex}
+            ariaLabel={t('phaseTabs')}
+            onPick={(j) => {
+              if (j === season.phases.length) return setScreen('finish')
+              for (let k = phaseIndex; k < j; k++) dispatch({ type: 'nextPhase' })
+              for (let k = phaseIndex; k > j; k--) dispatch({ type: 'prevPhase' })
+            }}
+          />
+        </StickyShrink>
         <SimpleGrid columns={{ base: 2, md: 3 }} gap="2">
           {season.actions
             .filter((a) => a.phases.includes(match.phase))
@@ -436,7 +445,9 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
               const disabled = !holding && !canPress(match, a.id, season)
               const common = {
                 className: 'action-button',
-                height: '20',
+                height: 'auto',
+                minHeight: '20',
+                py: '2',
                 variant: holding ? ('solid' as const) : ('outline' as const),
                 colorPalette: holding ? 'orange' : undefined,
                 disabled,
@@ -448,35 +459,21 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
                 .reduce((sum, l) => sum + (l.dur ?? 0), 0)
               const content = (
                 <>
-                  <Text>
+                  <Text whiteSpace="normal" textAlign="center" lineHeight="short">
                     {a.label}
                     {a.kind === 'hold' ? ` (${t('hold')})` : ''}
                   </Text>
                   <Text fontSize="xl" fontWeight="bold" fontVariantNumeric="tabular-nums">
-                    {a.kind === 'hold' ? seconds(holdTotal + heldFor) : count}
+                    {a.kind === 'hold' ? (
+                      seconds(holdTotal + heldFor)
+                    ) : (
+                      <span key={count} className={count > 0 ? 'count-pop' : undefined}>
+                        {count}
+                      </span>
+                    )}
                   </Text>
                 </>
               )
-              if (a.kind === 'tap' && editing?.action === a.id) {
-                return (
-                  <Field.Root key={a.id}>
-                    <Field.Label>{a.label}</Field.Label>
-                    <HStack gap="1">
-                      <NumberInput.Root min={0} defaultValue={editing.value}>
-                        <NumberInput.Input
-                          ref={editInput}
-                          inputMode="numeric"
-                          autoFocus
-                          onKeyDown={(e) => e.key === 'Enter' && saveEdit()}
-                        />
-                      </NumberInput.Root>
-                      <IconButton aria-label={t('save')} onClick={saveEdit}>
-                        <LuCheck />
-                      </IconButton>
-                    </HStack>
-                  </Field.Root>
-                )
-              }
               return a.kind === 'tap' ? (
                 <Button
                   key={a.id}
@@ -485,7 +482,7 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
                   onPointerUp={onTapUp}
                   onPointerLeave={onTapUp}
                   onContextMenu={(e) => e.preventDefault()}
-                  onClick={() => onTapClick(a.id)}
+                  onClick={(e) => onTapClick(a.id, e.currentTarget)}
                 >
                   {content}
                 </Button>
@@ -502,6 +499,13 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
               )
             })}
         </SimpleGrid>
+        <FixCountSheet
+          label={season.actions.find((a) => a.id === editing?.action)?.label}
+          value={editing?.value}
+          inputRef={editInput}
+          onSave={saveEdit}
+          onClose={() => setEditing(null)}
+        />
         <HStack gap="2" wrap="wrap">
           <Button variant="outline" onClick={() => dispatch({ type: 'undo' })} disabled={match.past.length === 0}>
             <LuUndo2 /> {t('undo')}
@@ -549,7 +553,9 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
             <Alert.Title>{t('fillMissing')}</Alert.Title>
           </Alert.Root>
         )}
-        <TitleBar level={1} title={`${t('matchN', { n: header.matchNumber })} · ${header.teamNumber}`} />
+        <StickyShrink>
+          <TitleBar level={1} title={`${t('matchN', { n: header.matchNumber })} · ${header.teamNumber}`} />
+        </StickyShrink>
         {match.noShow ? (
           <Alert.Root status="info">
             <Alert.Indicator />

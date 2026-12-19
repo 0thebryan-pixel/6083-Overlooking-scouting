@@ -2,6 +2,7 @@
 // RP from played matches, ties broken by average alliance score then total RP (Played and Avg
 // score columns show why). Predicted tab: adds each team's expected RP from unplayed matches
 // (win chance x win RP + predicted bonus RP) and shows the predicted rank. Our team highlighted.
+import { HubSkeleton } from '../shared/motion'
 import { useMemo, useState } from 'react'
 import { SegmentGroup, Stack, Table, Text } from '@chakra-ui/react'
 import { EmptyState, TitleBar } from '@team6083/ui'
@@ -23,7 +24,7 @@ export function RankingsPage({ season, ourTeam }: { season: Season; ourTeam: num
     return [...all].sort((a, b) => (tab === 'current' ? a.rank - b.rank : a.predictedRank - b.predictedRank) || a.team - b.team)
   }, [records, event, season, tab])
 
-  if (loading) return null
+  if (loading) return <HubSkeleton />
   return (
     <Stack gap="4">
       <TitleBar title={t('rankingsTitle')} />

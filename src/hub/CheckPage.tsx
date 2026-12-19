@@ -5,6 +5,7 @@
 // flagged alliances per scout (a refresher list). Scout "I made a mistake" notes show in orange.
 // Above that, conflicts (two entries for one team in one match) can be edited or disabled.
 // Each mismatched alliance has a "Fix counts" button to correct the scouts' counts by hand.
+import { HubSkeleton } from '../shared/motion'
 import { local } from '../shared/kv'
 import { useMemo, useState } from 'react'
 import { Badge, Box, Button, HStack, NumberInput, SegmentGroup, Stack, Text } from '@chakra-ui/react'
@@ -148,7 +149,7 @@ export function CheckPage({ season }: { season: Season }) {
     { key: 'blue', header: <Text color="blue.fg">{t('blue')}</Text>, label: t('blue'), cell: (r) => (r.status === 'waiting' ? null : allianceCell(r.alliances.blue, r, 'blue')) },
   ]
 
-  if (loading) return null
+  if (loading) return <HubSkeleton />
   return (
     <Stack gap="6">
       <TitleBar

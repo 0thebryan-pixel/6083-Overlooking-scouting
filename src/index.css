@@ -1,6 +1,6 @@
 /* Global styles: only what Chakra does not cover. The QR image fills most of a phone screen. */
 .qr-image svg { width: min(90vw, 420px); height: auto; display: block; margin: 0 auto; }
-.action-button { touch-action: none; user-select: none; -webkit-user-select: none; }
+.action-button { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 /* Printing the shift plan: hide the app frame and on-screen-only parts. */
 @media print {
   header, footer, nav, .no-print { display: none !important; }
@@ -33,3 +33,78 @@
   from { opacity: 0; transform: translate(-50%, -50%) scale(1.35); }
   to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 }
+
+/* ---- Motion (see src/shared/motion.tsx). Only transform/opacity-style changes, all short. ---- */
+:root { --spring: cubic-bezier(.34, 1.56, .64, 1); --ease-out: cubic-bezier(.2, .8, .2, 1); }
+/* Shrinking sticky titles must not make the browser nudge the scroll position (that caused wobble). */
+html { overflow-anchor: none; }
+
+/* Badge pop: the count on an action button springs in each time it changes. */
+.count-pop { display: inline-block; animation: count-pop .3s var(--spring); }
+@keyframes count-pop { from { transform: scale(.45); } to { transform: scale(1); } }
+
+/* Hold to confirm: a fill grows while held and drains back if let go early. */
+.hold-button { position: relative; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.hold-button .hold-fill { position: absolute; inset: 0; background: currentColor; opacity: .22; transform-origin: left; transform: scaleX(0); transition: transform .3s var(--ease-out); }
+.hold-button[data-holding] .hold-fill { transform: scaleX(1); transition: transform var(--hold-ms, 1.2s) linear; }
+
+/* Button to progress: the button flattens into a bar while busy, fills, then turns back. */
+.progress-button { position: relative; overflow: hidden; transition: height .25s var(--ease-out), border-radius .25s, background-color .2s; }
+.progress-button .progress-fill { position: absolute; inset: 0; background: var(--chakra-colors-brand-solid, #0891b2); transform-origin: left; transform: scaleX(0); }
+.progress-button .progress-label { position: relative; transition: opacity .15s; }
+.progress-button[data-phase="run"], .progress-button[data-phase="done"] { height: 12px; min-height: 0; border-radius: 999px; opacity: 1 !important; background: var(--chakra-colors-bg-emphasized, #e4e4e7); border-color: transparent; }
+.progress-button[data-phase="run"] .progress-label, .progress-button[data-phase="done"] .progress-label { opacity: 0; }
+.progress-button[data-phase="run"] .progress-fill { animation: progress-crawl 8s var(--ease-out) forwards; }
+.progress-button[data-phase="done"] .progress-fill { transform: scaleX(1); transition: transform .2s ease-out; }
+@keyframes progress-crawl { from { transform: scaleX(.05); } to { transform: scaleX(.9); } }
+
+/* Tab pill glide: the phase pill slides between Auto / Teleop / End. */
+.phase-tabs { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 4px; border-radius: 999px; border: 1px solid var(--chakra-colors-border, #e4e4e7); }
+.phase-tabs .phase-pill { position: absolute; top: 4px; bottom: 4px; left: 4px; border-radius: 999px; background: var(--chakra-colors-brand-solid, #0891b2); transition: transform .35s var(--spring); }
+.phase-tabs button { position: relative; z-index: 1; min-height: 40px; border-radius: 999px; font-weight: 500; transition: color .25s; color: inherit; background: none; border: 0; cursor: pointer; font-size: 15px; }
+.phase-tabs button[aria-selected="true"] { color: var(--chakra-colors-brand-contrast, #fff); }
+.phase-tabs button:focus-visible { outline: 2px solid var(--chakra-colors-brand-focus-ring, #0891b2); outline-offset: 2px; }
+
+/* Bottom sheet spring: phone sheets overshoot a little, then settle. */
+[data-scope="drawer"][data-part="content"][data-placement="bottom"][data-state="open"] { animation-timing-function: var(--spring) !important; animation-duration: .42s !important; }
+
+/* Sticky header shrink. */
+.sticky-shrink h1, .sticky-shrink h2 { transition: font-size .25s var(--ease-out); }
+.sticky-shrink [data-part="description"], .sticky-shrink .shrink-hide { transition: opacity .2s, max-height .25s; max-height: 3em; overflow: hidden; }
+.sticky-shrink[data-mini] { padding-block: 4px; box-shadow: 0 1px 0 var(--chakra-colors-border, #e4e4e7); }
+.sticky-shrink[data-mini] h1, .sticky-shrink[data-mini] h2 { font-size: 1.15rem; }
+.sticky-shrink[data-mini] .shrink-hide { opacity: 0; max-height: 0; }
+
+/* Accordion glide. */
+.glide { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .3s var(--ease-out); }
+.glide[data-open] { grid-template-rows: 1fr; }
+.glide > div { overflow: hidden; min-height: 0; }
+
+/* Filter reflow (View Transitions): keep it short so the hub never feels slow. */
+::view-transition-group(*) { animation-duration: .25s; animation-timing-function: var(--ease-out); }
+
+/* Toggle squash: the switch knob stretches while pressed, then lands round. */
+[data-scope="switch"][data-part="thumb"] { transition-property: translate, scale, background-color; transition-duration: .25s; transform-origin: left center; }
+[data-scope="switch"][data-part="thumb"][data-state="checked"] { transform-origin: right center; }
+[data-scope="switch"][data-part="control"]:active [data-part="thumb"], [data-scope="switch"][data-part="root"]:active [data-part="thumb"] { scale: 1.3 1; }
+
+/* Origin-aware menus: grow from the button that opened them. */
+[data-scope="menu"][data-part="content"] { transform-origin: var(--transform-origin); }
+
+/* Velocity tilt: the dragged pick list row swings with drag speed. */
+.tilt-drag { position: relative; z-index: 2; box-shadow: 0 12px 28px rgba(0,0,0,.22); cursor: grabbing; }
+.tilt-settle { transition: transform .35s var(--spring); }
+.drop-line { height: 3px; border-radius: 3px; background: var(--chakra-colors-brand-solid, #0891b2); margin-block: -1.5px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+/* The hold fill shows how long is left, so it keeps its speed even with reduce motion on. */
+@media (prefers-reduced-motion: reduce) {
+  .hold-button[data-holding] .hold-fill { transition-duration: var(--hold-ms, 1.2s) !important; }
+}
+[data-reorder-row][data-drop] { outline: 2px dashed var(--chakra-colors-brand-solid, #0891b2); outline-offset: 2px; }
+/* Room under the last row so the floating "?" guide button never covers a page's last button
+   (it sat on top of "Finish & make QR" when scrolled to the bottom). */
+main.chakra-container { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)) !important; }

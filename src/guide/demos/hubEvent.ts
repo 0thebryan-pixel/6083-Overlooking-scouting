@@ -403,13 +403,12 @@ export const dataDemo: Demo = {
         },
         {
           target: { label: 'clearAll' },
-          do: 'tap',
-          text: tx('After the event, {t:clearAll} empties the hub. It asks first…', '賽事結束後，「{t:clearAll}」會清空主控台。它會先確認…'),
-        },
-        {
-          target: { label: 'cancel', within: '[role="alertdialog"]' },
-          do: 'tap',
-          text: tx('…download a backup before you confirm. Here we cancel.', '…確認前先下載備份。這裡我們按取消。'),
+          do: 'hold',
+          ms: 600,
+          text: tx(
+            'After the event, {t:clearAll} empties the hub. You must press and hold it; let go early and nothing is deleted. Download a backup first.',
+            '賽事結束後，「{t:clearAll}」會清空主控台。必須按住不放；太早放開就不會刪除。請先下載備份。',
+          ),
         },
       ],
     },

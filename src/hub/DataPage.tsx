@@ -2,9 +2,10 @@
 // CSV and the hub's team notes CSV; restores records (or team notes) from a backup file; and can
 // wipe the hub after an event. A "Test data" card fills the hub with made-up records for the
 // imported event so every page can be tried before real scouting.
+import { HoldButton, HubSkeleton } from '../shared/motion'
 import { inDemo } from '../guide/demoEnv'
 import { useState } from 'react'
-import { Alert, Button, Card, Dialog, Field, FileUpload, NumberInput, Portal, Stack, Text } from '@chakra-ui/react'
+import { Alert, Button, Card, Field, FileUpload, NumberInput, Stack, Text } from '@chakra-ui/react'
 import { TitleBar, toaster } from '@team6083/ui'
 import { LuDownload, LuFlaskConical, LuTrash2, LuUpload } from 'react-icons/lu'
 import { notesFromCsv, notesToCsv, recordsFromCsv, recordsToCsv, statsToCsv } from '../core/csv'
@@ -66,7 +67,7 @@ export function DataPage({ season, roster }: { season: Season; roster: string[] 
     toaster.create({ title: t('deleted'), type: 'success' })
   }
 
-  if (loading) return null
+  if (loading) return <HubSkeleton />
   return (
     <Stack gap="6">
       <TitleBar level={1} title={t('dataTitle')} after={<Text color="fg.muted">{t('recordsN', { n: current.length })}</Text>} />
@@ -112,36 +113,16 @@ export function DataPage({ season, roster }: { season: Season; roster: string[] 
         </Card.Body>
       </Card.Root>
       <TestDataCard season={season} roster={roster} event={event} count={current.length} onDone={setRecords} />
-      <Dialog.Root role="alertdialog">
-        <Dialog.Trigger asChild>
-          <Button alignSelf="start" variant="outline" colorPalette="red" disabled={current.length === 0}>
-            <LuTrash2 /> {t('clearAll')}
-          </Button>
-        </Dialog.Trigger>
-        <Portal>
-          <Dialog.Backdrop />
-          <Dialog.Positioner>
-            <Dialog.Content>
-              <Dialog.Header>
-                <Dialog.Title>{t('clearAll')}</Dialog.Title>
-              </Dialog.Header>
-              <Dialog.Body>
-                <Text>{t('clearAllConfirm', { n: current.length })}</Text>
-              </Dialog.Body>
-              <Dialog.Footer>
-                <Dialog.ActionTrigger asChild>
-                  <Button variant="outline">{t('cancel')}</Button>
-                </Dialog.ActionTrigger>
-                <Dialog.ActionTrigger asChild>
-                  <Button colorPalette="red" onClick={() => void clearAll()}>
-                    <LuTrash2 /> {t('clearAll')}
-                  </Button>
-                </Dialog.ActionTrigger>
-              </Dialog.Footer>
-            </Dialog.Content>
-          </Dialog.Positioner>
-        </Portal>
-      </Dialog.Root>
+      <Stack gap="1" alignSelf="start">
+        <HoldButton variant="outline" colorPalette="red" disabled={current.length === 0} holdLabel={t('holdToConfirm')} onConfirm={() => void clearAll()}>
+          <LuTrash2 /> {t('clearAll')}
+        </HoldButton>
+        {current.length > 0 && (
+          <Text fontSize="sm" color="fg.muted">
+            {t('clearAllConfirm', { n: current.length })} {t('holdToConfirm')}.
+          </Text>
+        )}
+      </Stack>
     </Stack>
   )
 }
@@ -196,36 +177,14 @@ function TestDataCard(props: {
                 </NumberInput.Root>
                 <Field.HelperText>{t('testDataPlayedHint')}</Field.HelperText>
               </Field.Root>
-              <Dialog.Root role="alertdialog">
-                <Dialog.Trigger asChild>
-                  <Button variant="outline">
-                    <LuFlaskConical /> {t('testDataGenerate')}
-                  </Button>
-                </Dialog.Trigger>
-                <Portal>
-                  <Dialog.Backdrop />
-                  <Dialog.Positioner>
-                    <Dialog.Content>
-                      <Dialog.Header>
-                        <Dialog.Title>{t('testDataGenerate')}</Dialog.Title>
-                      </Dialog.Header>
-                      <Dialog.Body>
-                        <Text>{t('testDataConfirm', { n: count })}</Text>
-                      </Dialog.Body>
-                      <Dialog.Footer>
-                        <Dialog.ActionTrigger asChild>
-                          <Button variant="outline">{t('cancel')}</Button>
-                        </Dialog.ActionTrigger>
-                        <Dialog.ActionTrigger asChild>
-                          <Button onClick={() => void generate()}>
-                            <LuFlaskConical /> {t('testDataGenerate')}
-                          </Button>
-                        </Dialog.ActionTrigger>
-                      </Dialog.Footer>
-                    </Dialog.Content>
-                  </Dialog.Positioner>
-                </Portal>
-              </Dialog.Root>
+              <Stack gap="1">
+                <HoldButton variant="outline" alignSelf="start" holdLabel={t('holdToConfirm')} onConfirm={() => void generate()}>
+                  <LuFlaskConical /> {t('testDataGenerate')}
+                </HoldButton>
+                <Text fontSize="sm" color="fg.muted">
+                  {t('testDataConfirm', { n: count })} {t('holdToConfirm')}.
+                </Text>
+              </Stack>
             </>
           )}
           {message && (

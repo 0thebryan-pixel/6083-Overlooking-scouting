@@ -3,6 +3,7 @@
 // options / Done), then one card per team with category boxes of coloured count chips
 // (level 1-4 = red / orange / yellow / green). Tapping a chip lists the matches it came from.
 // Each team shows its pick list place, and a menu moves it on the pick list or marks do-not-pick.
+import { Glide, HubSkeleton, vtName, withViewTransition } from '../shared/motion'
 import { useMemo, useState } from 'react'
 import {
   Badge,
@@ -50,7 +51,7 @@ export function TagsPage({ season }: { season: Season }) {
   const pick = usePicklist(records, season)
   const counts = useMemo(() => (records ? tagCounts(records, season) : new Map<number, TagCount[]>()), [records, season])
 
-  if (loading) return null
+  if (loading) return <HubSkeleton />
   const names = new Map(event?.teams.map((tm) => [tm.number, tm.name]) ?? [])
   const def = (id: string) => season.tags.find((tg) => tg.id === id)
   const chipText = (f: TagFilter) => `${def(f.tag)?.label ?? f.tag}${f.level ? ` (${f.level})` : ''}`
@@ -65,7 +66,9 @@ export function TagsPage({ season }: { season: Season }) {
   if (sortTag) teams = sortByTag(teams, counts, { tag: sortTag, level: sortLevel })
 
   const toggleFilter = (f: TagFilter) =>
-    setFilters(filters.some((x) => filterKey(x) === filterKey(f)) ? filters.filter((x) => filterKey(x) !== filterKey(f)) : [...filters, f])
+    withViewTransition(() =>
+      setFilters(filters.some((x) => filterKey(x) === filterKey(f)) ? filters.filter((x) => filterKey(x) !== filterKey(f)) : [...filters, f]),
+    )
   const sortItems = createListCollection({ items: season.tags.map((tg) => ({ label: tg.label, value: tg.id })) })
   const sortDef = sortTag ? def(sortTag) : undefined
   const cycleLevel = () => {
@@ -125,7 +128,7 @@ export function TagsPage({ season }: { season: Season }) {
               minW="14"
               aria-label={mode === 'and' ? t('matchAll') : t('matchAny')}
               title={mode === 'and' ? t('matchAll') : t('matchAny')}
-              onClick={() => setMode(mode === 'and' ? 'or' : 'and')}
+              onClick={() => withViewTransition(() => setMode(mode === 'and' ? 'or' : 'and'))}
             >
               {mode === 'and' ? '&' : 'or'}
             </Button>
@@ -140,7 +143,7 @@ export function TagsPage({ season }: { season: Season }) {
               size="sm"
               flex="1"
               value={sortTag ? [sortTag] : []}
-              onValueChange={(e) => (setSortTag(e.value[0]), setSortLevel(undefined))}
+              onValueChange={(e) => withViewTransition(() => (setSortTag(e.value[0]), setSortLevel(undefined)))}
             >
               <Select.HiddenSelect />
               <Select.Control>
@@ -171,7 +174,7 @@ export function TagsPage({ season }: { season: Season }) {
             <Button
               rounded="full"
               variant="outline"
-              onClick={() => (setFilters([]), setSearch(''), setSortTag(undefined), setSortLevel(undefined), setMode('and'))}
+              onClick={() => withViewTransition(() => (setFilters([]), setSearch(''), setSortTag(undefined), setSortLevel(undefined), setMode('and')))}
             >
               <LuX /> {t('clearOptions')}
             </Button>
@@ -189,7 +192,7 @@ export function TagsPage({ season }: { season: Season }) {
           const list = counts.get(team) ?? []
           const isCollapsed = collapsed.includes(team)
           return (
-            <Stack key={team} gap="3" borderTopWidth="1px" pt="3" aria-label={`team ${team}`}>
+            <Stack key={team} gap="0" borderTopWidth="1px" pt="3" aria-label={`team ${team}`} style={{ viewTransitionName: vtName('tag-team', team) }}>
               <HStack justify="space-between" align="start">
                 <Stack gap="0">
                   <Heading size="3xl" fontWeight="normal">
@@ -209,8 +212,9 @@ export function TagsPage({ season }: { season: Season }) {
                   </IconButton>
                 </HStack>
               </HStack>
-              {!isCollapsed &&
-                categories.map((cat) => {
+              <Glide open={!isCollapsed}>
+                <Stack gap="3" pt="3">
+                {categories.map((cat) => {
                   const chips = list.filter((c) => (def(c.tag)?.category ?? 'Other') === cat)
                   if (chips.length === 0) return null
                   const open = chips.find((c) => `${team}:${filterKey(c)}` === shown)
@@ -246,6 +250,8 @@ export function TagsPage({ season }: { season: Season }) {
                     </Box>
                   )
                 })}
+                </Stack>
+              </Glide>
             </Stack>
           )
         })
