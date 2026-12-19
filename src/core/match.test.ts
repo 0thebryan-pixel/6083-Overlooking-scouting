@@ -33,6 +33,14 @@ describe('matchReducer', () => {
     expect(s.log.map((a) => a.action)).toEqual(['score_high', 'miss'])
   })
 
+  it('keeps the last 50 undo steps so a long match stays small to save', () => {
+    const taps = Array.from({ length: 200 }, (_, i): MatchEvent => ({ type: 'tap', action: 'score_high', t: i }))
+    let s = play(...taps)
+    expect(s.past).toHaveLength(50)
+    for (let i = 0; i < 50; i++) s = matchReducer(s, { type: 'undo' }, demoSeason)
+    expect(s.log).toHaveLength(150)
+  })
+
   it('a new tap after undo clears the redo stack', () => {
     let s = play({ type: 'tap', action: 'score_high', t: 1 }, { type: 'undo' }, { type: 'tap', action: 'miss', t: 2 })
     s = matchReducer(s, { type: 'redo' }, demoSeason)

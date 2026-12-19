@@ -81,8 +81,12 @@ export function canPress(s: MatchState, action: string, season: Season): boolean
 
 const round1 = (n: number) => Math.round(n * 10) / 10
 
+/** How many steps undo can go back. Each step stores a whole log copy, so an unlimited stack
+ *  would make a busy match megabytes to save on every tap. */
+export const UNDO_LIMIT = 50
+
 /** A new log version: the old one goes on the undo stack and redo is cleared. */
-const withLog = (s: MatchState, log: LoggedAction[]): MatchState => ({ ...s, log, past: [...s.past, s.log], future: [] })
+const withLog = (s: MatchState, log: LoggedAction[]): MatchState => ({ ...s, log, past: [...s.past, s.log].slice(-UNDO_LIMIT), future: [] })
 
 export function matchReducer(s: MatchState, e: MatchEvent, season: Season): MatchState {
   switch (e.type) {
