@@ -57,7 +57,7 @@ import { StartStep } from './StartStep'
 import { BoolPill, LevelPills } from './TagPills'
 import { NumberWheel } from './NumberWheel'
 import { QrLoop } from './QrLoop'
-import { FixCountSheet, PhaseTabs } from './MotionParts'
+import { FixCountSheet, MAX_COUNT, PhaseTabs } from './MotionParts'
 import { flashTap, StickyShrink } from '../shared/motion'
 
 type Screen = 'setup' | 'start' | 'match' | 'finish' | 'qr'
@@ -161,7 +161,7 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
     if (!editing) return
     // Read the box directly: the number input only reports its value on blur.
     const count = Number(editInput.current?.value ?? editing.value)
-    if (Number.isInteger(count) && count >= 0) dispatch({ type: 'setCount', action: editing.action, count, t: now() })
+    if (Number.isInteger(count) && count >= 0 && count <= MAX_COUNT) dispatch({ type: 'setCount', action: editing.action, count, t: now() })
     setEditing(null)
   }
 

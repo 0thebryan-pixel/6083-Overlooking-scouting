@@ -27,7 +27,10 @@ interface SheetProps {
   onClose: () => void
 }
 
-/** Long-press "fix count" sheet. Opens when `value` is set; −/+ nudge, or type the number. */
+/** Highest count the box accepts: stops a typo (e.g. "512" for 12) from adding hundreds of actions. */
+export const MAX_COUNT = 999
+
+/** Long-press "fix count" sheet. Typing replaces the number (the box selects it on focus). Opens when `value` is set; −/+ nudge, or type the number. */
 export function FixCountSheet({ label, value, inputRef, onSave, onClose }: SheetProps) {
   const { t } = useLang()
   const open = value !== undefined
@@ -46,13 +49,13 @@ export function FixCountSheet({ label, value, inputRef, onSave, onClose }: Sheet
             <Drawer.Body>
               {open && (
                 <HStack gap="2">
-                  <NumberInput.Root min={0} defaultValue={value} size="lg" flex="1" display="flex" gap="2">
+                  <NumberInput.Root min={0} max={MAX_COUNT} defaultValue={value} size="lg" flex="1" display="flex" gap="2">
                     <NumberInput.DecrementTrigger asChild>
                       <IconButton variant="outline" size="lg" aria-label="−1">
                         <LuMinus />
                       </IconButton>
                     </NumberInput.DecrementTrigger>
-                    <NumberInput.Input ref={inputRef} inputMode="numeric" aria-label={label} textAlign="center" fontSize="2xl" onKeyDown={(e) => e.key === 'Enter' && onSave()} />
+                    <NumberInput.Input ref={inputRef} inputMode="numeric" onFocus={(e) => e.currentTarget.select()} aria-label={label} textAlign="center" fontSize="2xl" onKeyDown={(e) => e.key === 'Enter' && onSave()} />
                     <NumberInput.IncrementTrigger asChild>
                       <IconButton variant="outline" size="lg" aria-label="+1">
                         <LuPlus />
