@@ -3,7 +3,8 @@
 // a do-not-pick list with Send back, and Lock order before alliance selection. In Alliance
 // selection mode each team gets a checkbox (picked teams turn red and struck through) and a Change
 // column showing how far it moved since the lock. Saved on the hub.
-import { useEffect, useMemo, useState } from 'react'
+import { HubSkeleton, useTiltReorder, vtName } from '../shared/motion'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Badge, Box, Button, Card, Checkbox, Collapsible, Field, HStack, IconButton, Input, Menu, NumberInput, Portal, SegmentGroup, SimpleGrid, Stack, Text } from '@chakra-ui/react'
 import { EmptyState, TitleBar } from '@team6083/ui'
 import { LuArrowDown, LuArrowUp, LuChevronDown, LuChevronRight, LuEllipsis, LuGripVertical, LuListOrdered, LuLock, LuLockOpen, LuPlus, LuRotateCcw, LuUndo2, LuX } from 'react-icons/lu'
@@ -18,7 +19,6 @@ export function PicklistPage({ season }: { season: Season }) {
   const { t } = useLang()
   const { records, event, loading } = useHubData()
   const [state, setState] = useState<StoredPicklist>()
-  const [dragging, setDragging] = useState<PickRow>()
   const [mode, setMode] = useState<'rank' | 'select'>('rank')
   const [dividerName, setDividerName] = useState('')
   const [dnpOpen, setDnpOpen] = useState(false)
@@ -43,7 +43,11 @@ export function PicklistPage({ season }: { season: Season }) {
     ...season.tags.map((tag): [string, string] => [`tag.${tag.id}`, tag.label]),
   ])
 
-  if (loading || !state) return null
+  // Drag to reorder (mouse or touch) with tilt; moveRef is filled in below, after the early return.
+  const moveRef = useRef<(item: PickRow, i: number) => void>(() => {})
+  const reorder = useTiltReorder<PickRow>((item, i) => moveRef.current(item, i))
+
+  if (loading || !state) return <HubSkeleton />
 
   const setOrder = (next: PickRow[]) => update({ ...state, order: next })
   const visible = rows.filter((r) => typeof r === 'string' || !state.dnp.includes(r))
@@ -54,6 +58,7 @@ export function PicklistPage({ season }: { season: Season }) {
     const target = visible[Math.max(0, Math.min(i, visible.length - 1))]
     setOrder(moveItem(rows, item, rows.indexOf(target)))
   }
+  moveRef.current = moveTo
   const addDivider = () => {
     const name = dividerName.trim()
     if (!name || rows.includes(name)) return
@@ -156,20 +161,17 @@ export function PicklistPage({ season }: { season: Season }) {
               <Text w="14" textAlign="end">{t('pickScore')}</Text>
             </HStack>
           )}
+          <Stack gap="2" ref={reorder.listRef}>
           {(() => {
             let n = 0
             return visible.map((row, i) => {
-              const drag = {
-                draggable: !selecting,
-                onDragStart: () => setDragging(row),
-                onDragOver: (e: React.DragEvent) => e.preventDefault(),
-                onDrop: () => dragging !== undefined && moveTo(dragging, i),
-              }
+              const drag = { ...reorder.rowProps(i), style: { viewTransitionName: vtName('pick', row) } }
+              const grip = reorder.handleProps(row, i)
               if (typeof row === 'string')
                 return (
                   <HStack key={`d-${row}`} data-testid={`divider-${row}`} {...drag} gap="2" px="2" py="1.5" bg="bg.emphasized" rounded="md" mt="2">
                     {!selecting && (
-                      <Box color="fg.muted" cursor="grab">
+                      <Box color="fg.muted" p="1" m="-1" {...grip} aria-hidden>
                         <LuGripVertical />
                       </Box>
                     )}
@@ -206,7 +208,7 @@ export function PicklistPage({ season }: { season: Season }) {
                   borderWidth="1px"
                   borderColor={selecting && picked ? 'red.solid' : 'border.muted'}
                   rounded="md"
-                  bg={selecting && picked ? 'red.subtle' : dragging === team ? 'bg.muted' : undefined}
+                  bg={selecting && picked ? 'red.subtle' : 'bg'}
                   opacity={!selecting && picked ? 0.5 : 1}
                 >
                   {selecting ? (
@@ -215,7 +217,7 @@ export function PicklistPage({ season }: { season: Season }) {
                       <Checkbox.Control />
                     </Checkbox.Root>
                   ) : (
-                    <Box color="fg.muted" cursor="grab">
+                    <Box color="fg.muted" p="1" m="-1" {...grip} aria-hidden>
                       <LuGripVertical />
                     </Box>
                   )}
@@ -274,6 +276,7 @@ export function PicklistPage({ season }: { season: Season }) {
               )
             })
           })()}
+          </Stack>
           <Collapsible.Root open={dnpOpen} onOpenChange={(e) => setDnpOpen(e.open)} mt="4">
             <Collapsible.Trigger asChild>
               <Button variant="subtle" colorPalette="red" w="full" justifyContent="space-between">

@@ -1,5 +1,6 @@
 // Front-end: hub "Teams" page. Sortable table of every team's stats (average, median or max),
 // with last-4 and practice toggles, a print button, and the snapshot QR for teammate phones.
+import { HubSkeleton } from '../shared/motion'
 import { useMemo, useState } from 'react'
 import { Box, Button, Dialog, HStack, Portal, SegmentGroup, Stack, Switch, Text } from '@chakra-ui/react'
 import { DataTable, EmptyState, TitleBar, type DataColumn, type DataSort } from '@team6083/ui'
@@ -72,7 +73,7 @@ export function TeamsPage({ season, ourTeam }: { season: Season; ourTeam: number
       }),
     )
 
-  if (loading) return null
+  if (loading) return <HubSkeleton />
   return (
     <Stack gap="6">
       <TitleBar

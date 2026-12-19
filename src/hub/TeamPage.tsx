@@ -3,6 +3,7 @@
 // Totals Data, Action Data) with a rank beside every datapoint and Avg/Mdn/Max/Min/SD columns.
 // Tapping a datapoint opens its per-match bar chart (One/Split, Add team up to 4, Go to match);
 // prev/next arrows step team by team, which doubles as the outlier check. Tags and scout notes below.
+import { HubSkeleton } from '../shared/motion'
 import { useEffect, useMemo, useState } from 'react'
 import { Badge, Box, Button, createListCollection, Heading, HStack, IconButton, Portal, SegmentGroup, Select, Stack, Text, Textarea, Wrap } from '@chakra-ui/react'
 import { EmptyState } from '@team6083/ui'
@@ -51,7 +52,7 @@ export function TeamPage({ season, team }: { season: Season; team: number }) {
   const rankings = useMemo(() => (event ? predictedRankings(event.schedule, stats, season) : []), [event, stats, season])
   const counts = useMemo(() => (records ? tagCounts(records, season) : new Map<number, TagCount[]>()), [records, season])
 
-  if (loading || !records) return null
+  if (loading || !records) return <HubSkeleton />
   const names = new Map(event?.teams.map((tm) => [tm.number, tm.name]) ?? [])
   const teams = [...new Set([...stats.map((s) => s.team), ...(event?.teams.map((tm) => tm.number) ?? [])])].sort((a, b) => a - b)
   const index = teams.indexOf(team)
