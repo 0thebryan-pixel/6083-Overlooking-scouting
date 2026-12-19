@@ -105,3 +105,6 @@ html { overflow-anchor: none; }
   .hold-button[data-holding] .hold-fill { transition-duration: var(--hold-ms, 1.2s) !important; }
 }
 [data-reorder-row][data-drop] { outline: 2px dashed var(--chakra-colors-brand-solid, #0891b2); outline-offset: 2px; }
+/* Room under the last row so the floating "?" guide button never covers a page's last button
+   (it sat on top of "Finish & make QR" when scrolled to the bottom). */
+main.chakra-container { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)) !important; }

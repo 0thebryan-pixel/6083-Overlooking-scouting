@@ -194,7 +194,9 @@ export function useTiltReorder<T>(onDrop: (item: T, index: number) => void) {
       const v = (e.clientX - d.lx) / Math.max(1, now - d.lt)
       d.lx = e.clientX
       d.lt = now
-      d.rot = reducedMotion() ? 0 : Math.max(-8, Math.min(8, d.rot * 0.6 + v * 10))
+      // Wide rows swing less, so a laptop-width row doesn't sweep across the list.
+      const max = Math.min(8, 1800 / Math.max(1, d.el.offsetWidth))
+      d.rot = reducedMotion() ? 0 : Math.max(-max, Math.min(max, d.rot * 0.6 + v * 10))
       d.el.style.transform = `translate(${(e.clientX - d.x0) * 0.25}px, ${e.clientY - d.y0}px) rotate(${d.rot}deg)`
       // Drop spot: the row whose middle is nearest the pointer.
       let best = 0

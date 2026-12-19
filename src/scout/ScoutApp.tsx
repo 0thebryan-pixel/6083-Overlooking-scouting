@@ -445,7 +445,9 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
               const disabled = !holding && !canPress(match, a.id, season)
               const common = {
                 className: 'action-button',
-                height: '20',
+                height: 'auto',
+                minHeight: '20',
+                py: '2',
                 variant: holding ? ('solid' as const) : ('outline' as const),
                 colorPalette: holding ? 'orange' : undefined,
                 disabled,
@@ -457,7 +459,7 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
                 .reduce((sum, l) => sum + (l.dur ?? 0), 0)
               const content = (
                 <>
-                  <Text>
+                  <Text whiteSpace="normal" textAlign="center" lineHeight="short">
                     {a.label}
                     {a.kind === 'hold' ? ` (${t('hold')})` : ''}
                   </Text>
