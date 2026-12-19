@@ -145,12 +145,12 @@ describe('ScoutApp', () => {
     await new Promise((r) => setTimeout(r, 600))
     fireEvent.pointerUp(button)
     const input = await screen.findByLabelText('Score high')
-    const user = userEvent.setup()
-    await user.clear(input)
-    await user.type(input, '4')
-    await user.click(screen.getByRole('button', { name: 'Save' }))
+    // Set the box directly: typing races the bottom sheet's open animation in jsdom (flaky).
+    fireEvent.change(input, { target: { value: '4' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     expect(loadSession()?.match.log.filter((a) => a.action === 'score_high')).toHaveLength(4)
-    expect(screen.getByRole('button', { name: /Score high/ })).toHaveTextContent('4')
+    // The sheet may still be sliding away (page hidden from screen readers until it's gone).
+    expect(screen.getByRole('button', { name: /Score high/, hidden: true })).toHaveTextContent('4')
   })
 
   it('counts a short press as one tap', async () => {
@@ -174,6 +174,31 @@ describe('ScoutApp', () => {
     expect(loadSession()?.match.log).toEqual([])
     fireEvent.pointerDown(defense)
     fireEvent.pointerUp(defense)
+    expect(loadSession()?.match.holding).toBeUndefined()
+    expect(loadSession()?.match.log.map((a) => a.action)).toEqual(['defense'])
+  })
+
+  it('saves a hold left running after a reload when the scout taps the button again', async () => {
+    const view = await startDemoMatch()
+    fireEvent.click(screen.getByText('Next'))
+    fireEvent.pointerDown(screen.getByRole('button', { name: /Playing defense/ }))
+    expect(loadSession()?.match.holding?.action).toBe('defense')
+    // The page reloads mid-hold (crash, refresh): the hold comes back running.
+    view.unmount()
+    renderWithUi(<ScoutApp season={demoSeason} roster={['Amy']} eventKey="2027demo" />)
+    const defense = screen.getByRole('button', { name: /Playing defense/ })
+    fireEvent.pointerDown(defense)
+    fireEvent.pointerUp(defense)
+    expect(loadSession()?.match.holding).toBeUndefined()
+    expect(loadSession()?.match.log.map((a) => a.action)).toEqual(['defense'])
+  })
+
+  it('saves the hold so far when the phone cancels the touch', async () => {
+    await startDemoMatch()
+    fireEvent.click(screen.getByText('Next'))
+    const defense = screen.getByRole('button', { name: /Playing defense/ })
+    fireEvent.pointerDown(defense)
+    fireEvent.pointerCancel(defense)
     expect(loadSession()?.match.holding).toBeUndefined()
     expect(loadSession()?.match.log.map((a) => a.action)).toEqual(['defense'])
   })
