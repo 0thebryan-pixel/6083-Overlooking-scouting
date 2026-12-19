@@ -344,11 +344,13 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
               </Field.Root>
               <Field.Root readOnly={assigned}>
                 <Field.Label>{t('teamNumber')}</Field.Label>
+                {/* Uncontrolled while typing: a controlled box could jump the cursor on a slow phone
+                    (typing 254 gave 245). An assigned team remounts the box via its key instead. */}
                 <NumberInput.Root
-                  key={`team-${formKey}`}
+                  key={`team-${formKey}-${assigned ? header.teamNumber : 'typed'}`}
                   min={1}
                   readOnly={assigned}
-                  value={header.teamNumber ? String(header.teamNumber) : ''}
+                  defaultValue={header.teamNumber ? String(header.teamNumber) : ''}
                   onValueChange={(e) => setHeader({ ...header, teamNumber: Number.isNaN(e.valueAsNumber) ? 0 : e.valueAsNumber })}
                 >
                   <NumberInput.Control />
