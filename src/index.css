@@ -147,3 +147,11 @@ body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
 @media (hover: none) {
   .action-button:not([data-on]):hover { background: transparent !important; }
 }
+
+/* Header nav between tablet and wide-laptop widths: icons only (labels stay for screen readers),
+   otherwise the 10 entries pushed the page wider than the screen (iPad, small laptops) and cut
+   the app name to "6083 ...". The phone drawer is not affected (it shows below 768 px). */
+@media (min-width: 768px) and (max-width: 1439.98px) {
+  header nav .nav-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  header nav a, header nav button { gap: 2px; padding-inline: 8px; }
+}
