@@ -200,8 +200,9 @@ export function CheckPage({ season }: { season: Season }) {
             key={s}
             size="sm"
             colorPalette={STATUS[s].color}
+            // Hidden statuses show as outline with a crossed-out eye. No fading: at 60% opacity the
+            // text fell to 2.8:1 contrast, too faint to read.
             variant={visible.has(s) ? 'subtle' : 'outline'}
-            opacity={visible.has(s) ? 1 : 0.6}
             aria-pressed={visible.has(s)}
             onClick={() => toggle(s)}
           >

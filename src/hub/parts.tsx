@@ -3,7 +3,7 @@
 // grey pill section headers, rank + Avg/Mdn/Max/Min/SD datapoint tables, coloured tag chips
 // (level 1-4 = red / yellow / green / purple), and team-number links.
 import type { ReactNode } from 'react'
-import { Box, Heading, HStack, Link, Table, Text } from '@chakra-ui/react'
+import { Box, chakra, Heading, HStack, Link, Table, Text } from '@chakra-ui/react'
 import type { TagDef } from '../core/season'
 import type { Summary3 } from '../core/stats'
 import { teamHref } from '../useHashRoute'
@@ -105,7 +105,11 @@ export interface DatapointRow {
   unit?: string
 }
 
-/** Rank | Datapoint | Avg Mdn Max Min SD; clicking a row selects it (opens its chart). */
+/**
+ * Rank | Datapoint | Avg Mdn Max Min SD; clicking a row (or Enter / Space on it) selects it (opens
+ * its chart). On a phone the table scrolls sideways inside its box instead of widening the page,
+ * and the headers never break inside a word (Chinese headers used to stack one character a line).
+ */
 export function DatapointTable({
   rows,
   selected,
@@ -119,13 +123,16 @@ export function DatapointTable({
 }) {
   const cols: (keyof Summary3)[] = ['avg', 'median', 'max', 'min', 'sd']
   return (
+    <Table.ScrollArea>
     <Table.Root size="sm" interactive={!!onSelect}>
       <Table.Header>
         <Table.Row>
-          <Table.ColumnHeader w="10" />
-          <Table.ColumnHeader>{labels.datapoint}</Table.ColumnHeader>
+          <Table.ColumnHeader w={{ base: '7', sm: '10' }} px={{ base: '1', sm: '2' }}>
+            <chakra.span srOnly>#</chakra.span>
+          </Table.ColumnHeader>
+          <Table.ColumnHeader whiteSpace="normal">{labels.datapoint}</Table.ColumnHeader>
           {cols.map((c) => (
-            <Table.ColumnHeader key={c} textAlign="end">
+            <Table.ColumnHeader key={c} textAlign="end" whiteSpace="nowrap" px={{ base: '1', sm: '2' }}>
               {labels[c]}
             </Table.ColumnHeader>
           ))}
@@ -141,13 +148,18 @@ export function DatapointTable({
             colorPalette="brand"
             cursor={onSelect ? 'pointer' : undefined}
             onClick={() => onSelect?.(r.key)}
+            tabIndex={onSelect ? 0 : undefined}
+            onKeyDown={(e) => onSelect && (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onSelect(r.key))}
+            _focusVisible={{ outline: '2px solid', outlineColor: 'colorPalette.focusRing', outlineOffset: '-2px' }}
           >
-            <Table.Cell color="fg.muted" fontVariantNumeric="tabular-nums">
+            <Table.Cell color="fg.muted" fontVariantNumeric="tabular-nums" px={{ base: '1', sm: '2' }}>
               {r.rank ?? ''}
             </Table.Cell>
-            <Table.Cell fontWeight="medium">{r.label}</Table.Cell>
+            <Table.Cell fontWeight="medium" whiteSpace="normal" minW="16">
+              {r.label}
+            </Table.Cell>
             {cols.map((c) => (
-              <Table.Cell key={c} textAlign="end" fontVariantNumeric="tabular-nums">
+              <Table.Cell key={c} textAlign="end" fontVariantNumeric="tabular-nums" px={{ base: '1', sm: '2' }}>
                 {r.summary[c]}
                 {r.unit ?? ''}
               </Table.Cell>
@@ -156,6 +168,7 @@ export function DatapointTable({
         ))}
       </Table.Body>
     </Table.Root>
+    </Table.ScrollArea>
   )
 }
 

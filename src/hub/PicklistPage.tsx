@@ -101,7 +101,8 @@ export function PicklistPage({ season }: { season: Season }) {
       <Card.Root size="sm">
         <Card.Header>
           <TitleBar
-            level={3}
+            level={2}
+            size="md"
             title={t('weights')}
             end={
               <IconButton size="xs" variant="ghost" aria-label={t('resetWeights')} onClick={() => update({ ...state, weights: { ...season.pickWeights } })}>

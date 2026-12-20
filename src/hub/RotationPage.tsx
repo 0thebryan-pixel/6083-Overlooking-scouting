@@ -86,7 +86,7 @@ export function RotationPage({ roster, shiftLength }: { roster: string[]; shiftL
       <Card.Root size="sm" className="no-print">
         <Card.Body>
           <Stack gap="3">
-            <TitleBar level={3} title={t('assignmentQr')} description={t('assignmentQrHint')} />
+            <TitleBar level={2} size="xl" title={t('assignmentQr')} description={t('assignmentQrHint')} />
             <Field.Root>
               <Field.Label>{t('scoutCol')}</Field.Label>
               <NativeSelect.Root>

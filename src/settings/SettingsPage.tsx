@@ -29,7 +29,7 @@ export function SettingsPage({ roster, defaultRoster, onSave, onReset }: Props) 
       <TitleBar level={1} title={t('settingsTitle')} description={t('settingsHint')} />
       <Card.Root size="sm">
         <Card.Header>
-          <TitleBar level={3} title={t('scoutRoster')} description={t('scoutRosterHint')} />
+          <TitleBar level={2} size="xl" title={t('scoutRoster')} description={t('scoutRosterHint')} />
         </Card.Header>
         <Card.Body>
           <Stack gap="4">

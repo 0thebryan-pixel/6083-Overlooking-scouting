@@ -79,6 +79,10 @@ export function TagsPage({ season }: { season: Season }) {
 
   return (
     <Stack gap="4">
+      {/* The page has no visible title (the filter box is the top); screen readers still get one. */}
+      <Heading as="h1" srOnly>
+        {t('tabTags')}
+      </Heading>
       <HStack as="button" onClick={() => setOpen(!open)} justify="space-between" w="full" py="2" aria-expanded={open}>
         <HStack gap="3">
           <LuListFilter />
