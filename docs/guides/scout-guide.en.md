@@ -39,6 +39,16 @@ No assignments? Pick your name, type the match number, pick the station and type
 
 Your QR codes stay under **Past QR codes** on the Scout page until the event ends. If the hub missed one, open it from there.
 
+## Pit scouting
+
+Usually on the first day, before qualification matches.
+
+1. Open **Pit scouting** in the menu, pick your name and type the team number.
+2. Ask the team each question and tap or type the answer. Tap a chosen button again to clear it. Leave a question empty if they don't know.
+3. Take robot photos with your phone's camera, upload them to the team's shared Drive folder, and tick **I took robot photos**.
+4. Tap **Make QR** and show it to the hub. **Next team** starts a new form and keeps your name.
+5. Your finished teams stay at the bottom of the page. Tap one to show its QR again, or use **Edit answers** to fix a form and make a new QR (the hub keeps the newest one).
+
 ## Rules
 
 - Watch only your robot. Count what it actually scores.

@@ -15,12 +15,12 @@ For the person running the hub laptop at the event (Chrome on a laptop with a we
 
 | Page | Use it for |
 | --- | --- |
-| **Scan** | Start the camera and scan each scout QR. Green = saved, yellow = already had it, blue = keep scanning (multi-part QR), red = not a scouting QR. A handheld scanner that types text also works in the text box. |
+| **Scan** | Start the camera and scan each scout QR. Green = saved, yellow = already had it, blue = keep scanning (multi-part QR), red = not a scouting QR. A handheld scanner that types text also works in the text box. Pit scouting QRs are scanned here too; the page shows how many event teams still need one. |
 | **Matches** | Schedule with predicted scores and actual scores. The top shows a 6-robot preview of our next match; click any match to preview it. |
-| **Teams** | Every team's average / median / max. Toggle last 4 matches and practice data. **Snapshot QR** for the drive coach; **Print** as a fallback. |
+| **Teams** | Every team's average / median / max. Each team's page also shows its pit scouting answers. Toggle last 4 matches and practice data. **Snapshot QR** for the drive coach; **Print** as a fallback. |
 | **Pick list** | Weighted ranking. Change weights, drag or use arrows to reorder, mark picked / do not pick in the ⋯ menu. Saved on the laptop. |
 | **Manage → Check** | Compares scout totals with TBA's official score breakdown. **Refresh from TBA** after matches are scored. Mismatch lists the scouts to talk to; Missing QR lists stations not scanned. |
-| **Manage → Data** | **Download backup CSV** after every block of ~10 matches and copy it to a USB drive. **Restore** from a backup if the laptop dies. |
+| **Manage → Data** | **Download backup CSV** after every block of ~10 matches and copy it to a USB drive (also **Pit scouting CSV** once pit scouting is done). **Restore** from a backup if the laptop dies. |
 
 ## After the event
 

@@ -33,6 +33,7 @@
    - `tags`：賽後問題，`bool`（是/否）或 `level`（1–4）。
    - `tbaChecks`：哪個 TBA `score_breakdown` 欄位要和哪些動作比對。用第 0 週比賽在 TBA 上確認真正的欄位名稱。
    - `pickWeights`：選隊初始權重。
+   - `pit`：維修區偵察題目。`kind` 是 `choice`（要給 `options`）、`number`（可加 `unit`）、`yesno` 或 `text`；`category` 用來分組。id 不能重複；答案依 id 儲存，所以改 id 會讓舊答案對不上。拿掉 `pit` 就會隱藏維修區偵察頁。
 3. 在 `src/config/team.ts` 把 `SEASON` 改成新設定，並更新 `EVENT_KEY` 和 `ROSTER`。
 4. `npm test`：賽季檢查會告訴你代碼重複、階段錯誤或不存在的數據。
 5. 推送。舊賽季的 QR 會被新賽季拒絕，這是刻意的。

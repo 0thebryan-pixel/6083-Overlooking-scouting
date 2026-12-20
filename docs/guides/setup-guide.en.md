@@ -33,6 +33,7 @@ Every push to `main` runs the tests and publishes to GitHub Pages automatically 
    - `tags`: post-match questions, `bool` (yes/no) or `level` (1–4).
    - `tbaChecks`: which TBA `score_breakdown` keys to compare with which actions. Check real key names on a TBA match page from week 0 events.
    - `pickWeights`: starting pick-list weights.
+   - `pit`: pit scouting questions. `kind` is `choice` (give `options`), `number` (optional `unit`), `yesno` or `text`; `category` groups them. Ids must be unique; answers are saved by id, so renaming an id loses old answers. Remove `pit` to hide the Pit scouting page.
 3. In `src/config/team.ts` set `SEASON` to the new config, and update `EVENT_KEY` and `ROSTER`.
 4. `npm test`: the season validation test tells you about duplicate codes, wrong phases, or unknown metrics.
 5. Push. QR codes from the old season are rejected by the new one on purpose.
