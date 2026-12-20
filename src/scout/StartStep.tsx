@@ -108,7 +108,8 @@ export function StartStep({ config, header, start, preload, noShow, onChange, on
         position="relative"
         w="full"
         aspectRatio={{ base: 1, md: 4 / 5 }}
-        maxH="60dvh"
+        // Shrinks on short phones (iPhone SE) so Proceed stays on screen with the warning showing.
+        maxH="clamp(200px, calc(100dvh - 450px), 60dvh)"
         mx="auto"
         bg="gray.subtle"
         bgImage={config.image ? `url(${import.meta.env.BASE_URL}${config.image})` : undefined}
@@ -195,7 +196,15 @@ export function StartStep({ config, header, start, preload, noShow, onChange, on
         </Text>
       )}
       <HStack justify="space-between" gap="3">
-        <Text fontSize="2xl" fontWeight="bold" color={`${color}.fg`} fontVariantNumeric="tabular-nums" lineHeight="1">
+        <Text
+          fontSize="2xl"
+          fontWeight="bold"
+          color={`${color}.fg`}
+          fontVariantNumeric="tabular-nums"
+          lineHeight="1"
+          // Smaller on very short screens (the team is also in the title) to keep Proceed in view.
+          css={{ '@media (max-height: 600px)': { fontSize: 'md' } }}
+        >
           {header.teamNumber}
         </Text>
         <Text fontSize="sm" color="fg.muted" textAlign="end">
