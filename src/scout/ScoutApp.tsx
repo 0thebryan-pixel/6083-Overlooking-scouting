@@ -170,15 +170,19 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
     saveSession({ screen, header, match, startedAt: startedAt.current, payload })
   }, [screen, header, match, payload])
 
-  // During a match a drag down at the top of the page must not trigger Android's pull-to-refresh
-  // (the scout's thumb lands near the top often). The session would survive the reload, but the
-  // screen goes blank for a second in the middle of a match.
+  // While the robot is on the field (start step and match):
+  // - a drag down at the top of the page must not trigger Android's pull-to-refresh. The session
+  //   would survive the reload, but the screen goes blank for a second mid-match.
+  // - the floating "?" guide button is hidden (index.css): on small phones it sat on the right
+  //   end of Proceed, so a tap there opened the guide instead of starting the match.
   useEffect(() => {
-    if (screen !== 'match') return
+    if (screen !== 'match' && screen !== 'start') return
     const html = document.documentElement
     html.style.overscrollBehaviorY = 'contain'
+    html.dataset.scouting = ''
     return () => {
       html.style.overscrollBehaviorY = ''
+      delete html.dataset.scouting
     }
   }, [screen])
 
