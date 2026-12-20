@@ -462,6 +462,8 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
               const disabled = !holding && !canPress(match, a.id, season)
               const common = {
                 className: 'action-button',
+                // Marks the running hold so touch screens keep its solid colour (see index.css hover rule).
+                'data-on': holding || undefined,
                 height: 'auto',
                 minHeight: '20',
                 py: '2',
