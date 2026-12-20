@@ -8,7 +8,7 @@
 import { HubSkeleton } from '../shared/motion'
 import { local } from '../shared/kv'
 import { useMemo, useState } from 'react'
-import { Badge, Box, Button, HStack, NumberInput, SegmentGroup, Stack, Text } from '@chakra-ui/react'
+import { Badge, Box, chakra, Button, HStack, NumberInput, SegmentGroup, Stack, Text } from '@chakra-ui/react'
 import { DataTable, EmptyState, TitleBar, toaster, type DataColumn } from '@team6083/ui'
 import { LuCircleCheck, LuEye, LuEyeOff, LuRefreshCw } from 'react-icons/lu'
 import type { Season } from '../core/season'
@@ -142,7 +142,8 @@ export function CheckPage({ season }: { season: Season }) {
     { key: 'match', header: '#', numeric: true, priority: 'primary', cell: (r) => r.matchNumber },
     {
       key: 'status',
-      header: '',
+      // Screen-reader-only header: an empty column header is announced as nothing.
+      header: <chakra.span srOnly>{t('statusCol')}</chakra.span>,
       cell: (r) => <Badge colorPalette={STATUS[r.status].color}>{t(STATUS[r.status].key)}</Badge>,
     },
     { key: 'red', header: <Text color="red.fg">{t('red')}</Text>, label: t('red'), cell: (r) => (r.status === 'waiting' ? null : allianceCell(r.alliances.red, r, 'red')) },

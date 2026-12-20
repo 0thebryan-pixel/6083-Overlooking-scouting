@@ -2,7 +2,7 @@
 // shows a colored confirmation for each scan, warns about conflicts, and lists every stored record.
 // Pit scouting codes are saved too, with how many event teams still need a pit form.
 import { useEffect, useRef, useState } from 'react'
-import { Alert, Badge, Box, Button, Field, Input, Stack } from '@chakra-ui/react'
+import { Alert, Badge, Box, chakra, Button, Field, Input, Stack } from '@chakra-ui/react'
 import { DataTable, EmptyState, TitleBar } from '@team6083/ui'
 import { LuCamera, LuCameraOff, LuInbox } from 'react-icons/lu'
 import type { MatchRecord } from '../core/match'
@@ -129,7 +129,8 @@ export function HubApp({ season }: { season: Season }) {
             { key: 'scout', header: t('scoutCol'), cell: (r) => r.header.scoutName },
             {
               key: 'flags',
-              header: '',
+              // Screen-reader-only header: an empty column header is announced as nothing.
+              header: <chakra.span srOnly>{t('flagsCol')}</chakra.span>,
               priority: 'secondary',
               cell: (r) =>
                 r.header.practice || r.noShow ? (
