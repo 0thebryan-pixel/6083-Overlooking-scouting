@@ -38,7 +38,9 @@ export function flashTap(el: HTMLElement | null) {
   } catch {
     /* vibration is a bonus */
   }
-  if (!el || reducedMotion() || typeof el.animate !== 'function') return
+  // A colour flash is not movement, so it stays on with "reduce motion": it is the scout's only
+  // sign that the tap counted, apart from the number.
+  if (!el || typeof el.animate !== 'function') return
   el.animate([{ backgroundColor: 'var(--chakra-colors-brand-subtle, rgba(8,145,178,.18))' }, { backgroundColor: 'transparent' }], {
     duration: 220,
     easing: 'ease-out',
