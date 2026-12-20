@@ -150,12 +150,17 @@ body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
   .action-button:not([data-on]):hover { background: transparent !important; }
 }
 
-/* Header nav between tablet and wide-laptop widths: icons only (labels stay for screen readers),
+/* Header nav between tablet and laptop widths: icons only (labels stay for screen readers),
    otherwise the 10 entries pushed the page wider than the screen (iPad, small laptops) and cut
    the app name to "6083 ...". The phone drawer is not affected (it shows below 768 px). */
-@media (min-width: 768px) and (max-width: 1439.98px) {
+/* Chinese labels fit from 1280 px (a common hub laptop); the longer English ones need 1440 px. */
+@media (min-width: 768px) and (max-width: 1279.98px) {
   header nav .nav-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   header nav a, header nav button { gap: 2px; padding-inline: 8px; }
+}
+@media (min-width: 1280px) and (max-width: 1439.98px) {
+  html[lang="en"] header nav .nav-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  html[lang="en"] header nav a, html[lang="en"] header nav button { gap: 2px; padding-inline: 8px; }
 }
 
 /* Floating "?" guide button: slides down out of the way while the page scrolls down (it covered
