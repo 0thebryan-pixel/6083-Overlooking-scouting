@@ -2,7 +2,8 @@
 // big team number, notes box, then grey-pill sections (Misc. Data, Pickability, Ranking Info,
 // Totals Data, Action Data) with a rank beside every datapoint and Avg/Mdn/Max/Min/SD columns.
 // Tapping a datapoint opens its per-match bar chart (One/Split, Add team up to 4, Go to match);
-// prev/next arrows step team by team, which doubles as the outlier check. Tags and scout notes below.
+// prev/next arrows step team by team, which doubles as the outlier check. Pit scouting answers sit
+// under the notes box; tags and scout notes below.
 import { HubSkeleton } from '../shared/motion'
 import { useEffect, useMemo, useState } from 'react'
 import { Badge, Box, Button, createListCollection, Heading, HStack, IconButton, Portal, SegmentGroup, Select, Stack, Text, Textarea, Wrap } from '@chakra-ui/react'
@@ -17,7 +18,9 @@ import { useLang } from '../i18n/LangContext'
 import { teamHref } from '../useHashRoute'
 import { MatchBars, SERIES_COLORS } from './MatchBars'
 import { chipRows, DatapointTable, FactRows, SectionHeader, TagChip, tagPalette } from './parts'
-import { loadNotes, loadPicklist, saveNotes } from './storage'
+import { loadNotes, loadPicklist, loadPits, saveNotes } from './storage'
+import { PitSection } from './PitSection'
+import type { PitRecord } from '../core/pit'
 import { useHubData } from './useHubData'
 
 const MAX_TEAMS = 4
@@ -33,9 +36,11 @@ export function TeamPage({ season, team }: { season: Season; team: number }) {
   const [notes, setNotes] = useState<Record<number, string>>({})
   const [editing, setEditing] = useState<string | null>(null)
   const [weights, setWeights] = useState(season.pickWeights)
+  const [pits, setPits] = useState<PitRecord[]>([])
 
   useEffect(() => {
     void loadNotes().then(setNotes)
+    void loadPits().then(setPits)
     void loadPicklist().then((p) => p && setWeights(p.weights))
   }, [])
   // A new team starts with a clean chart.
@@ -219,6 +224,8 @@ export function TeamPage({ season, team }: { season: Season; team: number }) {
           </Stack>
         )}
       </Box>
+
+      <PitSection season={season} pit={pits.find((p) => p.teamNumber === team)} />
 
       {!stat ? (
         <EmptyState icon={<LuChartColumn />} title={t('noData')} description={t('noDataHint')} />
