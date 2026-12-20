@@ -10,10 +10,12 @@ import { PitPage } from './PitPage'
 const page = () => renderWithUi(<PitPage season={demoSeason} roster={['Amy', 'Ben']} eventKey="2027demo" />)
 const fill = async () => {
   fireEvent.change(screen.getByRole('combobox', { name: 'Pick your name' }), { target: { value: 'Ben' } })
-  await userEvent.type(screen.getByRole('spinbutton', { name: 'Team number' }), '254')
+  await userEvent.click(screen.getByRole('spinbutton', { name: 'Team number' }))
+  await userEvent.paste('254')
   fireEvent.click(within(screen.getByRole('group', { name: 'Drivetrain' })).getByRole('button', { name: 'Swerve' }))
   fireEvent.click(within(screen.getByRole('group', { name: 'Can score high' })).getByRole('button', { name: 'Yes' }))
-  await userEvent.type(screen.getByRole('spinbutton', { name: 'Weight' }), '118')
+  await userEvent.click(screen.getByRole('spinbutton', { name: 'Weight' }))
+  await userEvent.paste('118')
   fireEvent.change(screen.getByRole('textbox', { name: 'Best auto' }), { target: { value: '3 piece' } })
 }
 

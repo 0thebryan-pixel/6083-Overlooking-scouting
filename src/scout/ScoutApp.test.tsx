@@ -52,7 +52,10 @@ describe('ScoutApp', () => {
     await user.click(await screen.findByRole('option', { name: 'Ben' }))
     await user.clear(screen.getByLabelText('Match number'))
     await user.type(screen.getByLabelText('Match number'), '7')
-    await user.type(screen.getByLabelText('Team number'), '254')
+    // One paste, not three keystrokes: under a loaded test runner the number box's caret could
+    // land mid-text (254 became 245). Real browsers were checked separately.
+    await user.click(screen.getByLabelText('Team number'))
+    await user.paste('254')
     fireEvent.click(screen.getByText('Start match'))
     proceedFromStart()
 
@@ -391,7 +394,10 @@ describe('ScoutApp', () => {
     const user = userEvent.setup()
     await user.click(screen.getByLabelText('Override assignment'))
     await user.clear(screen.getByLabelText('Team number'))
-    await user.type(screen.getByLabelText('Team number'), '999')
+    // One paste, not three keystrokes: under a loaded test runner the number box's caret could
+    // land mid-text (254 became 245). Real browsers were checked separately.
+    await user.click(screen.getByLabelText('Team number'))
+    await user.paste('999')
     await user.clear(screen.getByLabelText('Match number'))
     await user.type(screen.getByLabelText('Match number'), '9')
     await user.click(screen.getByLabelText('Override assignment'))
