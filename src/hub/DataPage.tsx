@@ -1,6 +1,6 @@
 // Front-end: hub "Data" page. Downloads the backup CSV (all records, restorable), the team stats
-// CSV and the hub's team notes CSV; restores records (or team notes) from a backup file; and can
-// wipe the hub after an event. A "Test data" card fills the hub with made-up records for the
+// CSV, the hub's team notes CSV and the pit scouting CSV; restores records, team notes or pit
+// scouting from a backup file; and can wipe the hub after an event. A "Test data" card fills the hub with made-up records for the
 // imported event so every page can be tried before real scouting.
 import { HoldButton, HubSkeleton } from '../shared/motion'
 import { inDemo } from '../guide/demoEnv'
@@ -10,11 +10,12 @@ import { TitleBar, toaster } from '@team6083/ui'
 import { LuDownload, LuFlaskConical, LuTrash2, LuUpload } from 'react-icons/lu'
 import { notesFromCsv, notesToCsv, recordsFromCsv, recordsToCsv, statsToCsv } from '../core/csv'
 import { addRecord } from '../core/records'
+import { addPit, pitFromCsv, pitToCsv } from '../core/pit'
 import type { Season } from '../core/season'
 import { teamStats } from '../core/stats'
 import { generateTestData } from '../core/testdata'
 import { useLang } from '../i18n/LangContext'
-import { loadNotes, loadRecords, saveEvent, saveNotes, saveRecords, type StoredEvent } from './storage'
+import { loadNotes, loadPits, loadRecords, saveEvent, saveNotes, savePits, saveRecords, type StoredEvent } from './storage'
 import { useHubData } from './useHubData'
 
 /** Saves text as a file; the BOM makes Excel read Chinese names correctly. */
@@ -47,6 +48,14 @@ export function DataPage({ season, roster }: { season: Season; roster: string[] 
       await saveNotes({ ...(await loadNotes()), ...notes })
       return setMessage(t('notesImported', { n: Object.keys(notes).length }))
     }
+    // A pit scouting file merges in (newest form per team wins).
+    const pits = pitFromCsv(text)
+    if (pits) {
+      let list = await loadPits()
+      for (const p of pits) list = addPit(list, p).list
+      await savePits(list)
+      return setMessage(t('pitImported', { n: pits.length }))
+    }
     const parsed = recordsFromCsv(text, season)
     if (!parsed.ok) return setMessage(parsed.error)
     let list = await loadRecords()
@@ -63,6 +72,7 @@ export function DataPage({ season, roster }: { season: Season; roster: string[] 
 
   const clearAll = async () => {
     await saveRecords([])
+    await savePits([])
     setRecords([])
     toaster.create({ title: t('deleted'), type: 'success' })
   }
@@ -88,6 +98,11 @@ export function DataPage({ season, roster }: { season: Season; roster: string[] 
             <Button variant="outline" onClick={() => void loadNotes().then((n) => download(`team-notes-${eventKey}-${stamp()}.csv`, notesToCsv(n)))}>
               <LuDownload /> {t('exportNotes')}
             </Button>
+            {!!season.pit?.length && (
+              <Button variant="outline" onClick={() => void loadPits().then((p) => download(`pit-scouting-${eventKey}-${stamp()}.csv`, pitToCsv(p, season.pit ?? [])))}>
+                <LuDownload /> {t('pitBackup')}
+              </Button>
+            )}
           </Stack>
         </Card.Body>
       </Card.Root>

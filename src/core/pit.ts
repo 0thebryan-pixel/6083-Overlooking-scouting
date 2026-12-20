@@ -2,6 +2,7 @@
 // to the hub by QR (same looping frames as match QRs). Answers are keyed by question id, so a
 // question added or removed later does not break older codes. The hub keeps the newest per team.
 import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from 'lz-string'
+import { parseCsv, toCsvLine } from './csv'
 import type { PitQuestion } from './season'
 
 export type PitAnswer = string | number | boolean
@@ -81,6 +82,33 @@ export function pitSections(questions: PitQuestion[]): { category: string; quest
     const section = out.find((s) => s.category === category)
     if (section) section.questions.push(q)
     else out.push({ category, questions: [q] })
+  }
+  return out
+}
+
+/** Pit records as a CSV for backup and spreadsheets: one row per team, one column per question,
+ *  plus the QR payload so a restore brings back exactly what was scanned. */
+export function pitToCsv(pits: PitRecord[], questions: PitQuestion[]): string {
+  const lines = [toCsvLine(['pitTeam', 'scout', 'event', 'savedAt', 'photos', 'notes', ...questions.map((q) => q.id), 'payload'])]
+  for (const p of [...pits].sort((a, b) => a.teamNumber - b.teamNumber)) {
+    const answers = questions.map((q) => {
+      const v = p.answers[q.id]
+      return v === undefined ? '' : typeof v === 'boolean' ? (v ? 'yes' : 'no') : String(v)
+    })
+    lines.push(toCsvLine([p.teamNumber, p.scoutName, p.eventKey, p.savedAt, p.photos ? 'yes' : 'no', p.notes, ...answers, encodePit(p)]))
+  }
+  return lines.join('\n') + '\n'
+}
+
+/** Reads a pit CSV backup; undefined when the file is something else. */
+export function pitFromCsv(text: string): PitRecord[] | undefined {
+  const [header, ...rows] = parseCsv(text.replace(/^\uFEFF/, ''))
+  if (!header || header[0] !== 'pitTeam') return undefined
+  const col = header.indexOf('payload')
+  const out: PitRecord[] = []
+  for (const row of rows) {
+    const decoded = decodePit(row[col] ?? '')
+    if (decoded.ok) out.push(decoded.record)
   }
   return out
 }

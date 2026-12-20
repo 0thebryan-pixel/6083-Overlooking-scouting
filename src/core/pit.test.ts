@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { demoSeason } from '../seasons/demo'
 import { encodeRecord, toFrames } from './qr'
-import { addPit, decodePit, encodePit, formatPitAnswer, isPitPayload, pitSections, type PitRecord } from './pit'
+import { addPit, decodePit, encodePit, formatPitAnswer, isPitPayload, pitFromCsv, pitSections, pitToCsv, type PitRecord } from './pit'
 import { initialMatch, toRecord } from './match'
 
 const rec = (over: Partial<PitRecord> = {}): PitRecord => ({
@@ -50,5 +50,15 @@ describe('pit records', () => {
     expect(formatPitAnswer(high, false, ['Yes', 'No'])).toBe('No')
     expect(formatPitAnswer(high, undefined, ['Yes', 'No'])).toBe('')
     expect(pitSections(demoSeason.pit!).map((s) => s.category)).toEqual(['Robot', 'Abilities', 'Auto', 'Team'])
+  })
+})
+
+describe('pit CSV backup', () => {
+  it('round-trips through CSV and ignores other files', () => {
+    const pits = [rec(), rec({ teamNumber: 971, answers: {}, photos: false })]
+    const csv = pitToCsv(pits, demoSeason.pit!)
+    expect(csv.split('\n')[0]).toContain('pitTeam,scout,event,savedAt,photos,notes,drivetrain')
+    expect(pitFromCsv(csv)).toEqual([pits[0], pits[1]])
+    expect(pitFromCsv('team,hubNote\n254,hi\n')).toBeUndefined()
   })
 })
