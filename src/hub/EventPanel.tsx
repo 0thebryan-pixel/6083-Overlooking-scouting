@@ -1,6 +1,6 @@
 // Front-end: hub "Event" page. Downloads teams + schedule + score breakdowns from TBA (needs
 // internet, e.g. phone USB tether), or takes a pasted schedule when TBA is unreachable.
-import { ProgressButton } from '../shared/motion'
+import { HubSkeleton, ProgressButton } from '../shared/motion'
 import { local } from '../shared/kv'
 import { useEffect, useState } from 'react'
 import { Alert, Button, Card, Field, Input, Stack, Text, Textarea } from '@chakra-ui/react'
@@ -20,6 +20,9 @@ export function EventPanel({ defaultEventKey, onChange }: { defaultEventKey: str
   const [event, setEvent] = useState<StoredEvent>()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  // The page waits for the saved event: drawing "No event" first and the 5-line summary a moment
+  // later pushed the whole form down (layout shift 0.14 on a phone).
+  const [loaded, setLoaded] = useState(false)
 
   useEffect(() => {
     void loadEvent().then((e) => {
@@ -27,6 +30,7 @@ export function EventPanel({ defaultEventKey, onChange }: { defaultEventKey: str
         setEvent(e)
         setEventKey(e.eventKey)
       }
+      setLoaded(true)
     })
   }, [])
 
@@ -63,6 +67,7 @@ export function EventPanel({ defaultEventKey, onChange }: { defaultEventKey: str
     })
   }
 
+  if (!loaded) return <HubSkeleton />
   return (
     <Stack gap="6">
       <TitleBar level={1} title={t('tabEventTitle')} />
