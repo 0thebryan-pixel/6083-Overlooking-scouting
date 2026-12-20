@@ -1,10 +1,10 @@
 // Front-end: top-level app shell built on the team UI library (@team6083/ui AppShell).
-// Pages: Scout (phones); Scan, Matches, Teams, Pick list, Strategy and Manage groups (hub laptop), Settings (scout roster),
+// Pages: Scout and Pit scouting (phones); Scan, Matches, Teams, Pick list, Strategy and Manage groups (hub laptop), Settings (scout roster),
 // Guide (tutorials with cursor demos). Which page each route shows lives in routes.tsx. Language lives in the account menu.
 import { useState } from 'react'
 import { AccountMenu, AppShell, LanguageMenu, Toaster, UiProvider } from '@team6083/ui'
-import { LuCalendarDays, LuChartColumn, LuClipboardCheck, LuClipboardList, LuDatabase, LuListOrdered, LuSettings, LuSmartphone, LuSwords, LuScanLine, LuUsers, LuLightbulb, LuTags, LuHandshake, LuTrophy, LuSlidersHorizontal, LuGraduationCap } from 'react-icons/lu'
-import { ROSTER } from './config/team'
+import { LuCalendarDays, LuChartColumn, LuClipboardCheck, LuClipboardList, LuDatabase, LuListOrdered, LuSettings, LuSmartphone, LuSwords, LuScanLine, LuUsers, LuLightbulb, LuTags, LuHandshake, LuTrophy, LuSlidersHorizontal, LuGraduationCap, LuWrench } from 'react-icons/lu'
+import { ROSTER, SEASON } from './config/team'
 import { GuidePage } from './guide/GuidePage'
 import { HelpButton } from './guide/HelpButton'
 import type { Lang } from './i18n/i18n'
@@ -31,6 +31,7 @@ function Shell() {
         homeHref="#/scout"
         nav={[
           { href: '#/scout', label: t('scout'), icon: <LuClipboardList />, active: route === '/scout' },
+          ...(SEASON.pit?.length ? [{ href: '#/pit', label: t('tabPit'), icon: <LuWrench />, active: route === '/pit' }] : []),
           { href: '#/snapshot', label: t('tabSnapshot'), icon: <LuSmartphone />, active: route === '/snapshot' },
           { href: '#/hub/scan', label: t('tabScan'), icon: <LuScanLine />, active: route === '/hub/scan' },
           { href: '#/hub/matches', label: t('tabMatches'), icon: <LuSwords />, active: route === '/hub/matches' },

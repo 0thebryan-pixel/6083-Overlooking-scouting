@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 export type Route =
   | '/scout'
   | '/snapshot'
+  | '/pit'
   | '/hub/scan'
   | '/hub/teams'
   | '/hub/team'
@@ -22,6 +23,7 @@ export type Route =
 export const ROUTES: Route[] = [
   '/scout',
   '/snapshot',
+  '/pit',
   '/hub/scan',
   '/hub/teams',
   '/hub/team',

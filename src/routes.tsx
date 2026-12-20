@@ -11,6 +11,7 @@ import { PicklistPage } from './hub/PicklistPage'
 import { RotationPage } from './hub/RotationPage'
 import { TeamsPage } from './hub/TeamsPage'
 import { ScoutApp } from './scout/ScoutApp'
+import { PitPage } from './scout/PitPage'
 import { SnapshotPage } from './SnapshotPage'
 import type { Route } from './useHashRoute'
 import { TeamPage } from './hub/TeamPage'
@@ -33,6 +34,11 @@ export function RoutePage({ route, params, roster, setRoster }: Props) {
           {route === '/scout' && (
             <PageColumn>
               <ScoutApp season={SEASON} roster={roster} eventKey={EVENT_KEY} />
+            </PageColumn>
+          )}
+          {route === '/pit' && (
+            <PageColumn>
+              <PitPage season={SEASON} roster={roster} eventKey={EVENT_KEY} />
             </PageColumn>
           )}
           {route === '/settings' && (
