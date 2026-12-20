@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { ScanPipeline } from './scan'
 import { encodeRecord, toFrames } from './qr'
+import { encodePit } from './pit'
 import type { MatchRecord } from './match'
 import { demoSeason } from '../seasons/demo'
 
@@ -50,5 +51,14 @@ describe('ScanPipeline', () => {
 
   it('reports errors for non-scouting codes', () => {
     expect(new ScanPipeline(demoSeason, []).scan('hello')).toMatchObject({ kind: 'error' })
+  })
+  it('saves a pit scouting code to the pit list, not the match records', () => {
+    const pit = { eventKey: '2027demo', teamNumber: 971, scoutName: 'Amy', answers: { drivetrain: 'Swerve' }, notes: '', photos: false, savedAt: '2027-03-12T00:00:00Z' }
+    const pipe = new ScanPipeline(demoSeason, [])
+    const [frame] = toFrames(encodePit(pit))
+    expect(pipe.scan(frame)).toEqual({ kind: 'pit', status: 'added', teamNumber: 971 })
+    expect(pipe.scan(frame)).toEqual({ kind: 'pit', status: 'duplicate', teamNumber: 971 })
+    expect(pipe.records).toEqual([])
+    expect(pipe.pits).toEqual([pit])
   })
 })

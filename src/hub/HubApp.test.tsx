@@ -6,7 +6,8 @@ import { encodeRecord, toFrames } from '../core/qr'
 import { renderWithUi } from '../test-utils'
 import { demoSeason } from '../seasons/demo'
 import { HubApp } from './HubApp'
-import { loadRecords, saveRecords } from './storage'
+import { loadPits, loadRecords, saveRecords } from './storage'
+import { encodePit } from '../core/pit'
 import { makeRecord } from '../test/fixtures'
 
 describe('HubApp', () => {
@@ -35,6 +36,18 @@ describe('HubApp', () => {
     expect(screen.getByRole('table', { name: 'Records (1)' })).toHaveTextContent('971')
     expect(await loadRecords()).toHaveLength(1)
   })
+  it('saves a pasted pit scouting code to the pit list', async () => {
+    renderWithUi(<HubApp season={demoSeason} />)
+    const [frame] = toFrames(encodePit({ eventKey: '2027demo', teamNumber: 1678, scoutName: 'Amy', answers: { drivetrain: 'Swerve' }, notes: '', photos: false, savedAt: '2027-03-12T00:00:00Z' }))
+    const input = screen.getByLabelText(/Handheld scanner/)
+    await waitFor(() => expect(input).toBeEnabled())
+    fireEvent.change(input, { target: { value: frame } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    expect(await screen.findByText('Pit scouting saved: team 1678')).toBeInTheDocument()
+    expect((await loadPits()).map((p) => p.teamNumber)).toEqual([1678])
+    expect((await loadRecords()).some((r) => r.header.teamNumber === 1678)).toBe(false)
+  })
+
   it('clears the scan message when the camera is turned off', async () => {
     renderWithUi(<HubApp season={demoSeason} />)
     const input = screen.getByLabelText(/Handheld scanner/)

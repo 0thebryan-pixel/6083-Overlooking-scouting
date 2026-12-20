@@ -1,8 +1,9 @@
 // Front-end: hub storage. Keeps all match records in the laptop browser's IndexedDB so they
-// survive refreshes and restarts, plus the downloaded event schedule. (CSV backup comes in T11.)
+// survive refreshes and restarts, plus the downloaded event schedule, pick list, notes and pit scouting.
 import { db } from '../shared/kv'
 import type { MatchRecord } from '../core/match'
 import type { PickRow } from '../core/picklist'
+import type { PitRecord } from '../core/pit'
 import type { SbPredictions } from '../core/statbotics'
 import type { EventTeam, ScheduledMatch } from '../core/tba'
 
@@ -81,4 +82,15 @@ export async function loadNotes(): Promise<Record<number, string>> {
 
 export async function saveNotes(notes: Record<number, string>): Promise<void> {
   await db.set(NOTES_KEY, notes)
+}
+
+const PIT_KEY = 'hub.pit'
+
+/** Pit scouting records scanned on the hub (newest one per team). */
+export async function loadPits(): Promise<PitRecord[]> {
+  return (await db.get<PitRecord[]>(PIT_KEY)) ?? []
+}
+
+export async function savePits(pits: PitRecord[]): Promise<void> {
+  await db.set(PIT_KEY, pits)
 }

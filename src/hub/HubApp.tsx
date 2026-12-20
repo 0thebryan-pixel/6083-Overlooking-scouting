@@ -1,5 +1,6 @@
 // Front-end: hub "Scan" page (laptop). Scans scout QR codes by webcam or handheld scanner,
 // shows a colored confirmation for each scan, warns about conflicts, and lists every stored record.
+// Pit scouting codes are saved too, with how many event teams still need a pit form.
 import { useEffect, useRef, useState } from 'react'
 import { Alert, Badge, Box, Button, Field, Input, Stack } from '@chakra-ui/react'
 import { DataTable, EmptyState, TitleBar } from '@team6083/ui'
@@ -10,7 +11,7 @@ import { ScanPipeline, type ScanResult } from '../core/scan'
 import type { Season } from '../core/season'
 import { useLang } from '../i18n/LangContext'
 import { CameraScanner } from '../shared/CameraScanner'
-import { loadRecords, saveRecords } from './storage'
+import { loadEvent, loadPits, loadRecords, savePits, saveRecords } from './storage'
 
 export function HubApp({ season }: { season: Season }) {
   const { t } = useLang()
@@ -20,13 +21,17 @@ export function HubApp({ season }: { season: Season }) {
   const [camera, setCamera] = useState(false)
   const [typed, setTyped] = useState('')
   const [ready, setReady] = useState(false)
+  const [pitTeams, setPitTeams] = useState<number[]>([])
+  const [eventTeams, setEventTeams] = useState<number[]>([])
 
   useEffect(() => {
-    void loadRecords().then((stored) => {
-      pipeline.current = new ScanPipeline(season, stored)
+    void Promise.all([loadRecords(), loadPits()]).then(([stored, pits]) => {
+      pipeline.current = new ScanPipeline(season, stored, pits)
+      setPitTeams(pits.map((p) => p.teamNumber))
       setRecords(stored)
       setReady(true)
     })
+    void loadEvent().then((e) => setEventTeams((e?.teams ?? []).map((t) => t.number).sort((a, b) => a - b)))
   }, [season])
 
   const handle = (text: string) => {
@@ -34,6 +39,10 @@ export function HubApp({ season }: { season: Season }) {
     if (!pipe) return
     const r = pipe.scan(text)
     setResult(r)
+    if (r.kind === 'pit' && (r.status === 'added' || r.status === 'replaced')) {
+      void savePits(pipe.pits)
+      setPitTeams(pipe.pits.map((p) => p.teamNumber))
+    }
     if (r.kind === 'saved' && r.status !== 'duplicate') {
       setRecords(pipe.records)
       void saveRecords(pipe.records)
@@ -85,6 +94,9 @@ export function HubApp({ season }: { season: Season }) {
         />
       </Field.Root>
       {result && <ScanAlert result={result} />}
+      {!!season.pit?.length && (pitTeams.length > 0 || eventTeams.length > 0) && (
+        <PitProgress done={pitTeams} teams={eventTeams} />
+      )}
       {conflicts > 0 && (
         <Alert.Root status="error">
           <Alert.Indicator />
@@ -136,6 +148,10 @@ function ScanAlert({ result }: { result: ScanResult }) {
   } else if (result.kind === 'progress') {
     status = 'info'
     text = t('scanProgress', { have: result.have, total: result.total })
+  } else if (result.kind === 'pit') {
+    status = result.status === 'added' || result.status === 'replaced' ? 'success' : 'warning'
+    const key = { added: 'pitSaved', replaced: 'pitReplaced', duplicate: 'pitDuplicate', older: 'pitOlder' } as const
+    text = t(key[result.status], { team: result.teamNumber })
   } else {
     const vars = { match: result.matchNumber, team: result.teamNumber, scout: result.scoutName }
     status = result.status === 'duplicate' ? 'warning' : 'success'
@@ -145,6 +161,21 @@ function ScanAlert({ result }: { result: ScanResult }) {
     <Alert.Root status={status} size="lg" role="status">
       <Alert.Indicator />
       <Alert.Title fontSize="lg">{text}</Alert.Title>
+    </Alert.Root>
+  )
+}
+
+/** How many event teams have a pit form on the hub, and which are still missing. */
+function PitProgress({ done, teams }: { done: number[]; teams: number[] }) {
+  const { t } = useLang()
+  const missing = teams.filter((n) => !done.includes(n))
+  return (
+    <Alert.Root status={teams.length > 0 && missing.length === 0 ? 'success' : 'info'}>
+      <Alert.Indicator />
+      <Alert.Content>
+        <Alert.Title>{t('pitProgress', { n: teams.length ? teams.length - missing.length : done.length, total: teams.length || done.length })}</Alert.Title>
+        {missing.length > 0 && <Alert.Description>{t('pitMissing', { teams: missing.join(', ') })}</Alert.Description>}
+      </Alert.Content>
     </Alert.Root>
   )
 }
