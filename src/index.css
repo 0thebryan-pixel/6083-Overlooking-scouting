@@ -155,3 +155,10 @@ body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-are
   header nav .nav-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   header nav a, header nav button { gap: 2px; padding-inline: 8px; }
 }
+
+/* Floating "?" guide button: slides down out of the way while the page scrolls down (it covered
+   the numbers and row menus at the right edge on phones), back on scroll up. Leaving is quick;
+   it never blocks a tap because hidden it takes no pointer events. */
+.help-fab { transition: transform .2s var(--ease-out), opacity .2s var(--ease-out); }
+.help-fab[data-hidden] { transform: translateY(calc(100% + 24px)); opacity: 0; pointer-events: none; }
+.help-fab[data-hidden]:focus-visible { transform: none; opacity: 1; }

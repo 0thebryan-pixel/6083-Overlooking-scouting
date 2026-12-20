@@ -121,7 +121,8 @@ export function PartnersPage({ season, ourTeam }: { season: Season; ourTeam: num
                     justify="space-between"
                     w="full"
                   >
-                    <HStack gap="3">
+                    {/* minW 0 lets a long team name shorten with "..." instead of widening the page. */}
+                    <HStack gap="3" minW="0">
                       {isOpen ? <LuChevronDown /> : <LuChevronRight />}
                       <Text fontSize="xl" fontVariantNumeric="tabular-nums">
                         {team}

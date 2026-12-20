@@ -198,11 +198,12 @@ export function TagsPage({ season }: { season: Season }) {
           return (
             <Stack key={team} gap="0" borderTopWidth="1px" pt="3" aria-label={`team ${team}`} style={{ viewTransitionName: vtName('tag-team', team) }}>
               <HStack justify="space-between" align="start">
-                <Stack gap="0">
+                {/* minW 0 + wrapping anywhere: a long team name with no spaces stays inside the page. */}
+                <Stack gap="0" minW="0">
                   <Heading size="3xl" fontWeight="normal">
                     <TeamLink team={team} />
                   </Heading>
-                  {names.get(team) && <Text>{names.get(team)}</Text>}
+                  {names.get(team) && <Text overflowWrap="anywhere">{names.get(team)}</Text>}
                 </Stack>
                 <HStack>
                   {sortTag && <Badge size="lg">{countFor(list, { tag: sortTag, level: sortLevel })}</Badge>}
