@@ -94,7 +94,7 @@ Status: `[x]` done, `[~]` in progress, `[ ]` not started. "Blocked by" lists tic
 
 ### Phase 1 stretch (only if core is tested by Feb 12)
 
-- [ ] **S1 Pit scouting form via QR** (photos to a shared Drive folder).
+- [x] **S1 Pit scouting form via QR** (photos to a shared Drive folder). Done 2026-12-20: Pit scouting page, hub scan, Team page, CSV backup.
 - [ ] **S2 Team pages with simple graphs.**
 - [ ] **S3 Tag filters.**
 
