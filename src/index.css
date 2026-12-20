@@ -66,7 +66,9 @@ html { overflow-anchor: none; }
 @keyframes progress-crawl { from { transform: scaleX(.05); } to { transform: scaleX(.9); } }
 
 /* Tab pill glide: the phase pill slides between Auto / Teleop / End. */
-.phase-tabs { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 4px; border-radius: 999px; border: 1px solid var(--chakra-colors-border, #e4e4e7); }
+/* overflow: hidden: when the pill springs to Auto or End it overshoots past the end of the track
+   (16 px measured when switching fast); clipped, it squashes against the edge instead. */
+.phase-tabs { position: relative; overflow: hidden; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 4px; border-radius: 999px; border: 1px solid var(--chakra-colors-border, #e4e4e7); }
 .phase-tabs .phase-pill { position: absolute; top: 4px; bottom: 4px; left: 4px; border-radius: 999px; background: var(--chakra-colors-brand-solid, #0891b2); transition: transform .35s var(--spring); }
 .phase-tabs button { position: relative; z-index: 1; min-height: 40px; border-radius: 999px; font-weight: 500; transition: color .25s; color: inherit; background: none; border: 0; cursor: pointer; font-size: 15px; }
 .phase-tabs button[aria-selected="true"] { color: var(--chakra-colors-brand-contrast, #fff); }
