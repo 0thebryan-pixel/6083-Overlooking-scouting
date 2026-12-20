@@ -4,6 +4,7 @@
 // Tapping a datapoint opens its per-match bar chart (One/Split, Add team up to 4, Go to match);
 // prev/next arrows step team by team, which doubles as the outlier check. Tags, pit scouting
 // answers and scout notes below.
+import { deepSolid } from '../shared/contrast'
 import { HubSkeleton } from '../shared/motion'
 import { useEffect, useMemo, useState } from 'react'
 import { Badge, Box, Button, createListCollection, Heading, HStack, IconButton, Portal, SegmentGroup, Select, Stack, Text, Textarea, Wrap } from '@chakra-ui/react'
@@ -170,7 +171,7 @@ export function TeamPage({ season, team }: { season: Season; team: number }) {
             <LuArrowLeft />
           )}
         </IconButton>
-        <Button colorPalette="green" variant={l4m ? 'solid' : 'subtle'} size={{ base: 'md', sm: 'lg' }} onClick={() => setL4m(!l4m)} aria-pressed={l4m}>
+        <Button colorPalette="green" variant={l4m ? 'solid' : 'subtle'} {...(l4m ? deepSolid('green') : {})} size={{ base: 'md', sm: 'lg' }} onClick={() => setL4m(!l4m)} aria-pressed={l4m}>
           {l4m ? t('allMatches') : t('toL4m')}
         </Button>
         <Heading as="h1" size={{ base: '4xl', sm: '5xl' }} fontVariantNumeric="tabular-nums" lineHeight="1">

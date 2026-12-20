@@ -6,6 +6,7 @@
 // the robot into a box the scout can drag, or nudge with arrow keys, to any spot on our half; saved
 // as "@x,y" in the same % coordinates) and Proceed, which starts the match timer once a start spot
 // or No show is chosen.
+import { deepSolid } from '../shared/contrast'
 import { local } from '../shared/kv'
 import { useRef, useState } from 'react'
 import { Box, Button, chakra, HStack, SimpleGrid, Stack, Text } from '@chakra-ui/react'
@@ -235,7 +236,7 @@ export function StartStep({ config, header, start, preload, noShow, onChange, on
           <LuMove /> {t('dragRobot')}
         </Button>
       </SimpleGrid>
-      <Button h="14" colorPalette="cyan" onClick={proceed} fontSize="lg">
+      <Button h="14" {...deepSolid('cyan')} onClick={proceed} fontSize="lg">
         {t('proceed')} <LuChevronRight />
       </Button>
     </Stack>

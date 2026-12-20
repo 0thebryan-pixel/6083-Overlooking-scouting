@@ -26,10 +26,11 @@ const pill = {
 } as const
 
 /**
- * A picked pill: solid colour, bold white text. Yellow and orange use a deeper shade so white text
- * stays readable (their default solid is light and pairs with dark text).
+ * A picked pill: solid colour, bold white text. Yellow, orange and green use their 700 shade so
+ * white text passes WCAG AA (4.5:1): the 600 shades only reach 2.9:1 (yellow), 3.6:1 (orange)
+ * and 3.3:1 (green). Red and blue solids already pass.
  */
-const DEEP: Record<string, string> = { yellow: 'yellow.600', orange: 'orange.600' }
+const DEEP: Record<string, string> = { yellow: 'yellow.700', orange: 'orange.700', green: 'green.700' }
 const picked = (c: string) => {
   const bg = DEEP[c] ?? `${c}.solid`
   return { bg, borderColor: bg, color: 'white', fontWeight: 'bold' } as const

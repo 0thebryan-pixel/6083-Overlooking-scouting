@@ -1,6 +1,7 @@
 // Front-end: pit scouting form (phones). The scout picks their name, types the team number,
 // answers the season's pit questions, and shows a QR to the hub. The form in progress and the
 // teams already done are kept on the phone, so a reload or switching pages loses nothing.
+import { deepSolid } from '../shared/contrast'
 import { useEffect, useState } from 'react'
 import { Button, Checkbox, Field, Heading, HStack, Input, NativeSelect, NumberInput, Stack, Text, Textarea, Wrap } from '@chakra-ui/react'
 import { TitleBar } from '@team6083/ui'
@@ -93,7 +94,7 @@ export function PitPage({ season, roster, eventKey }: { season: Season; roster: 
           <Button variant="outline" onClick={() => setDraft({ ...draft, payload: undefined })}>
             <LuPencil /> {t('pitEdit')}
           </Button>
-          <Button colorPalette="cyan" onClick={nextTeam}>
+          <Button {...deepSolid('cyan')} onClick={nextTeam}>
             <LuPlus /> {t('pitNext')}
           </Button>
         </HStack>
@@ -158,7 +159,7 @@ export function PitPage({ season, roster, eventKey }: { season: Season; roster: 
           {t('pitNeedTeam')}
         </Text>
       )}
-      <Button h="14" colorPalette="cyan" fontSize="lg" onClick={makeQr}>
+      <Button h="14" {...deepSolid('cyan')} fontSize="lg" onClick={makeQr}>
         <LuQrCode /> {t('pitMakeQr')} <LuChevronRight />
       </Button>
       <DoneList done={done} onShow={(payload, teamNumber) => setDraft({ ...draft, teamNumber, payload })} />
