@@ -170,6 +170,18 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
     saveSession({ screen, header, match, startedAt: startedAt.current, payload })
   }, [screen, header, match, payload])
 
+  // During a match a drag down at the top of the page must not trigger Android's pull-to-refresh
+  // (the scout's thumb lands near the top often). The session would survive the reload, but the
+  // screen goes blank for a second in the middle of a match.
+  useEffect(() => {
+    if (screen !== 'match') return
+    const html = document.documentElement
+    html.style.overscrollBehaviorY = 'contain'
+    return () => {
+      html.style.overscrollBehaviorY = ''
+    }
+  }, [screen])
+
   // Re-render a few times a second while a clock is visible (match timer, incap, holds).
   const [, setTick] = useState(0)
   useEffect(() => {
@@ -353,8 +365,9 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
                   defaultValue={header.teamNumber ? String(header.teamNumber) : ''}
                   onValueChange={(e) => setHeader({ ...header, teamNumber: Number.isNaN(e.valueAsNumber) ? 0 : e.valueAsNumber })}
                 >
-                  <NumberInput.Control />
-                  <NumberInput.Input inputMode="numeric" />
+                  {/* No up/down arrows: +1 on a team number is never wanted, and the arrows were
+                      23x19 px targets right beside the box on a phone. */}
+                  <NumberInput.Input inputMode="numeric" enterKeyHint="done" autoComplete="off" />
                 </NumberInput.Root>
               </Field.Root>
             </>
