@@ -91,6 +91,18 @@ export interface TbaCheck {
   sum: { action: string; phase?: string }[]
 }
 
+/** One question on the pit scouting form (asked at the team's pit, once per event). */
+export interface PitQuestion {
+  id: string
+  label: string
+  /** choice = pick one of `options`; number = typed number (with optional `unit`); yesno; text = short answer. */
+  kind: 'choice' | 'number' | 'yesno' | 'text'
+  options?: string[]
+  unit?: string
+  /** Heading the question is grouped under on the form and the Team page. */
+  category?: string
+}
+
 export interface Season {
   year: number
   name: string
@@ -103,6 +115,8 @@ export interface Season {
   pickWeights: Record<string, number>
   start?: StartConfig
   ranking?: RankingConfig
+  /** Pit scouting questions; the Pit page is hidden when there are none. */
+  pit?: PitQuestion[]
 }
 
 export type SeasonResult = { ok: true; season: Season } | { ok: false; errors: string[] }
@@ -163,6 +177,10 @@ export function validateSeason(season: Season): SeasonResult {
   }
   for (const bonus of season.ranking?.bonus ?? []) {
     if (!metricKeys.has(bonus.metric)) errors.push(`Ranking bonus "${bonus.id}" uses unknown metric "${bonus.metric}"`)
+  }
+  if (season.pit) {
+    checkUnique('pit question', season.pit.map((q) => q.id), 'id', errors)
+    for (const q of season.pit) if (q.kind === 'choice' && !q.options?.length) errors.push(`Pit question "${q.id}" needs options`)
   }
   if (season.start) checkUnique('start position', season.start.positions.map((p) => p.id), 'id', errors)
 

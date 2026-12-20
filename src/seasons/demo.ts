@@ -59,4 +59,16 @@ export const demoSeason: Season = {
     tie: 1,
     bonus: [{ id: 'big_score', label: '100+ points', metric: 'points.total', threshold: 100, rp: 1 }],
   },
+  // Pit scouting form (placeholder questions until kickoff; edit freely, ids must stay unique).
+  pit: [
+    { id: 'drivetrain', label: 'Drivetrain', kind: 'choice', options: ['Swerve', 'Tank', 'Mecanum', 'Other'], category: 'Robot' },
+    { id: 'weight', label: 'Weight', kind: 'number', unit: 'lb', category: 'Robot' },
+    { id: 'motors', label: 'Drive motors', kind: 'text', category: 'Robot' },
+    { id: 'score_high', label: 'Can score high', kind: 'yesno', category: 'Abilities' },
+    { id: 'score_low', label: 'Can score low', kind: 'yesno', category: 'Abilities' },
+    { id: 'climb', label: 'Endgame', kind: 'choice', options: ['None', 'Park', 'Climb'], category: 'Abilities' },
+    { id: 'auto_paths', label: 'Auto routines', kind: 'number', category: 'Auto' },
+    { id: 'auto_best', label: 'Best auto', kind: 'text', category: 'Auto' },
+    { id: 'language', label: 'Code language', kind: 'choice', options: ['Java', 'C++', 'Python', 'LabVIEW', 'Other'], category: 'Team' },
+  ],
 }
