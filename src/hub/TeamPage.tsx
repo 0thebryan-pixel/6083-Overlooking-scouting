@@ -2,8 +2,8 @@
 // big team number, notes box, then grey-pill sections (Misc. Data, Pickability, Ranking Info,
 // Totals Data, Action Data) with a rank beside every datapoint and Avg/Mdn/Max/Min/SD columns.
 // Tapping a datapoint opens its per-match bar chart (One/Split, Add team up to 4, Go to match);
-// prev/next arrows step team by team, which doubles as the outlier check. Pit scouting answers sit
-// under the notes box; tags and scout notes below.
+// prev/next arrows step team by team, which doubles as the outlier check. Tags, pit scouting
+// answers and scout notes below.
 import { HubSkeleton } from '../shared/motion'
 import { useEffect, useMemo, useState } from 'react'
 import { Badge, Box, Button, createListCollection, Heading, HStack, IconButton, Portal, SegmentGroup, Select, Stack, Text, Textarea, Wrap } from '@chakra-ui/react'
@@ -225,8 +225,6 @@ export function TeamPage({ season, team }: { season: Season; team: number }) {
         )}
       </Box>
 
-      <PitSection season={season} pit={pits.find((p) => p.teamNumber === team)} />
-
       {!stat ? (
         <EmptyState icon={<LuChartColumn />} title={t('noData')} description={t('noDataHint')} />
       ) : (
@@ -294,6 +292,7 @@ export function TeamPage({ season, team }: { season: Season; team: number }) {
         </Stack>
       )}
 
+      <PitSection season={season} pit={pits.find((p) => p.teamNumber === team)} />
       {myMatches.some((m) => m.records.some((r) => r.notes || r.review || r.mistake)) && (
         <Stack gap="2">
           <SectionHeader>{t('scoutNotes')}</SectionHeader>
