@@ -38,6 +38,10 @@ Every push to `main` runs the tests and publishes to GitHub Pages automatically 
 4. `npm test`: the season validation test tells you about duplicate codes, wrong phases, or unknown metrics.
 5. Push. QR codes from the old season are rejected by the new one on purpose.
 
+## Version number
+
+The version under the app name is `major.minor.commits`, for example `v0.9.212`. The last number is the number of commits, so every push gets a new version on its own. For a big change, raise the minor (or major) number in `package.json` `version`; the third number there is ignored. Hover the version on a laptop to see the commit id.
+
 ## Code rules
 
 - Many small commits, clear messages (`feat:`, `fix:`, `docs:`).

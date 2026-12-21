@@ -1,8 +1,10 @@
 // Front-end: top-level app shell built on the team UI library (@team6083/ui AppShell).
 // Pages: Scout and Pit scouting (phones); Scan, Matches, Teams, Pick list, Strategy and Manage groups (hub laptop), Settings (scout roster),
 // Guide (tutorials with cursor demos). Which page each route shows lives in routes.tsx. Language lives in the account menu.
-// No orgName: the app name already says 6083, and "FRC 6083" beside it pushed the name to "6083 ..." on laptops.
+// No orgName ("FRC 6083" beside the name pushed it to "6083 ..." on laptops); the app version (e.g. v0.9.312)
+// sits under the name instead, and hovering it shows the commit id.
 import { useState } from 'react'
+import { Box } from '@chakra-ui/react'
 import { AccountMenu, AppShell, LanguageMenu, Toaster, UiProvider } from '@team6083/ui'
 import { LuCalendarDays, LuChartColumn, LuClipboardCheck, LuClipboardList, LuDatabase, LuListOrdered, LuSettings, LuSmartphone, LuSwords, LuScanLine, LuUsers, LuLightbulb, LuTags, LuHandshake, LuTrophy, LuSlidersHorizontal, LuGraduationCap, LuWrench } from 'react-icons/lu'
 import { ROSTER, SEASON } from './config/team'
@@ -37,7 +39,16 @@ function Shell() {
   return (
     <UiProvider locale={lang}>
       <AppShell
-        appName={t('appTitle')}
+        appName={
+          // The version sits under the name (beside it, it squeezed the name on laptops).
+          <Box as="span" display="inline-flex" flexDirection="column" lineHeight="1.15" title={`commit ${__APP_COMMIT__}`}>
+            {t('appTitle')}
+            <Box as="span" textStyle="xs" fontWeight="normal" color="fg.muted">
+              v{__APP_VERSION__}
+            </Box>
+          </Box>
+        }
+        buildInfo={`v${__APP_VERSION__} · ${__APP_COMMIT__}`}
         width="wide"
         homeHref="#/scout"
         nav={[
