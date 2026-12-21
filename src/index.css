@@ -1,5 +1,8 @@
 /* Global styles: only what Chakra does not cover. The QR image fills most of a phone screen. */
-.qr-image svg { width: min(90vw, 420px); height: auto; display: block; margin: 0 auto; }
+/* The box keeps its square size before the QR is drawn (it is made asynchronously), so the
+   frame counter and everything below don't jump down when it appears. */
+.qr-image { width: min(90vw, 420px); aspect-ratio: 1; margin: 0 auto; }
+.qr-image svg { width: 100%; height: auto; display: block; }
 .action-button { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 /* Printing the shift plan: hide the app frame and on-screen-only parts. */
 @media print {
@@ -35,13 +38,20 @@
 }
 
 /* ---- Motion (see src/shared/motion.tsx). Only transform/opacity-style changes, all short. ---- */
-:root { --spring: cubic-bezier(.34, 1.56, .64, 1); --ease-out: cubic-bezier(.2, .8, .2, 1); }
+:root {
+  --spring: cubic-bezier(.34, 1.56, .64, 1);
+  /* Strong ease-out (starts fast, so a response is seen at once) and the iOS-like sheet curve. */
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
+  --ease-in-out: cubic-bezier(.77, 0, .175, 1);
+  --ease-drawer: cubic-bezier(.32, .72, 0, 1);
+}
 /* Shrinking sticky titles must not make the browser nudge the scroll position (that caused wobble). */
 html { overflow-anchor: none; }
 
-/* Badge pop: the count on an action button springs in each time it changes. */
-.count-pop { display: inline-block; animation: count-pop .3s var(--spring); }
-@keyframes count-pop { from { transform: scale(.45); } to { transform: scale(1); } }
+/* Badge pop: the count on an action button springs in each time it changes. Scouts tap these
+   dozens of times a match, so it starts at 75% size (not near zero) and is done in 250 ms. */
+.count-pop { display: inline-block; animation: count-pop .25s var(--spring); }
+@keyframes count-pop { from { transform: scale(.75); } to { transform: scale(1); } }
 
 /* Hold to confirm: a fill grows while held and drains back if let go early. */
 .hold-button { position: relative; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -59,14 +69,21 @@ html { overflow-anchor: none; }
 @keyframes progress-crawl { from { transform: scaleX(.05); } to { transform: scaleX(.9); } }
 
 /* Tab pill glide: the phase pill slides between Auto / Teleop / End. */
-.phase-tabs { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 4px; border-radius: 999px; border: 1px solid var(--chakra-colors-border, #e4e4e7); }
+/* overflow: hidden: when the pill springs to Auto or End it overshoots past the end of the track
+   (16 px measured when switching fast); clipped, it squashes against the edge instead. */
+.phase-tabs { position: relative; overflow: hidden; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 4px; border-radius: 999px; border: 1px solid var(--chakra-colors-border, #e4e4e7); }
 .phase-tabs .phase-pill { position: absolute; top: 4px; bottom: 4px; left: 4px; border-radius: 999px; background: var(--chakra-colors-brand-solid, #0891b2); transition: transform .35s var(--spring); }
 .phase-tabs button { position: relative; z-index: 1; min-height: 40px; border-radius: 999px; font-weight: 500; transition: color .25s; color: inherit; background: none; border: 0; cursor: pointer; font-size: 15px; }
 .phase-tabs button[aria-selected="true"] { color: var(--chakra-colors-brand-contrast, #fff); }
 .phase-tabs button:focus-visible { outline: 2px solid var(--chakra-colors-brand-focus-ring, #0891b2); outline-offset: 2px; }
 
-/* Bottom sheet spring: phone sheets overshoot a little, then settle. */
-[data-scope="drawer"][data-part="content"][data-placement="bottom"][data-state="open"] { animation-timing-function: var(--spring) !important; animation-duration: .42s !important; }
+/* Bottom sheet spring: phone sheets overshoot a little, then settle. Chakra marks drawers as
+   data-scope="dialog" (not "drawer"), so the sheet sets the .sheet-spring class itself; the old
+   [data-scope="drawer"] rule never matched and the sheet used Chakra's plain 0.5 s curve.
+   Opening only: closing keeps Chakra's quick slide out. While the sheet overshoots it lifts off
+   the bottom edge, so a strip of its own colour hangs below it to hide the gap. */
+.sheet-spring[data-state="open"] { animation-timing-function: var(--spring) !important; animation-duration: .42s !important; }
+.sheet-spring::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 48px; background: inherit; pointer-events: none; }
 
 /* Sticky header shrink. */
 .sticky-shrink h1, .sticky-shrink h2 { transition: font-size .25s var(--ease-out); }
@@ -98,6 +115,8 @@ html { overflow-anchor: none; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  /* Reduced motion means no movement, not no feedback: the new count still fades in. */
+  .count-pop { animation: count-fade .2s ease-out !important; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
 /* The hold fill shows how long is left, so it keeps its speed even with reduce motion on. */
@@ -108,3 +127,52 @@ html { overflow-anchor: none; }
 /* Room under the last row so the floating "?" guide button never covers a page's last button
    (it sat on top of "Finish & make QR" when scrolled to the bottom). */
 main.chakra-container { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)) !important; }
+
+@keyframes count-fade { from { opacity: .3; } to { opacity: 1; } }
+
+/* ---- Phone feel (emil mobile-native audit, Dec 2026) ---- */
+/* No grey/blue flash on tap: buttons give their own press feedback below. */
+html { -webkit-tap-highlight-color: transparent; }
+/* Taps fire at once (no wait to see if it is a double-tap zoom). */
+button, a, [role="button"], [role="tab"], label { touch-action: manipulation; }
+/* iPhone zooms the page into any box with text under 16 px and does not zoom back out. */
+@media (pointer: coarse) {
+  input, textarea, select { font-size: 16px !important; }
+}
+/* Landscape phones: keep content out from under the notch. */
+body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+
+/* Press feedback: buttons dip a little the moment a finger lands, so a tap feels answered even
+   before the count changes. Short and ease-out; releasing springs straight back. */
+.action-button, .hold-button, .phase-tabs button, .press { transition-property: transform, background-color, border-color, color; transition-duration: .16s; transition-timing-function: var(--ease-out); }
+.action-button:active:not(:disabled), .hold-button:active:not(:disabled), .phase-tabs button:active, .press:active { transform: scale(.97); }
+
+/* Touch screens have no hover, but the browser keeps the last tapped button "hovered", so it
+   looked picked. Only real mouse pointers get the hover tint on scout action buttons. */
+@media (hover: none) {
+  .action-button:not([data-on]):hover { background: transparent !important; }
+}
+
+/* Header nav between tablet and laptop widths: icons only (labels stay for screen readers),
+   otherwise the 10 entries pushed the page wider than the screen (iPad, small laptops) and cut
+   the app name to "6083 ...". The phone drawer is not affected (it shows below 768 px). */
+/* Chinese labels fit from 1280 px (a common hub laptop); the longer English ones need 1440 px. */
+@media (min-width: 768px) and (max-width: 1279.98px) {
+  header nav .nav-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  header nav a, header nav button { gap: 2px; padding-inline: 8px; }
+}
+@media (min-width: 1280px) and (max-width: 1439.98px) {
+  html[lang="en"] header nav .nav-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  html[lang="en"] header nav a, html[lang="en"] header nav button { gap: 2px; padding-inline: 8px; }
+}
+
+/* Floating "?" guide button: slides down out of the way while the page scrolls down (it covered
+   the numbers and row menus at the right edge on phones), back on scroll up. Leaving is quick;
+   it never blocks a tap because hidden it takes no pointer events. */
+.help-fab { transition: transform .2s var(--ease-out), opacity .2s var(--ease-out); }
+.help-fab[data-hidden] { transform: translateY(calc(100% + 24px)); opacity: 0; pointer-events: none; }
+.help-fab[data-hidden]:focus-visible { transform: none; opacity: 1; }
+html[data-scouting] .help-fab { display: none; }
+/* Level pills (1 Poor .. 4 Great): four in a row, two rows of two below 360 px. */
+.level-grid { display: grid; width: 100%; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 360px) { .level-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

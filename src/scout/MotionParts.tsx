@@ -39,7 +39,7 @@ export function FixCountSheet({ label, value, inputRef, onSave, onClose }: Sheet
       <Portal>
         <Drawer.Backdrop />
         <Drawer.Positioner>
-          <Drawer.Content roundedTop="l3" pb="env(safe-area-inset-bottom)">
+          <Drawer.Content className="sheet-spring" roundedTop="l3" pb="env(safe-area-inset-bottom)">
             <Drawer.Header>
               <Drawer.Title>
                 {t('fixCount')}

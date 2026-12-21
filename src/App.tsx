@@ -1,6 +1,7 @@
 // Front-end: top-level app shell built on the team UI library (@team6083/ui AppShell).
 // Pages: Scout and Pit scouting (phones); Scan, Matches, Teams, Pick list, Strategy and Manage groups (hub laptop), Settings (scout roster),
 // Guide (tutorials with cursor demos). Which page each route shows lives in routes.tsx. Language lives in the account menu.
+// No orgName: the app name already says 6083, and "FRC 6083" beside it pushed the name to "6083 ..." on laptops.
 import { useState } from 'react'
 import { AccountMenu, AppShell, LanguageMenu, Toaster, UiProvider } from '@team6083/ui'
 import { LuCalendarDays, LuChartColumn, LuClipboardCheck, LuClipboardList, LuDatabase, LuListOrdered, LuSettings, LuSmartphone, LuSwords, LuScanLine, LuUsers, LuLightbulb, LuTags, LuHandshake, LuTrophy, LuSlidersHorizontal, LuGraduationCap, LuWrench } from 'react-icons/lu'
@@ -18,6 +19,17 @@ const LANGUAGES = [
   { value: 'en', label: 'English' },
 ]
 
+/**
+ * A nav label. Between tablet and wide-laptop widths the 10 nav entries don't fit beside the app
+ * name, so index.css hides the words there (screen readers still read them) and the bar shows
+ * icons only. Phones use the drawer, which always shows the words.
+ */
+const NavLabel = ({ children }: { children: string }) => (
+  <span className="nav-label">
+    {children}
+  </span>
+)
+
 function Shell() {
   const { t, lang, setLang } = useLang()
   const { route, params } = useHashLocation()
@@ -26,38 +38,37 @@ function Shell() {
     <UiProvider locale={lang}>
       <AppShell
         appName={t('appTitle')}
-        orgName="FRC 6083"
         width="wide"
         homeHref="#/scout"
         nav={[
-          { href: '#/scout', label: t('scout'), icon: <LuClipboardList />, active: route === '/scout' },
-          ...(SEASON.pit?.length ? [{ href: '#/pit', label: t('tabPit'), icon: <LuWrench />, active: route === '/pit' }] : []),
-          { href: '#/snapshot', label: t('tabSnapshot'), icon: <LuSmartphone />, active: route === '/snapshot' },
-          { href: '#/hub/scan', label: t('tabScan'), icon: <LuScanLine />, active: route === '/hub/scan' },
-          { href: '#/hub/matches', label: t('tabMatches'), icon: <LuSwords />, active: route === '/hub/matches' },
-          { href: '#/hub/teams', label: t('tabTeams'), icon: <LuChartColumn />, active: route === '/hub/teams' || route === '/hub/team' },
-          { href: '#/hub/picklist', label: t('tabPicklist'), icon: <LuListOrdered />, active: route === '/hub/picklist' },
+          { href: '#/scout', label: <NavLabel>{t('scout')}</NavLabel>, icon: <LuClipboardList />, active: route === '/scout' },
+          ...(SEASON.pit?.length ? [{ href: '#/pit', label: <NavLabel>{t('tabPit')}</NavLabel>, icon: <LuWrench />, active: route === '/pit' }] : []),
+          { href: '#/snapshot', label: <NavLabel>{t('tabSnapshot')}</NavLabel>, icon: <LuSmartphone />, active: route === '/snapshot' },
+          { href: '#/hub/scan', label: <NavLabel>{t('tabScan')}</NavLabel>, icon: <LuScanLine />, active: route === '/hub/scan' },
+          { href: '#/hub/matches', label: <NavLabel>{t('tabMatches')}</NavLabel>, icon: <LuSwords />, active: route === '/hub/matches' },
+          { href: '#/hub/teams', label: <NavLabel>{t('tabTeams')}</NavLabel>, icon: <LuChartColumn />, active: route === '/hub/teams' || route === '/hub/team' },
+          { href: '#/hub/picklist', label: <NavLabel>{t('tabPicklist')}</NavLabel>, icon: <LuListOrdered />, active: route === '/hub/picklist' },
           {
-            label: t('tabStrategy'),
+            label: <NavLabel>{t('tabStrategy')}</NavLabel>,
             icon: <LuLightbulb />,
             items: [
-              { href: '#/hub/partners', label: t('tabPartners'), icon: <LuHandshake />, active: route === '/hub/partners' },
-              { href: '#/hub/tags', label: t('tabTags'), icon: <LuTags />, active: route === '/hub/tags' },
-              { href: '#/hub/rankings', label: t('tabRankings'), icon: <LuTrophy />, active: route === '/hub/rankings' },
+              { href: '#/hub/partners', label: <NavLabel>{t('tabPartners')}</NavLabel>, icon: <LuHandshake />, active: route === '/hub/partners' },
+              { href: '#/hub/tags', label: <NavLabel>{t('tabTags')}</NavLabel>, icon: <LuTags />, active: route === '/hub/tags' },
+              { href: '#/hub/rankings', label: <NavLabel>{t('tabRankings')}</NavLabel>, icon: <LuTrophy />, active: route === '/hub/rankings' },
             ],
           },
           {
-            label: t('tabManage'),
+            label: <NavLabel>{t('tabManage')}</NavLabel>,
             icon: <LuSettings />,
             items: [
-              { href: '#/hub/check', label: t('tabCheck'), icon: <LuClipboardCheck />, active: route === '/hub/check' },
-              { href: '#/hub/rotation', label: t('tabRotation'), icon: <LuUsers />, active: route === '/hub/rotation' },
-              { href: '#/hub/event', label: t('tabEvent'), icon: <LuCalendarDays />, active: route === '/hub/event' },
-              { href: '#/hub/data', label: t('tabData'), icon: <LuDatabase />, active: route === '/hub/data' },
-              { href: '#/settings', label: t('tabSettings'), icon: <LuSlidersHorizontal />, active: route === '/settings' },
+              { href: '#/hub/check', label: <NavLabel>{t('tabCheck')}</NavLabel>, icon: <LuClipboardCheck />, active: route === '/hub/check' },
+              { href: '#/hub/rotation', label: <NavLabel>{t('tabRotation')}</NavLabel>, icon: <LuUsers />, active: route === '/hub/rotation' },
+              { href: '#/hub/event', label: <NavLabel>{t('tabEvent')}</NavLabel>, icon: <LuCalendarDays />, active: route === '/hub/event' },
+              { href: '#/hub/data', label: <NavLabel>{t('tabData')}</NavLabel>, icon: <LuDatabase />, active: route === '/hub/data' },
+              { href: '#/settings', label: <NavLabel>{t('tabSettings')}</NavLabel>, icon: <LuSlidersHorizontal />, active: route === '/settings' },
             ],
           },
-          { href: '#/guide', label: t('tabGuide'), icon: <LuGraduationCap />, active: route === '/guide' },
+          { href: '#/guide', label: <NavLabel>{t('tabGuide')}</NavLabel>, icon: <LuGraduationCap />, active: route === '/guide' },
         ]}
         account={
           <AccountMenu name="FRC 6083" detail={t('thisDevice')}>

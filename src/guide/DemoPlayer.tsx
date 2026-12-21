@@ -150,7 +150,10 @@ function PlayerView({ engine, demo, onClose }: { engine: DemoEngine; demo: Demo;
               base: '0 0 0 9999px rgba(15, 23, 42, 0.28)',
               _dark: '0 0 0 9999px rgba(0, 0, 0, 0.6), 0 0 14px 2px rgba(253, 224, 71, 0.55)',
             }}
-            transition="all 0.35s ease"
+            // Moves and resizes between targets: only these four properties, with an ease-in-out
+            // (on-screen movement), not "all" with plain ease.
+            transition="left 0.35s, top 0.35s, width 0.35s, height 0.35s"
+            transitionTimingFunction="cubic-bezier(.77, 0, .175, 1)"
           />
         )}
 

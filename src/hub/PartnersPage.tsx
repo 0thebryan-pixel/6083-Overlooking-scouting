@@ -2,6 +2,7 @@
 // "Matches with": each of our upcoming matches with partner (green) and opponent (red) chips.
 // "Team list": one expandable row per team in those matches with broken tags, no-shows, incap,
 // endgame per match and green/red "Matches together" chips. Printable for pit visits.
+import { deepSolid } from '../shared/contrast'
 import { HubSkeleton } from '../shared/motion'
 import { useMemo, useState } from 'react'
 import { Box, Button, Heading, HStack, Stack, Text, Wrap } from '@chakra-ui/react'
@@ -67,7 +68,7 @@ export function PartnersPage({ season, ourTeam }: { season: Season; ourTeam: num
         <>
           <HStack justify="space-between">
             <Heading size="lg">{t('matchesWith')}</Heading>
-            <Button size="sm" colorPalette="green" asChild>
+            <Button size="sm" {...deepSolid('green')} asChild>
               <a href="#team-list">{t('skipToTeams')}</a>
             </Button>
           </HStack>
@@ -100,7 +101,7 @@ export function PartnersPage({ season, ourTeam }: { season: Season; ourTeam: num
 
           <HStack justify="space-between" id="team-list" scrollMarginTop="24">
             <Heading size="lg">{t('teamList')}</Heading>
-            <Button size="xs" variant="ghost" onClick={() => setOpen(allOpen ? [] : teams)}>
+            <Button size="xs" variant="ghost" aria-label={allOpen ? t('collapseAll') : t('expandAll')} aria-expanded={allOpen} onClick={() => setOpen(allOpen ? [] : teams)}>
               {allOpen ? <LuChevronDown /> : <LuChevronRight />}
             </Button>
           </HStack>
@@ -120,7 +121,8 @@ export function PartnersPage({ season, ourTeam }: { season: Season; ourTeam: num
                     justify="space-between"
                     w="full"
                   >
-                    <HStack gap="3">
+                    {/* minW 0 lets a long team name shorten with "..." instead of widening the page. */}
+                    <HStack gap="3" minW="0">
                       {isOpen ? <LuChevronDown /> : <LuChevronRight />}
                       <Text fontSize="xl" fontVariantNumeric="tabular-nums">
                         {team}

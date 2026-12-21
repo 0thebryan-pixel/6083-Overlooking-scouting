@@ -170,7 +170,7 @@ function TestDataCard(props: {
   return (
     <Card.Root size="sm">
       <Card.Header>
-        <Card.Title>{t('testDataTitle')}</Card.Title>
+        <Card.Title as="h2">{t('testDataTitle')}</Card.Title>
       </Card.Header>
       <Card.Body>
         <Stack gap="3" align="start">

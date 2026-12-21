@@ -2,7 +2,7 @@
 // shows a colored confirmation for each scan, warns about conflicts, and lists every stored record.
 // Pit scouting codes are saved too, with how many event teams still need a pit form.
 import { useEffect, useRef, useState } from 'react'
-import { Alert, Badge, Box, Button, Field, Input, Stack } from '@chakra-ui/react'
+import { Alert, Badge, Box, chakra, Button, Field, Input, Stack } from '@chakra-ui/react'
 import { DataTable, EmptyState, TitleBar } from '@team6083/ui'
 import { LuCamera, LuCameraOff, LuInbox } from 'react-icons/lu'
 import type { MatchRecord } from '../core/match'
@@ -11,6 +11,7 @@ import { ScanPipeline, type ScanResult } from '../core/scan'
 import type { Season } from '../core/season'
 import { useLang } from '../i18n/LangContext'
 import { CameraScanner } from '../shared/CameraScanner'
+import { HubSkeleton } from '../shared/motion'
 import { loadEvent, loadPits, loadRecords, savePits, saveRecords } from './storage'
 
 export function HubApp({ season }: { season: Season }) {
@@ -25,13 +26,16 @@ export function HubApp({ season }: { season: Season }) {
   const [eventTeams, setEventTeams] = useState<number[]>([])
 
   useEffect(() => {
-    void Promise.all([loadRecords(), loadPits()]).then(([stored, pits]) => {
+    // Everything loads together and the page below the scan box waits for it (a skeleton if slow):
+    // showing the record table first and the pit/conflict boxes a moment later pushed the table
+    // down (layout shift 0.19 on a phone).
+    void Promise.all([loadRecords(), loadPits(), loadEvent()]).then(([stored, pits, event]) => {
       pipeline.current = new ScanPipeline(season, stored, pits)
       setPitTeams(pits.map((p) => p.teamNumber))
+      setEventTeams((event?.teams ?? []).map((t) => t.number).sort((a, b) => a - b))
       setRecords(stored)
       setReady(true)
     })
-    void loadEvent().then((e) => setEventTeams((e?.teams ?? []).map((t) => t.number).sort((a, b) => a - b)))
   }, [season])
 
   const handle = (text: string) => {
@@ -94,6 +98,10 @@ export function HubApp({ season }: { season: Season }) {
         />
       </Field.Root>
       {result && <ScanAlert result={result} />}
+      {!ready ? (
+        <HubSkeleton />
+      ) : (
+      <>
       {!!season.pit?.length && (pitTeams.length > 0 || eventTeams.length > 0) && (
         <PitProgress done={pitTeams} teams={eventTeams} />
       )}
@@ -121,7 +129,8 @@ export function HubApp({ season }: { season: Season }) {
             { key: 'scout', header: t('scoutCol'), cell: (r) => r.header.scoutName },
             {
               key: 'flags',
-              header: '',
+              // Screen-reader-only header: an empty column header is announced as nothing.
+              header: <chakra.span srOnly>{t('flagsCol')}</chakra.span>,
               priority: 'secondary',
               cell: (r) =>
                 r.header.practice || r.noShow ? (
@@ -134,6 +143,8 @@ export function HubApp({ season }: { season: Season }) {
           ]}
         />
       </Stack>
+      </>
+      )}
     </Stack>
   )
 }

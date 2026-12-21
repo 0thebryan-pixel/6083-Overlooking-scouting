@@ -38,7 +38,9 @@ export function flashTap(el: HTMLElement | null) {
   } catch {
     /* vibration is a bonus */
   }
-  if (!el || reducedMotion() || typeof el.animate !== 'function') return
+  // A colour flash is not movement, so it stays on with "reduce motion": it is the scout's only
+  // sign that the tap counted, apart from the number.
+  if (!el || typeof el.animate !== 'function') return
   el.animate([{ backgroundColor: 'var(--chakra-colors-brand-subtle, rgba(8,145,178,.18))' }, { backgroundColor: 'transparent' }], {
     duration: 220,
     easing: 'ease-out',
@@ -82,6 +84,8 @@ export function HoldButton({ onConfirm, holdLabel, children, disabled, ...rest }
       onContextMenu={(e) => e.preventDefault()}
       onKeyDown={(e) => (e.key === ' ' || e.key === 'Enter') && !e.repeat && (e.preventDefault(), start())}
       onKeyUp={(e) => (e.key === ' ' || e.key === 'Enter') && stop()}
+      // Focus moving away mid-hold (Tab, a click elsewhere) means the key-up lands elsewhere: cancel.
+      onBlur={stop}
     >
       <span className="hold-fill" aria-hidden />
       <Box as="span" position="relative" display="inline-flex" alignItems="center" gap="2">

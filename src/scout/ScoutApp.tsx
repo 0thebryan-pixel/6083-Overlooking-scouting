@@ -170,6 +170,22 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
     saveSession({ screen, header, match, startedAt: startedAt.current, payload })
   }, [screen, header, match, payload])
 
+  // While the robot is on the field (start step and match):
+  // - a drag down at the top of the page must not trigger Android's pull-to-refresh. The session
+  //   would survive the reload, but the screen goes blank for a second mid-match.
+  // - the floating "?" guide button is hidden (index.css): on small phones it sat on the right
+  //   end of Proceed, so a tap there opened the guide instead of starting the match.
+  useEffect(() => {
+    if (screen !== 'match' && screen !== 'start') return
+    const html = document.documentElement
+    html.style.overscrollBehaviorY = 'contain'
+    html.dataset.scouting = ''
+    return () => {
+      html.style.overscrollBehaviorY = ''
+      delete html.dataset.scouting
+    }
+  }, [screen])
+
   // Re-render a few times a second while a clock is visible (match timer, incap, holds).
   const [, setTick] = useState(0)
   useEffect(() => {
@@ -353,8 +369,9 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
                   defaultValue={header.teamNumber ? String(header.teamNumber) : ''}
                   onValueChange={(e) => setHeader({ ...header, teamNumber: Number.isNaN(e.valueAsNumber) ? 0 : e.valueAsNumber })}
                 >
-                  <NumberInput.Control />
-                  <NumberInput.Input inputMode="numeric" />
+                  {/* No up/down arrows: +1 on a team number is never wanted, and the arrows were
+                      23x19 px targets right beside the box on a phone. */}
+                  <NumberInput.Input inputMode="numeric" enterKeyHint="done" autoComplete="off" />
                 </NumberInput.Root>
               </Field.Root>
             </>
@@ -462,6 +479,8 @@ export function ScoutApp({ season, roster, eventKey }: Props) {
               const disabled = !holding && !canPress(match, a.id, season)
               const common = {
                 className: 'action-button',
+                // Marks the running hold so touch screens keep its solid colour (see index.css hover rule).
+                'data-on': holding || undefined,
                 height: 'auto',
                 minHeight: '20',
                 py: '2',

@@ -27,7 +27,7 @@ export function RankingsPage({ season, ourTeam }: { season: Season; ourTeam: num
   if (loading) return <HubSkeleton />
   return (
     <Stack gap="4">
-      <TitleBar title={t('rankingsTitle')} />
+      <TitleBar level={1} title={t('rankingsTitle')} />
       {rows.length === 0 ? (
         <EmptyState icon={<LuTrophy />} title={t('noEventData')} />
       ) : (

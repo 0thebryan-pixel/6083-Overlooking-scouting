@@ -8,7 +8,7 @@
 import { HubSkeleton } from '../shared/motion'
 import { local } from '../shared/kv'
 import { useMemo, useState } from 'react'
-import { Badge, Box, Button, HStack, NumberInput, SegmentGroup, Stack, Text } from '@chakra-ui/react'
+import { Badge, Box, chakra, Button, HStack, NumberInput, SegmentGroup, Stack, Text } from '@chakra-ui/react'
 import { DataTable, EmptyState, TitleBar, toaster, type DataColumn } from '@team6083/ui'
 import { LuCircleCheck, LuEye, LuEyeOff, LuRefreshCw } from 'react-icons/lu'
 import type { Season } from '../core/season'
@@ -142,7 +142,8 @@ export function CheckPage({ season }: { season: Season }) {
     { key: 'match', header: '#', numeric: true, priority: 'primary', cell: (r) => r.matchNumber },
     {
       key: 'status',
-      header: '',
+      // Screen-reader-only header: an empty column header is announced as nothing.
+      header: <chakra.span srOnly>{t('statusCol')}</chakra.span>,
       cell: (r) => <Badge colorPalette={STATUS[r.status].color}>{t(STATUS[r.status].key)}</Badge>,
     },
     { key: 'red', header: <Text color="red.fg">{t('red')}</Text>, label: t('red'), cell: (r) => (r.status === 'waiting' ? null : allianceCell(r.alliances.red, r, 'red')) },
@@ -200,8 +201,9 @@ export function CheckPage({ season }: { season: Season }) {
             key={s}
             size="sm"
             colorPalette={STATUS[s].color}
+            // Hidden statuses show as outline with a crossed-out eye. No fading: at 60% opacity the
+            // text fell to 2.8:1 contrast, too faint to read.
             variant={visible.has(s) ? 'subtle' : 'outline'}
-            opacity={visible.has(s) ? 1 : 0.6}
             aria-pressed={visible.has(s)}
             onClick={() => toggle(s)}
           >
